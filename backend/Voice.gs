@@ -48,6 +48,8 @@ function promptSetGeminiKey() {
 }
 
 function authorizeExternalRequests() {
+  SpreadsheetApp.getActiveSpreadsheet();
+  CalendarApp.getDefaultCalendar();
   UrlFetchApp.fetch('https://generativelanguage.googleapis.com/', { muteHttpExceptions: true });
 }
 
