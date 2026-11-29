@@ -1,5 +1,4 @@
 /**
- * @OnlyCurrentDoc
  * Бекенд Google Apps Script для трекера задач (PWA) — v3 PRO.
  * Аркуші: «Задачі» (робочі задачі A–I), «Канбан і Дашборд» (аналітика в таблиці), «Архів» (автостворюваний).
  * Безпека: POST-only, Script Properties PIN, CacheService rate-limit, захист формул, LockService.
