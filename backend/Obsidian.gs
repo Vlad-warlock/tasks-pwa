@@ -193,12 +193,18 @@ function normalizeObsidianTagsList_(rawTags) {
 function buildObsidianMarkdown_(note, createdAtStr) {
   const title = String((note && note.title) || 'Нотатка').trim();
   const body = String((note && note.body) || '').trim();
+  const dateStr = String(createdAtStr || '').slice(0, 10);
   const tags = normalizeObsidianTagsList_(note && note.tags);
   const links = normalizeObsidianLinksList_(note && note.links);
+  if (dateStr) {
+    const dayLink = '[[' + dateStr + ']]';
+    if (links.indexOf(dayLink) === -1) links.push(dayLink);
+  }
 
   const lines = [
     '---',
     'created: ' + createdAtStr,
+    'date: ' + dateStr,
     'source: tasks-pwa-voice'
   ];
   if (tags.length) {
@@ -226,24 +232,31 @@ function buildObsidianFilePath_(folder, now, title, suffix) {
   return (folder ? folder + '/' : '') + stamp + '_' + slug + tail + '.md';
 }
 
-function putFileToGitHub_(token, repo, filePath, markdown, commitMsg) {
-  const encodedPath = filePath
+function encodeGhPath_(p) {
+  return String(p || '')
     .split('/')
     .filter(Boolean)
     .map(function(seg) { return encodeURIComponent(seg); })
     .join('/');
-  const url = 'https://api.github.com/repos/' + repo + '/contents/' + encodedPath;
+}
+
+function obsidianGhHeaders_(token) {
+  return {
+    'Authorization': 'Bearer ' + token,
+    'Accept': 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28',
+    'User-Agent': 'tasks-pwa-gas-bridge'
+  };
+}
+
+function putFileToGitHub_(token, repo, filePath, markdown, commitMsg) {
+  const url = 'https://api.github.com/repos/' + repo + '/contents/' + encodeGhPath_(filePath);
   const contentB64 = Utilities.base64Encode(markdown, Utilities.Charset.UTF_8);
 
   const resp = UrlFetchApp.fetch(url, {
     method: 'put',
     contentType: 'application/json',
-    headers: {
-      'Authorization': 'Bearer ' + token,
-      'Accept': 'application/vnd.github+json',
-      'X-GitHub-Api-Version': '2022-11-28',
-      'User-Agent': 'tasks-pwa-gas-bridge'
-    },
+    headers: obsidianGhHeaders_(token),
     payload: JSON.stringify({
       message: commitMsg,
       content: contentB64

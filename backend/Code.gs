@@ -107,15 +107,18 @@ function doPost(e) {
     try {
       const ss = SpreadsheetApp.getActiveSpreadsheet();
       const sheet = getTasksSheet_(ss);
+      const journal = readJournalPayload_(ss);
+      const obsidian = getObsidianConfig_();
+      obsidian.journalError = attachObsidianJournal_(journal);
       return jsonResponse_({
         ok: true,
         sheetUrl: ss.getUrl(),
         hasGeminiKey: hasGeminiKey_(),
         telegram: getTelegramStatus_(),
-        obsidian: getObsidianConfig_(),
+        obsidian: obsidian,
         tasks: readTasks_(sheet),
         archived: readArchivedSummary_(ss),
-        journal: readJournalPayload_(ss)
+        journal: journal
       });
     } catch (err) {
       return jsonResponse_({ ok: false, error: err && err.message ? err.message : 'Помилка читання таблиці' });
@@ -244,12 +247,15 @@ function doPost(e) {
 
     if (action === 'saveJournalDay') {
       const journal = handleSaveJournalDay_(ss, payload);
-      return jsonResponse_({ ok: true, sheetUrl: sheetUrl, journal: journal });
+      const syncErr = syncObsidianJournalDay_(normalizeDateInput_(payload && payload.date), journal);
+      const readErr = attachObsidianJournal_(journal);
+      return jsonResponse_({ ok: true, sheetUrl: sheetUrl, journal: journal, obsidianError: syncErr || readErr });
     }
 
     if (action === 'saveJournalMeta') {
       const journal = handleSaveJournalMeta_(ss, payload);
-      return jsonResponse_({ ok: true, sheetUrl: sheetUrl, journal: journal });
+      const obsidianError = attachObsidianJournal_(journal);
+      return jsonResponse_({ ok: true, sheetUrl: sheetUrl, journal: journal, obsidianError: obsidianError });
     }
 
     return jsonResponse_({ ok: false, error: 'Невідома дія: ' + action });

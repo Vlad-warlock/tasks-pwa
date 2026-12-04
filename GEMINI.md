@@ -43,7 +43,8 @@ d:\Google PWA\
 ├── sw.js                 # Service Worker v8 (network-first для HTML, stale-while-revalidate для статики)
 ├── backend/
 │   ├── Code.gs           # Google Apps Script API v3 PRO (роутер + задачі/календар/архів)
-│   └── Journal.gs        # Модуль аркуша «Щоденник» (фокус, звички, оцінка 1–10)
+│   ├── Journal.gs        # Модуль аркуша «Щоденник» (фокус, звички, оцінка 1–10)
+│   └── ObsidianJournal.gs  # Синк щоденника з Obsidian vault (Дневник/Ежедневник, GitHub API)
 └── js/
     ├── utils.js          # Словники, escapeHtml/safeUrl, дати, живий відлік <24h, сортування
     ├── notes-meta.js     # Парсер і серіалізатор чеклістів, #тегів, [pin] та [repeat] у Нотатках

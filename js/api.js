@@ -179,6 +179,7 @@ export function flushQueue(state, callbacks) {
             : current.successText;
           callbacks.onToast(msg, 'success');
         }
+        if (data.obsidianError) callbacks.onToast(`Obsidian: ${data.obsidianError}`, 'error');
         callbacks.onQueueChange();
       } catch (err) {
         if (!err.isServerError) {

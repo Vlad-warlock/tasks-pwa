@@ -165,7 +165,7 @@ async function refreshFromServer(silent = false) {
     const { tasks: fresh, archived, sheetUrl, hasGeminiKey, telegram, obsidian, journal } = await apiListTasks(state.config);
     if (sheetUrl) updateStoredSheetUrl(sheetUrl);
     state.hasGeminiKey = Boolean(hasGeminiKey);
-    if (telegram) state.telegram = telegram; if (obsidian) state.obsidian = obsidian;
+    if (telegram) state.telegram = telegram; if (obsidian) state.obsidian = obsidian; if (obsidian?.journalError) showToast(`Щоденник Obsidian: ${obsidian.journalError}`, 'error');
     state.isInitialLoading = false;
     if (state.inFlightCount === 0 && state.pendingQueue.length === 0) {
       const busy = isEditingInBoard() || Boolean(dayCtrlRef?.hasPendingEdits?.());
