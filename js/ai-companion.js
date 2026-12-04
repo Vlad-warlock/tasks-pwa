@@ -431,3 +431,17 @@ export function createAudioRecorderController({ maxMs = 60000, onStart, onTick, 
   return { start, stop, cancel, isRecording: () => Boolean(recorder && recorder.state === 'recording') };
 }
 
+export async function collectCompressedImages(files, currentList, maxImages = 4, onWarn) {
+  const imgs = [...(files || [])].filter((f) => f && String(f.type || '').startsWith('image/'));
+  if (!imgs.length) return false;
+  for (const f of imgs) {
+    if (currentList.length >= maxImages) {
+      onWarn?.(`Максимум ${maxImages} скріншоти за команду`, 'info');
+      break;
+    }
+    try { currentList.push(await compressImageFile(f)); }
+    catch (err) { onWarn?.(err?.message || 'Не вдалося обробити зображення', 'error'); }
+  }
+  return true;
+}
+

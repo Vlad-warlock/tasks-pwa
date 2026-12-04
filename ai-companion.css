@@ -391,9 +391,173 @@
   transition: opacity 0.18s ease, transform 0.18s ease;
 }
 .roam-bot-bubble.is-visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+.roam-bot-bubble.align-left { left: 0; transform: translateX(0) translateY(4px); }
+.roam-bot-bubble.align-left.is-visible { transform: translateX(0) translateY(0); }
 .roam-bot-bubble.align-right { left: auto; right: 0; transform: translateX(0) translateY(4px); }
 .roam-bot-bubble.align-right.is-visible { transform: translateX(0) translateY(0); }
 .roam-bot-bubble.align-below { bottom: auto; top: calc(100% + 10px); }
+
+.roam-bot-body { transition: transform 0.08s linear; }
+.fab-dock-svg { display: none; }
+.fab-voice.is-bot-dock .fab-bot-svg { display: none; }
+.fab-voice.is-bot-dock .fab-dock-svg { display: block; }
+.fab-voice.is-bot-dock {
+  border-style: dashed;
+  border-color: rgba(56, 189, 248, 0.42);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45), inset 0 0 12px rgba(56, 189, 248, 0.12);
+}
+
+/* Side Drawer ШІ-асистента */
+.voice-dock-backdrop .voice-sheet { display: flex; flex-direction: column; overflow: hidden; }
+@media (min-width: 721px) {
+  .voice-dock-backdrop { padding: 0; align-items: stretch; justify-content: flex-end; }
+  .voice-dock-backdrop .voice-sheet {
+    width: 420px;
+    height: 100vh;
+    max-height: 100vh;
+    border-radius: 0;
+    border-top: none;
+    border-right: none;
+    border-bottom: none;
+    border-left: 1px solid rgba(56, 189, 248, 0.28);
+    display: flex;
+    flex-direction: column;
+    transform: translateX(24px);
+    transition: transform 0.18s ease, width 0.18s ease;
+  }
+  .voice-dock-backdrop.is-open .voice-sheet { transform: translateX(0); }
+  .voice-dock-backdrop.is-wide .voice-sheet { width: min(580px, calc(100vw - 24px)); }
+  .voice-dock-backdrop.is-minimized { padding: 16px; align-items: flex-end; justify-content: flex-end; }
+  .voice-dock-backdrop.is-minimized .voice-sheet {
+    height: auto;
+    max-height: none;
+    border-radius: var(--radius);
+    border: 1px solid rgba(56, 189, 248, 0.34);
+  }
+}
+
+.ai-drawer-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  gap: 10px;
+  overflow: hidden;
+}
+.ai-chat-stream {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-right: 3px;
+}
+.ai-empty-chat { display: flex; flex-direction: column; gap: 10px; padding-top: 6px; }
+.ai-empty-hint { margin: 0; font-size: 12.5px; color: var(--text-muted); line-height: 1.4; }
+
+.ai-chat-msg {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px 11px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-color);
+  font-size: 13px;
+  line-height: 1.45;
+  word-break: break-word;
+}
+.ai-chat-msg.is-user {
+  align-self: flex-end;
+  max-width: 88%;
+  background: rgba(59, 130, 246, 0.14);
+  border-color: rgba(59, 130, 246, 0.38);
+}
+.ai-chat-msg.is-bot {
+  align-self: stretch;
+  background: var(--bg-card);
+  border-color: var(--border-strong);
+}
+.ai-chat-msg.is-error {
+  border-color: rgba(244, 63, 94, 0.45);
+  background: rgba(244, 63, 94, 0.08);
+  color: #fda4af;
+}
+.ai-chat-msg.is-pending {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  color: var(--sky);
+  border-color: rgba(56, 189, 248, 0.35);
+}
+.ai-pending-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sky);
+  animation: voicePulseDot 1s ease-in-out infinite;
+}
+.ai-msg-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.ai-msg-tag {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: var(--radius);
+  background: rgba(12, 16, 24, 0.5);
+  color: #93c5fd;
+}
+.ai-msg-transcript { font-size: 12px; color: var(--text-muted); font-style: italic; }
+.ai-msg-actions { display: flex; flex-direction: column; gap: 8px; }
+.ai-msg-apply-row { display: flex; justify-content: flex-end; }
+.ai-msg-apply-btn { min-height: 32px; padding: 0 14px; font-size: 13px; }
+.ai-msg-applied { font-size: 12px; font-weight: 600; color: #6ee7b7; text-align: right; }
+
+.ai-msg-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  padding-top: 2px;
+}
+.ai-msg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 0 8px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-color);
+  background: var(--bg-panel);
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ai-msg-btn:hover { border-color: var(--sky); color: var(--text-main); }
+.ai-msg-btn.is-accent { border-color: rgba(59, 130, 246, 0.5); color: #93c5fd; }
+.ai-msg-btn.is-speaking { border-color: var(--success); color: #6ee7b7; background: rgba(16, 185, 129, 0.14); }
+
+.ai-composer {
+  border-top: 1px solid var(--border-color);
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.voice-rec-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  border: 1px solid rgba(244, 63, 94, 0.45);
+  background: rgba(244, 63, 94, 0.08);
+}
+.voice-rec-bar[hidden], .ai-compose-box[hidden] { display: none; }
+.voice-rec-bar .voice-timer { font-size: 18px; }
+.voice-rec-bar .voice-rec-actions { padding-top: 0; justify-content: flex-end; }
+.voice-rec-bar .voice-rec-actions .btn { min-width: 82px; min-height: 32px; }
 
 .roam-bit-trail {
   position: fixed;
@@ -413,4 +577,5 @@
 
 @media (max-width: 720px) {
   .roam-bot { display: none !important; }
+  .voice-dock-backdrop .voice-sheet { max-height: 76dvh; }
 }

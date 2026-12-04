@@ -15,11 +15,11 @@
   <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./styles.css?v=26">
-  <link rel="stylesheet" href="./board-views.css?v=26">
-  <link rel="stylesheet" href="./day-view.css?v=26">
-  <link rel="stylesheet" href="./mobile.css?v=26">
-  <link rel="stylesheet" href="./ai-companion.css?v=26">
+  <link rel="stylesheet" href="./styles.css?v=27">
+  <link rel="stylesheet" href="./board-views.css?v=27">
+  <link rel="stylesheet" href="./day-view.css?v=27">
+  <link rel="stylesheet" href="./mobile.css?v=27">
+  <link rel="stylesheet" href="./ai-companion.css?v=27">
 </head>
 <body>
   <header class="topbar">
@@ -196,6 +196,10 @@
         <rect x="7" y="9.5" width="14" height="9.5" rx="3.2" fill="#0c1018"/>
         <rect class="fab-bot-eye" x="9.5" y="12.2" width="2.8" height="4" rx="1.4" fill="#38bdf8"/>
         <rect class="fab-bot-eye" x="15.7" y="12.2" width="2.8" height="4" rx="1.4" fill="#38bdf8"/>
+      </svg>
+      <svg class="fab-dock-svg" viewBox="0 0 28 28" width="24" height="24" fill="none" aria-hidden="true">
+        <circle cx="14" cy="14" r="9.5" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="3 2.5" opacity="0.65"/>
+        <path d="M15 7.5 10.5 14.5h3.5L13 20.5l4.5-7H14L15 7.5Z" fill="#38bdf8"/>
       </svg>
     </button>
     <button type="button" class="fab" id="btnAdd" aria-label="Нова задача" title="Нова задача (N)">
@@ -596,20 +600,35 @@
           </div>
         </div>
         <div class="modal-head-right voice-head-tools">
+          <button type="button" class="icon-btn voice-tool-btn" id="btnVoiceSkin" aria-label="Змінити скін бота" title="Перемкнути скін бота">
+            <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10 3a7 7 0 1 0 7 7c0-1.4-.9-2.2-2.1-2.2h-1.1a1.4 1.4 0 0 1-1.4-1.4V5.3C12.4 4 11.4 3 10 3Z"/><circle cx="7" cy="9" r="1" fill="currentColor"/><circle cx="10" cy="6.8" r="1" fill="currentColor"/><circle cx="6.8" cy="12.2" r="1" fill="currentColor"/>
+            </svg>
+          </button>
           <button type="button" class="icon-btn voice-tool-btn" id="btnVoiceMemory" aria-label="Памʼять ШІ" title="Постійна памʼять правил">
-            <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M7.5 3.5a3 3 0 0 0-3 3v.5a2.5 2.5 0 0 0 0 5v1a3 3 0 0 0 3 3h1v-12.5h-1Zm5 0a3 3 0 0 1 3 3v.5a2.5 2.5 0 0 1 0 5v1a3 3 0 0 1-3 3h-1v-12.5h1Z"/>
             </svg>
             <span class="voice-tool-badge" id="voiceMemBadge" hidden>0</span>
           </button>
-          <button type="button" class="icon-btn voice-tool-btn" id="btnVoiceHistory" aria-label="Історія запитів" title="Історія недавніх запитів">
-            <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <button type="button" class="icon-btn voice-tool-btn" id="btnVoiceHistory" aria-label="Історія запитів" title="Історія запитів">
+            <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="10" cy="10" r="6.5"/><path d="M10 6.5V10l2.4 1.4"/>
             </svg>
           </button>
+          <button type="button" class="icon-btn voice-tool-btn" id="btnVoiceNewChat" aria-label="Новий чат" title="Новий чат">
+            <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <path d="M10 4.5v11M4.5 10h11"/>
+            </svg>
+          </button>
           <button type="button" class="icon-btn voice-tool-btn" id="btnVoiceTts" aria-label="Авто-озвучка" title="Увімкнути авто-озвучку відповідей">
-            <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M3.5 8h3l4-3.5v11L6.5 12h-3V8Z"/><path d="M13.5 7.2a4 4 0 0 1 0 5.6M15.8 5a7 7 0 0 1 0 10"/>
+            </svg>
+          </button>
+          <button type="button" class="icon-btn voice-tool-btn is-desktop-only" id="btnVoiceWide" aria-label="Розширити панель" title="Розширити / звузити панель">
+            <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8 4H4v4M12 16h4v-4M4 4l4.5 4.5M16 16l-4.5-4.5"/>
             </svg>
           </button>
           <button type="button" class="icon-btn" id="btnToggleVoiceMin" aria-label="Згорнути" title="Згорнути, щоб бачити дошку">
@@ -625,61 +644,42 @@
         </div>
       </div>
 
-      <div class="modal-body voice-modal-body">
-        <div class="voice-bot-mount" id="voiceBotMount"></div>
+      <div class="modal-body voice-modal-body ai-drawer-body">
+        <div class="voice-bot-mount is-compact" id="voiceBotMount"></div>
 
         <div class="ai-subpanel" id="aiMemoryPanel" hidden></div>
         <div class="ai-subpanel" id="aiHistoryPanel" hidden></div>
 
-        <div class="ai-compose-box" id="voiceComposeView">
-          <div class="ai-quick-prompts" id="aiQuickPrompts"></div>
-          <div class="ai-attach-bar" id="aiAttachBar" hidden></div>
-          <textarea id="aiCommandInput" class="ai-cmd-input" rows="2" placeholder="Наприклад: перенеси Bybit на завтра 18:00, встав скрін через Ctrl+V або запиши голос..."></textarea>
-          <input type="file" id="aiImageInput" accept="image/*" multiple hidden>
-          <div class="ai-compose-actions">
-            <button type="button" class="btn btn-secondary ai-attach-btn" id="btnAiAttach" title="Прикріпити скріншот (або Ctrl+V)" aria-label="Прикріпити скріншот">
-              <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="m14.8 9.2-5.4 5.4a3.2 3.2 0 0 1-4.5-4.5l6.4-6.4a2.1 2.1 0 1 1 3 3L8 13a1.1 1.1 0 1 1-1.5-1.5l5.3-5.3"/>
-              </svg>
-            </button>
-            <button type="button" class="btn btn-secondary ai-mic-btn" id="btnAiMic">
-              <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="7" y="2.5" width="6" height="9.5" rx="3"/>
-                <path d="M4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v3"/>
-              </svg>
-              Говорити
-            </button>
-            <button type="button" class="btn btn-primary" id="btnAiSend">Надіслати</button>
+        <div class="ai-chat-stream" id="aiChatStream"></div>
+
+        <div class="ai-composer" id="aiComposer">
+          <div class="voice-rec-bar" id="voiceRecBar" hidden>
+            <span class="voice-rec-dot" aria-hidden="true"></span>
+            <strong class="voice-timer" id="voiceTimer">00:00</strong>
+            <div class="voice-rec-actions">
+              <button type="button" class="btn btn-ghost" id="btnVoiceCancel">Скасувати</button>
+              <button type="button" class="btn btn-primary" id="btnVoiceStop">Готово</button>
+            </div>
           </div>
-        </div>
-
-        <div class="voice-state-box" id="voiceRecView" hidden>
-          <strong class="voice-timer" id="voiceTimer">00:00</strong>
-          <div class="voice-rec-actions">
-            <button type="button" class="btn btn-ghost" id="btnVoiceCancel">Скасувати</button>
-            <button type="button" class="btn btn-primary" id="btnVoiceStop">Готово</button>
-          </div>
-        </div>
-
-        <div class="voice-state-box voice-busy-box" id="voiceBusyView" hidden>
-          <span class="voice-spinner" aria-hidden="true"></span>
-        </div>
-
-        <div class="voice-review-box" id="voiceReviewView" hidden>
-          <p class="voice-transcript" id="voiceTranscript" hidden></p>
-          <div class="voice-draft-list" id="voiceDraftList"></div>
-          <div class="modal-actions">
-            <button type="button" class="btn btn-ghost" id="btnVoiceRetry">Нова команда</button>
-            <button type="button" class="btn btn-primary" id="btnVoiceSave">Застосувати</button>
-          </div>
-        </div>
-
-        <div class="voice-state-box" id="voiceErrorView" hidden>
-          <p class="voice-error-text" id="voiceErrorText"></p>
-          <div class="voice-rec-actions">
-            <button type="button" class="btn btn-secondary" id="btnVoiceOpenSettings" hidden>Налаштування</button>
-            <button type="button" class="btn btn-ghost" id="btnVoiceRetryErr">Нова команда</button>
-            <button type="button" class="btn btn-primary" id="btnVoiceRetrySame" hidden>↻ Повторити</button>
+          <div id="aiComposeInputs" class="ai-compose-box">
+            <div class="ai-attach-bar" id="aiAttachBar" hidden></div>
+            <textarea id="aiCommandInput" class="ai-cmd-input" rows="2" placeholder="Наприклад: перенеси Bybit на завтра 18:00, встав скрін (Ctrl+V) або запиши голос..."></textarea>
+            <input type="file" id="aiImageInput" accept="image/*" multiple hidden>
+            <div class="ai-compose-actions">
+              <button type="button" class="btn btn-secondary ai-attach-btn" id="btnAiAttach" title="Прикріпити скріншот (або Ctrl+V)" aria-label="Прикріпити скріншот">
+                <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m14.8 9.2-5.4 5.4a3.2 3.2 0 0 1-4.5-4.5l6.4-6.4a2.1 2.1 0 1 1 3 3L8 13a1.1 1.1 0 1 1-1.5-1.5l5.3-5.3"/>
+                </svg>
+              </button>
+              <button type="button" class="btn btn-secondary ai-mic-btn" id="btnAiMic">
+                <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="7" y="2.5" width="6" height="9.5" rx="3"/>
+                  <path d="M4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v3"/>
+                </svg>
+                Говорити
+              </button>
+              <button type="button" class="btn btn-primary" id="btnAiSend">Надіслати</button>
+            </div>
           </div>
         </div>
       </div>
@@ -688,6 +688,6 @@
 
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js?v=26"></script>
+  <script type="module" src="./js/app.js?v=27"></script>
 </body>
 </html>

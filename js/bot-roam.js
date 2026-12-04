@@ -42,6 +42,7 @@ const ROAM_SVG = `
 
 let appCtx = null;
 let roamEl = null;
+let bodyEl = null;
 let imgEl = null;
 let svgWrapEl = null;
 let bubbleEl = null;
@@ -80,10 +81,10 @@ function clampPoint(x, y) {
 
 function getDockPoint() {
   const btn = document.getElementById('btnVoice');
-  if (!btn) return clampPoint(window.innerWidth - 96, window.innerHeight - 96);
+  if (!btn) return clampPoint(window.innerWidth - 96, window.innerHeight - 40);
   const r = btn.getBoundingClientRect();
-  if (!r.width || !r.height) return clampPoint(window.innerWidth - 96, window.innerHeight - 96);
-  return clampPoint(r.left + r.width / 2, r.top - 34);
+  if (!r.width || !r.height) return clampPoint(window.innerWidth - 96, window.innerHeight - 40);
+  return clampPoint(r.left + r.width / 2, r.top + r.height / 2 - 4);
 }
 
 function spawnBitTrail(x, y) {
@@ -125,8 +126,10 @@ export function roamBotSay(text, { mood = null, duration = 4200 } = {}) {
   if (!roamEl || !bubbleEl || !enabled || !isDesktop()) return;
   if (mood) setMood(mood, duration);
   bubbleEl.textContent = String(text || '').trim();
-  bubbleEl.classList.toggle('align-right', pos.x > window.innerWidth - 270);
-  bubbleEl.classList.toggle('align-below', pos.y < 145);
+  bubbleEl.classList.remove('align-left', 'align-right', 'align-below');
+  if (pos.x < 150) bubbleEl.classList.add('align-left');
+  else if (pos.x > window.innerWidth - 180) bubbleEl.classList.add('align-right');
+  if (pos.y < 130) bubbleEl.classList.add('align-below');
   bubbleEl.classList.add('is-visible');
   clearTimeout(bubbleTimer);
   if (duration > 0) {
@@ -263,7 +266,8 @@ function animate(now) {
     }
 
     const bob = isParked ? 0 : Math.sin(now * 0.0032) * 3.5;
-    roamEl.style.transform = `translate3d(${(pos.x - 30).toFixed(1)}px, ${(pos.y + bob - 30).toFixed(1)}px, 0) rotate(${tilt.toFixed(1)}deg)`;
+    roamEl.style.transform = `translate3d(${(pos.x - 30).toFixed(1)}px, ${(pos.y + bob - 30).toFixed(1)}px, 0)`;
+    if (bodyEl) bodyEl.style.transform = `rotate(${tilt.toFixed(1)}deg)`;
   }
   rafId = requestAnimationFrame(animate);
 }
@@ -274,6 +278,7 @@ export function applyBotSettings(prefs = {}) {
   syncVisualSkin();
   const visible = enabled && isDesktop();
   if (roamEl) roamEl.hidden = !visible;
+  document.getElementById('btnVoice')?.classList.toggle('is-bot-dock', visible);
   if (!visible) cancelAntic();
 }
 
@@ -294,6 +299,7 @@ export function initBotRoam(ctx) {
   document.body.appendChild(el);
 
   roamEl = el;
+  bodyEl = el.querySelector('.roam-bot-body');
   imgEl = el.querySelector('.roam-bot-img');
   svgWrapEl = el.querySelector('.roam-bot-svg-wrap');
   bubbleEl = el.querySelector('#roamBotBubble');
@@ -301,6 +307,20 @@ export function initBotRoam(ctx) {
 
   pos = getDockPoint();
   applyBotSettings(ctx.state.prefs);
+
+  const dockBtn = document.getElementById('btnVoice');
+  dockBtn?.addEventListener('click', (e) => {
+    if (!enabled || !isDesktop()) return;
+    const d = getDockPoint();
+    if (Math.hypot(pos.x - d.x, pos.y - d.y) > 42) {
+      e.stopImmediatePropagation();
+      flyBotToDock(false);
+      roamBotSay('Повернувся на док-базу ⚡', { mood: 'happy', duration: 2200 });
+    } else if (isParked) {
+      isParked = false;
+      roamEl.classList.remove('is-parked');
+    }
+  }, true);
 
   parkBtnEl.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -340,7 +360,8 @@ export function initBotRoam(ctx) {
     shakeScore += step;
     lastDragPos = { x: e.clientX, y: e.clientY };
     pos = clampPoint(e.clientX - dragOffset.x, e.clientY - dragOffset.y);
-    el.style.transform = `translate3d(${(pos.x - 30).toFixed(1)}px, ${(pos.y - 30).toFixed(1)}px, 0) scale(1.08)`;
+    el.style.transform = `translate3d(${(pos.x - 30).toFixed(1)}px, ${(pos.y - 30).toFixed(1)}px, 0)`;
+    if (bodyEl) bodyEl.style.transform = 'scale(1.08)';
     if (shakeScore > 240 && currentMood !== 'cringe') {
       setMood('cringe', 2600);
       roamBotSay('Ей, не труси так! Мікросхеми повилітають 😵', { mood: 'cringe', duration: 2800 });
@@ -351,12 +372,13 @@ export function initBotRoam(ctx) {
     if (!isDragging) return;
     isDragging = false;
     el.classList.remove('is-dragging');
+    if (bodyEl) bodyEl.style.transform = '';
     if (dragMoved) {
       spawnBotSparks(pos.x, pos.y, '#f59e0b', 12);
       if (shakeScore <= 240) roamBotSay('О, нове місце огляду!', { mood: 'cool', duration: 2600 });
     } else {
       spawnBotSparks(pos.x, pos.y, '#38bdf8', 10);
-      document.getElementById('btnVoice')?.click();
+      window.dispatchEvent(new CustomEvent('ai-open-assistant'));
     }
   };
   el.addEventListener('pointerup', endDrag);
