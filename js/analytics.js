@@ -97,7 +97,7 @@ export function renderJournalTrendCard(journal, todayStr, dashRange = '14') {
 function getClosedRecords(allTasks, archivedTasks) {
   const closed = [];
   for (const t of allTasks) {
-    if (t.done) closed.push({ date: t.deadline || '', notes: t.notes || '' });
+    if (t.done) closed.push({ date: t.completedDate || t.deadline || '', notes: t.notes || '' });
   }
   for (const a of (archivedTasks || [])) {
     closed.push({ date: a.archivedDate || a.deadline || '', notes: a.notes || '' });

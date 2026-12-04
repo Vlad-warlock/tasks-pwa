@@ -498,7 +498,8 @@ function obsTCollectFromBoard_(board, tasksOut, archivedOut) {
         deadline: p.deadline,
         time: p.time,
         notes: p.notes,
-        inCalendar: p.inCalendar
+        inCalendar: p.inCalendar,
+        completedDate: p.completedDate || ''
       });
     }
   }

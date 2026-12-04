@@ -148,7 +148,7 @@ date: {{date: YYYY-MM-DD}}
 1. **✅ Крок 0:** виконано 3 правки (`Obsidian.gs` з `date:` і `[[YYYY-MM-DD]]`, `.gitignore` + `git rm --cached` для `cursor-positions.json`, група `path:Inbox` у `graph.json`, запушено в vault).
 2. **✅ Етап 1 (Щоденник):** реалізовано `backend/ObsidianJournal.gs` і підключено в `Code.gs` (dual-write у Google Sheets як бекап, але vault має пріоритет при читанні в `list`/`saveJournalDay`/`saveJournalMeta`). Очікує ручного деплою в UI Apps Script і перевірки запису в `Дневник/Ежедневник/<today>.md`.
 3. **✅ Етап 2 (Задачі):** реалізовано `backend/ObsidianTasks.gs` і підключено в `Code.gs`/`Telegram.gs`/`Voice.gs` (Obsidian як Single Source of Truth: `Работа.md` для `Крипта`/`Навчання` + автостворення `## Фокус`, `Жизнь.md` для `Життя`, `Датируемые.md` архів для аналітики). Додано одноразову кнопку «Імпорт із Sheets» (`migrateSheetsToObsidian`) і підтримку тегів з `/` у `js/notes-meta.js`. Очікує ручного деплою в UI Apps Script і тестування drag-and-drop / завершення картки (`✅ YYYY-MM-DD`).
-4. **Етап 3 (Статистика й реліз):** перевірити `js/analytics.js` у PWA та `Статистика и информация (быстрый доступ).md` в Obsidian, оновити версію кешу в `sw.js` / `index.html`, перевірити `<= 500 LOC` і `node --check`, запушити бекенд через `clasp.cmd push` (деплой у UI Apps Script вручну!).
+4. **✅ Етап 3 (Статистика й реліз):** перевірено реальні метрики vault (`18` активних, `334` архівних, макс `26` задач за `2026-04-25`, `27` файлів щоденника / `25` з оцінкою), додано передачу `completedDate` (`✅ YYYY-MM-DD`) для активних виконаних задач у `ObsidianTasks.gs` і `js/analytics.js`, оновлено версію кешу до `v24`, перевірено `<= 500 LOC` та `node --check`.
 
 ---
 
