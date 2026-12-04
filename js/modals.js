@@ -33,6 +33,7 @@ import {
   closeModal
 } from './ui.js';
 import { syncTelegramUi, initTelegramSettings } from './telegram-ui.js';
+import { syncObsidianUi, initObsidianSettings } from './obsidian-ui.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -112,6 +113,7 @@ export function openSettingsModal(ctx) {
   $('fieldSoundEnabled').checked = Boolean(state.prefs.soundEnabled);
   syncGeminiKeyBadge(state);
   syncTelegramUi(state);
+  syncObsidianUi(state);
   resetLogoutConfirm(state);
   updateLastSyncText(state.lastSyncAt);
   openModal('settingsModal');
@@ -452,6 +454,7 @@ export function initModals(ctx) {
   });
 
   initTelegramSettings(ctx);
+  initObsidianSettings(ctx);
   document.querySelectorAll('[data-close]').forEach((btn) => btn.addEventListener('click', () => closeModal(btn.dataset.close, () => resetDeleteConfirm(state))));
   document.querySelectorAll('.modal-backdrop').forEach((bd) => bd.addEventListener('click', (e) => { if (e.target === bd) closeModal(bd.id, () => resetDeleteConfirm(state)); }));
 }

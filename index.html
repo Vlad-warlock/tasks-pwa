@@ -15,10 +15,10 @@
   <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./styles.css?v=20">
-  <link rel="stylesheet" href="./board-views.css?v=20">
-  <link rel="stylesheet" href="./day-view.css?v=20">
-  <link rel="stylesheet" href="./mobile.css?v=20">
+  <link rel="stylesheet" href="./styles.css?v=21">
+  <link rel="stylesheet" href="./board-views.css?v=21">
+  <link rel="stylesheet" href="./day-view.css?v=21">
+  <link rel="stylesheet" href="./mobile.css?v=21">
 </head>
 <body>
   <header class="topbar">
@@ -429,6 +429,38 @@
           </div>
         </details>
 
+        <details class="tg-settings-details" id="obsSettingsDetails">
+          <summary class="tg-settings-summary">
+            <span>Obsidian PKM (голос → GitHub Inbox)</span>
+            <span class="gemini-key-badge" id="obsStatusBadge">Не налаштовано</span>
+          </summary>
+          <div class="tg-settings-body">
+            <p class="settings-hint">ШІ сам кладе ідеї та роздуми у ваш приватний GitHub-репозиторій Obsidian із посиланнями <code>[[Хаб]]</code>.</p>
+            <div class="field-grid-2">
+              <div class="field">
+                <label for="fieldObsRepo">Репозиторій (owner/repo)</label>
+                <input type="text" id="fieldObsRepo" placeholder="Vlad-warlock/obsidian-vault" autocomplete="off" spellcheck="false">
+              </div>
+              <div class="field">
+                <label for="fieldObsFolder">Папка входу</label>
+                <input type="text" id="fieldObsFolder" placeholder="Inbox" autocomplete="off" spellcheck="false">
+              </div>
+            </div>
+            <div class="field">
+              <label for="fieldObsToken">GitHub Fine-grained PAT (Contents: Read/Write)</label>
+              <input type="password" id="fieldObsToken" placeholder="github_pat_..." autocomplete="off" spellcheck="false">
+            </div>
+            <div class="field">
+              <label for="fieldObsHubs">Хаби графу (через кому або з нового рядка)</label>
+              <textarea id="fieldObsHubs" rows="3" placeholder="CEX Copilot, TeacherDesk, NutriTrack UA, Життя, Думки..."></textarea>
+            </div>
+            <div class="tg-actions-row">
+              <button type="button" class="btn btn-primary" id="btnSaveObs">Зберегти</button>
+              <button type="button" class="btn btn-secondary" id="btnTestObs" hidden>Тест у Inbox</button>
+            </div>
+          </div>
+        </details>
+
         <div class="settings-tools">
           <button type="button" class="btn btn-secondary btn-full mobile-only-flex" id="btnRefreshMobile">
             Оновити дані з таблиці
@@ -608,6 +640,6 @@
 
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js?v=20"></script>
+  <script type="module" src="./js/app.js?v=21"></script>
 </body>
 </html>

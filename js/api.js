@@ -67,6 +67,7 @@ export async function apiListTasks(config) {
     sheetUrl: data.sheetUrl || '',
     hasGeminiKey: Boolean(data.hasGeminiKey),
     telegram: data.telegram || null,
+    obsidian: data.obsidian || null,
     journal: data.journal || null
   };
 }
@@ -77,6 +78,7 @@ function buildItemPayload(item) {
     item.action === 'archiveDone' ||
     item.action === 'saveJournalDay' ||
     item.action === 'saveJournalMeta' ||
+    item.action === 'createObsidianNote' ||
     (item.action === 'syncCalendar' && item.targetRow == null)
   ) {
     return { action: item.action, ...item.fields };
@@ -167,6 +169,8 @@ export function flushQueue(state, callbacks) {
 
         if (data.spawnedDate) {
           callbacks.onToast(`Створено наступне повторення на ${data.spawnedDate}`, 'success');
+        } else if (current.action === 'createObsidianNote' && data.path) {
+          callbacks.onToast(`Нотатку збережено в Obsidian: ${data.path}`, 'success');
         } else if (current.action === 'archiveDone' && data.archived !== undefined) {
           callbacks.onToast(`Перенесено в аркуш «Архів»: ${data.archived}`, 'success');
         } else if (current.successText) {

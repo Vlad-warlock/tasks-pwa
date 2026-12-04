@@ -16,7 +16,8 @@ const SUPPORTED_AUDIO_MIMES = [
 const AI_ACTION_TYPES = [
   'task_create', 'task_update', 'task_done', 'task_delete',
   'journal_day', 'journal_month',
-  'habit_create', 'habit_rename', 'habit_toggle', 'habit_delete'
+  'habit_create', 'habit_rename', 'habit_toggle', 'habit_delete',
+  'note_create'
 ];
 
 function getGeminiKey_() {
@@ -310,17 +311,23 @@ function formatContextForAi_(todayDate, rawCtx) {
 
 function buildAiCommandPrompt_(todayDate, defaultStatus, contextText) {
   const weekday = getUkWeekday_(todayDate);
+  const obs = getObsidianConfig_();
+  const hubsFormatted = (obs.hubs || []).map(function(h) { return '[[' + h + ']]'; }).join(', ');
   return [
-    'Ти — розумний ШІ-помічник персонального трекера "Задачі PRO" (Kanban-дошка + Щоденник + Звички) українською мовою.',
+    'Ти — розумний ШІ-помічник персонального трекера "Задачі PRO" (Kanban-дошка + Щоденник + Звички + Obsidian PKM) українською мовою.',
     'Сьогодні: ' + todayDate + (weekday ? ' (' + weekday + ')' : '') + '. Статус за замовчуванням для нових задач: "' + defaultStatus + '".',
     '',
     contextText,
     '',
     'ПРАВИЛА РОБОТИ:',
-    '1. Зрозумій голосову або текстову команду користувача. Можна сформувати 1 або кілька дій в масиві actions.',
-    '2. Усі зміни спочатку показуються користувачу на екрані превʼю, тому обирай точні row або habitId зі списку вище. НІКОЛИ не вигадуй неіснуючий row.',
-    '3. Відповідь reply — коротка, жива, по суті українською (1–2 речення). Якщо користувач просто питає (напр. "що горить сьогодні?"), поверни actions: [] і дай відповідь у reply.',
-    '4. Типи дій (type):',
+    '1. Зрозумій голосову або текстову команду користувача. Можна сформувати 1 або кілька дій в масиві actions (одне повідомлення може одночасно створити і задачу, і нотатку в Obsidian).',
+    '2. Маршрутизація потоку думок:',
+    '   - Конкретна дія, справа або подія з часом/дедлайном → task_create.',
+    '   - Оцінка дня, звички, вечірній підсумок або фокус дня → journal_day.',
+    '   - Ідея, роздум, інсайт, план на майбутнє, важлива думка для бази знань → note_create.',
+    '3. Усі зміни спочатку показуються користувачу на екрані превʼю, тому обирай точні row або habitId зі списку вище. НІКОЛИ не вигадуй неіснуючий row.',
+    '4. Відповідь reply — коротка, жива, по суті українською (1–2 речення). Якщо користувач просто питає (напр. "що горить сьогодні?"), поверни actions: [] і дай відповідь у reply.',
+    '5. Типи дій (type):',
     '   - task_create: створити нову задачу (task, sphere: "Крипта"|"Навчання"|"Життя", status: "Sort"|"Short"|"Mid"|"Long"|"Фокус", priority: "Високий"|"Середній"|"Низький", deadline YYYY-MM-DD, time HH:mm, notes, checklist, pinned).',
     '   - task_update: змінити існуючу задачу за точним row. Заповнюй ТІЛЬКИ поля, які треба змінити (інші рядкові поля залишай ""). Щоб очистити дату/час/нотатки — став clearDeadline/clearTime/clearNotes = true. Щоб додати до існуючих нотаток, використовуй notesAppend замість notes. Для чекліста: checklistAdd, checklistRemove, checklistToggle.',
     '   - task_done: відмітити задачу виконаною (done: true) або повернути в роботу (done: false) за row.',
@@ -328,8 +335,10 @@ function buildAiCommandPrompt_(todayDate, defaultStatus, contextText) {
     '   - journal_day: оновити щоденник за date (YYYY-MM-DD, за замовчуванням ' + todayDate + ' або вибраний день): focus, rating (1..10), wins, blockers, habitsMarkDone (назви або id звичок), habitsMarkUndone, clearFocus/clearWins/clearBlockers/clearRating.',
     '   - journal_month: оновити monthFocus або monthReview за ym (YYYY-MM, за замовчуванням ' + todayDate.slice(0, 7) + ').',
     '   - habit_create (habitName), habit_rename (habitId, habitName), habit_toggle (habitId, active: true/false), habit_delete (habitId).',
-    '5. Кожна дія обовʼязково має короткий зрозумілий summary українською (напр. "Перенести Bybit на 28.11 18:00").',
-    '6. Відносні дати ("завтра", "післязавтра", "у понеділок") рахуй від ' + todayDate + '.'
+    '   - note_create: створити нотатку в Obsidian (' + obs.folder + '/): noteTitle (короткий заголовок), noteBody (розгорнутий зміст думки/ідеї), noteTags (1–4 коротких теги без #), noteLinks (1–3 канонічні вузли-хаби).',
+    '6. Для noteLinks у note_create обирай ЛИШЕ з канонічних хабів (не вигадуй нові [[посилання]], дрібні деталі клади в noteTags): ' + hubsFormatted + '.',
+    '7. Кожна дія обовʼязково має короткий зрозумілий summary українською (напр. "Перенести Bybit на 28.11 18:00" або "Нотатка в Obsidian: ...").',
+    '8. Відносні дати ("завтра", "післязавтра", "у понеділок") рахуй від ' + todayDate + '.'
   ].join('\n');
 }
 
@@ -438,6 +447,23 @@ function sanitizeAiAction_(raw, defaultStatus, todayDate) {
     };
   }
 
+  if (type === 'note_create') {
+    const noteTitle = String(raw.noteTitle || raw.title || '').trim().slice(0, 140);
+    const noteBody = String(raw.noteBody || raw.body || '').trim().slice(0, 4000);
+    if (!noteTitle && !noteBody) return null;
+    const finalTitle = noteTitle || noteBody.slice(0, 60);
+    const noteTags = normalizeObsidianTagsList_(raw.noteTags || raw.tags);
+    const noteLinks = normalizeObsidianLinksList_(raw.noteLinks || raw.links);
+    return {
+      type: type,
+      summary: summary || ('Нотатка в Obsidian: ' + finalTitle),
+      noteTitle: finalTitle,
+      noteBody: noteBody,
+      noteTags: noteTags,
+      noteLinks: noteLinks
+    };
+  }
+
   const habitId = String(raw.habitId || '').trim().slice(0, 32);
   const habitName = String(raw.habitName || '').trim().slice(0, 60);
   if (type === 'habit_create' && !habitName) return null;
@@ -515,7 +541,11 @@ function handleAiCommand_(payload) {
             clearMonthReview: { type: 'boolean' },
             habitId: { type: 'string' },
             habitName: { type: 'string' },
-            active: { type: 'boolean' }
+            active: { type: 'boolean' },
+            noteTitle: { type: 'string' },
+            noteBody: { type: 'string' },
+            noteTags: { type: 'array', items: { type: 'string' } },
+            noteLinks: { type: 'array', items: { type: 'string' } }
           },
           required: ['type', 'summary']
         }

@@ -112,6 +112,7 @@ function doPost(e) {
         sheetUrl: ss.getUrl(),
         hasGeminiKey: hasGeminiKey_(),
         telegram: getTelegramStatus_(),
+        obsidian: getObsidianConfig_(),
         tasks: readTasks_(sheet),
         archived: readArchivedSummary_(ss),
         journal: readJournalPayload_(ss)
@@ -136,6 +137,33 @@ function doPost(e) {
       return jsonResponse_({ ok: true });
     } catch (err) {
       return jsonResponse_({ ok: false, error: err && err.message ? err.message : 'Не вдалося надіслати повідомлення' });
+    }
+  }
+
+  if (action === 'saveObsidianConfig') {
+    try {
+      const obsRes = handleSaveObsidianConfig_(payload);
+      return jsonResponse_({ ok: true, obsidian: obsRes });
+    } catch (err) {
+      return jsonResponse_({ ok: false, error: err && err.message ? err.message : 'Не вдалося зберегти налаштування Obsidian' });
+    }
+  }
+
+  if (action === 'testObsidian') {
+    try {
+      const testRes = handleTestObsidian_();
+      return jsonResponse_({ ok: true, path: testRes.path });
+    } catch (err) {
+      return jsonResponse_({ ok: false, error: err && err.message ? err.message : 'Помилка тесту Obsidian' });
+    }
+  }
+
+  if (action === 'createObsidianNote') {
+    try {
+      const noteRes = handleCreateObsidianNote_(payload);
+      return jsonResponse_({ ok: true, path: noteRes.path, title: noteRes.title });
+    } catch (err) {
+      return jsonResponse_({ ok: false, error: err && err.message ? err.message : 'Не вдалося зберегти нотатку в Obsidian' });
     }
   }
 

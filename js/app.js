@@ -56,6 +56,7 @@ const state = {
   lastSyncAt: null,
   hasGeminiKey: false,
   telegram: { hasToken: false, chatId: '', enabled: false },
+  obsidian: null,
   isInitialLoading: false,
   activeView: ['day', 'board', 'calendar', 'dashboard'].includes(initViewParam) ? initViewParam : 'board',
   activeSphere: 'Усі',
@@ -89,7 +90,7 @@ let dayCtrlRef = null;
 let deferredRender = false;
 const pendingDeleteTimers = new Map();
 
-const saveCache = () => saveJson(STORAGE_CACHE, { tasks: state.tasks, archivedTasks: state.archivedTasks, lastSyncAt: state.lastSyncAt, hasGeminiKey: state.hasGeminiKey, telegram: state.telegram });
+const saveCache = () => saveJson(STORAGE_CACHE, { tasks: state.tasks, archivedTasks: state.archivedTasks, lastSyncAt: state.lastSyncAt, hasGeminiKey: state.hasGeminiKey, telegram: state.telegram, obsidian: state.obsidian });
 const saveJournalCache = () => saveJson(STORAGE_JOURNAL, state.journal);
 const render = () => renderAll(state);
 const isEditingInBoard = () => Boolean(document.activeElement && $('board')?.contains(document.activeElement) && document.activeElement.closest('input, textarea, select, [contenteditable="true"]'));
@@ -161,10 +162,10 @@ async function refreshFromServer(silent = false) {
   if (state.pendingQueue.length > 0) await flushQueue(state, syncCallbacks);
   setSyncIndicator('syncing', 'Оновлення даних...');
   try {
-    const { tasks: fresh, archived, sheetUrl, hasGeminiKey, telegram, journal } = await apiListTasks(state.config);
+    const { tasks: fresh, archived, sheetUrl, hasGeminiKey, telegram, obsidian, journal } = await apiListTasks(state.config);
     if (sheetUrl) updateStoredSheetUrl(sheetUrl);
     state.hasGeminiKey = Boolean(hasGeminiKey);
-    if (telegram) state.telegram = telegram;
+    if (telegram) state.telegram = telegram; if (obsidian) state.obsidian = obsidian;
     state.isInitialLoading = false;
     if (state.inFlightCount === 0 && state.pendingQueue.length === 0) {
       const busy = isEditingInBoard() || Boolean(dayCtrlRef?.hasPendingEdits?.());
@@ -475,12 +476,10 @@ function init() {
     state.archivedTasks = Array.isArray(cached.archivedTasks) ? cached.archivedTasks : [];
     state.lastSyncAt = cached.lastSyncAt || null;
     state.hasGeminiKey = Boolean(cached.hasGeminiKey);
-    if (cached.telegram) state.telegram = cached.telegram;
+    if (cached.telegram) state.telegram = cached.telegram; if (cached.obsidian) state.obsidian = cached.obsidian;
   }
   if (hasValidConfig(state.config) && state.tasks.length === 0) state.isInitialLoading = true;
-
-  bindEvents();
-  render();
+  bindEvents(); render();
 
   if ('serviceWorker' in navigator) {
     const hadController = Boolean(navigator.serviceWorker.controller);

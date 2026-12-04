@@ -347,6 +347,25 @@ export function initVoice(ctx) {
     const inp = e.target.closest('[data-vd-title]');
     if (inp && voice.actions[Number(inp.dataset.vdTitle)]) {
       voice.actions[Number(inp.dataset.vdTitle)].task = inp.value;
+      return;
+    }
+    const nTitle = e.target.closest('[data-vn-title]');
+    if (nTitle && voice.actions[Number(nTitle.dataset.vnTitle)]) {
+      voice.actions[Number(nTitle.dataset.vnTitle)].noteTitle = nTitle.value;
+      return;
+    }
+    const nBody = e.target.closest('[data-vn-body]');
+    if (nBody && voice.actions[Number(nBody.dataset.vnBody)]) {
+      voice.actions[Number(nBody.dataset.vnBody)].noteBody = nBody.value;
+      return;
+    }
+    const nLinks = e.target.closest('[data-vn-links]');
+    if (nLinks && voice.actions[Number(nLinks.dataset.vnLinks)]) {
+      voice.actions[Number(nLinks.dataset.vnLinks)].noteLinks = nLinks.value
+        .split(',')
+        .map((s) => s.replace(/\[\[|\]\]/g, '').trim())
+        .filter(Boolean)
+        .map((s) => `[[${s}]]`);
     }
   });
   list?.addEventListener('change', (e) => {

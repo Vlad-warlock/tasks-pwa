@@ -101,6 +101,26 @@ function renderTaskCreateCard(d, idx) {
     </div>`;
 }
 
+function renderNoteCreateCard(d, idx) {
+  const tagsHtml = (d.noteTags || [])
+    .map((t) => `<span class="badge">#${escapeHtml(String(t).replace(/^#+/, ''))}</span>`)
+    .join('');
+  const linksVal = (d.noteLinks || []).map((l) => String(l).replace(/\[\[|\]\]/g, '').trim()).filter(Boolean).join(', ');
+  return `
+    <div class="voice-draft-card ai-action-card is-note" data-ai-idx="${idx}">
+      <div class="ai-action-head">
+        <span class="ai-action-badge is-note">Obsidian · Inbox</span>
+        <button type="button" class="cl-remove-btn" data-ai-del="${idx}" aria-label="Прибрати дію">&times;</button>
+      </div>
+      <div class="vd-head">
+        <input type="text" class="vd-title-input" data-vn-title="${idx}" value="${escapeHtml(d.noteTitle || '')}" aria-label="Заголовок нотатки">
+      </div>
+      <textarea class="vd-note-body" data-vn-body="${idx}" aria-label="Текст нотатки">${escapeHtml(d.noteBody || '')}</textarea>
+      <input type="text" class="vd-note-links" data-vn-links="${idx}" value="${escapeHtml(linksVal)}" placeholder="Хаби через кому (напр. Думки, Життя)" aria-label="Звʼязки Obsidian">
+      ${tagsHtml ? `<div class="vd-meta">${tagsHtml}</div>` : ''}
+    </div>`;
+}
+
 function buildUpdateDiffLines(a, t) {
   const lines = [];
   if (a.task && a.task !== t?.task) lines.push(`Назва: «${t?.task || ''}» → «${a.task}»`);
@@ -157,6 +177,7 @@ export function renderAiActionCards(actions, state) {
 
   return actions.map((a, idx) => {
     if (a.type === 'task_create') return renderTaskCreateCard(a, idx);
+    if (a.type === 'note_create') return renderNoteCreateCard(a, idx);
 
     let kindClass = 'is-update';
     let badgeText = 'Змінити';
@@ -236,6 +257,7 @@ export function applyAiActions(actions, ctx) {
   const updatesAndDone = list.filter((a) => a.type === 'task_update' || a.type === 'task_done');
   const deletes = list.filter((a) => a.type === 'task_delete').sort((a, b) => Number(b.row) - Number(a.row));
   const creates = list.filter((a) => a.type === 'task_create' && String(a.task || '').trim());
+  const notes = list.filter((a) => a.type === 'note_create' && (String(a.noteTitle || '').trim() || String(a.noteBody || '').trim()));
   const journalDays = list.filter((a) => a.type === 'journal_day');
   const journalMeta = list.filter((a) => a.type === 'journal_month' || a.type.startsWith('habit_'));
 
@@ -243,6 +265,7 @@ export function applyAiActions(actions, ctx) {
   let updatedCount = 0;
   let deletedCount = 0;
   let journalCount = 0;
+  let noteCount = 0;
 
   for (const a of updatesAndDone) {
     const t = state.tasks.find((x) => x.row === Number(a.row));
@@ -409,6 +432,19 @@ export function applyAiActions(actions, ctx) {
     }, syncCallbacks);
   }
 
+  for (const n of notes) {
+    noteCount++;
+    enqueueOfflineOrSend(state, {
+      action: 'createObsidianNote',
+      fields: {
+        title: String(n.noteTitle || '').trim(),
+        body: String(n.noteBody || '').trim(),
+        tags: Array.isArray(n.noteTags) ? n.noteTags : [],
+        links: Array.isArray(n.noteLinks) ? n.noteLinks : []
+      }
+    }, syncCallbacks);
+  }
+
   if (window.innerWidth < 960 && createdCount === 1 && !updatedCount && !deletedCount && creates[0]) {
     state.activeStatus = creates[0].status;
   }
@@ -417,10 +453,11 @@ export function applyAiActions(actions, ctx) {
   render();
 
   return {
-    appliedCount: createdCount + updatedCount + deletedCount + journalCount,
+    appliedCount: createdCount + updatedCount + deletedCount + journalCount + noteCount,
     createdCount,
     updatedCount,
     deletedCount,
-    journalCount
+    journalCount,
+    noteCount
   };
 }

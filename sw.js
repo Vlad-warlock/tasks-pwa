@@ -1,11 +1,11 @@
-const CACHE_NAME = 'tasks-pwa-v20';
+const CACHE_NAME = 'tasks-pwa-v21';
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css?v=20',
-  './board-views.css?v=20',
-  './day-view.css?v=20',
-  './mobile.css?v=20',
+  './styles.css?v=21',
+  './board-views.css?v=21',
+  './day-view.css?v=21',
+  './mobile.css?v=21',
   './js/utils.js',
   './js/notes-meta.js',
   './js/fx.js',
@@ -20,9 +20,10 @@ const APP_SHELL = [
   './js/ai-actions.js',
   './js/voice.js',
   './js/telegram-ui.js',
+  './js/obsidian-ui.js',
   './js/ui.js',
   './js/modals.js',
-  './js/app.js?v=20',
+  './js/app.js?v=21',
   './manifest.json',
   './icons/favicon.svg',
   './icons/icon-192.png',
