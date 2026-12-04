@@ -1,0 +1,106 @@
+/* Адаптивна оптимізація під усі розширення: Ultra-Wide, Laptop, Tablet, Mobile, Small Phones, Landscape, Touch */
+
+/* 1. Ultra-Wide Desktop (>= 1600px) */
+@media (min-width: 1600px) {
+  .topbar-inner,
+  .board-wrap { max-width: 1760px; }
+  .voice-dock-backdrop.is-wide .voice-sheet { width: 620px; }
+}
+
+/* 2. Compact Laptop (960px - 1240px) */
+@media (min-width: 960px) and (max-width: 1240px) {
+  .board[data-view-mode="board"] {
+    grid-template-columns: repeat(5, minmax(238px, 1fr));
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    padding-bottom: 6px;
+  }
+  .board[data-view-mode="board"] > .column { scroll-snap-align: start; }
+  .topbar-row { gap: 8px; }
+  .stat-pill { padding: 0 8px; }
+}
+
+@media (max-width: 1120px) and (min-width: 721px) {
+  .sheet-link-text { display: none; }
+}
+
+/* 3. Tablet (721px - 959px) */
+@media (min-width: 721px) and (max-width: 959px) {
+  .topbar-row { flex-wrap: wrap; gap: 8px; }
+  #btnFxMode { display: none; }
+  .search-wrap { width: 170px; }
+  .board[data-view-mode="board"] .column-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .cal-cell { min-height: 76px; padding: 5px; }
+  .voice-dock-backdrop .voice-sheet { width: min(390px, calc(100vw - 24px)); }
+  #btnVoiceWide { display: none; }
+}
+
+@media (min-width: 721px) and (max-width: 860px) {
+  .day-focus-grid,
+  .day-columns-grid,
+  .dash-bottom-grid,
+  .dash-extremes-grid { grid-template-columns: 1fr; }
+}
+
+@media (min-width: 721px) and (max-width: 840px) {
+  .dash-spheres-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* 4. Mobile Side Drawer & Chat Fixes (<= 720px) */
+@media (max-width: 720px) {
+  .voice-dock-backdrop .voice-sheet {
+    max-height: 82dvh;
+    padding: 12px 12px 0;
+  }
+  .ai-drawer-body {
+    overflow: hidden;
+    padding-bottom: calc(var(--safe-bottom) + 8px);
+  }
+  .ai-drawer-body > #aiChatStream {
+    flex: 1 1 auto;
+    flex-shrink: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  #btnVoiceWide,
+  #btnToggleVoiceMin { display: none; }
+  .voice-head .modal-title { font-size: 14.5px; white-space: nowrap; }
+  .voice-head-tools { gap: 3px; }
+  .voice-tool-btn { width: 30px; height: 30px; }
+  .ai-cmd-input,
+  .ai-mem-input { font-size: 16px; }
+  .voice-bot-mount.is-compact .voice-bot-svg,
+  .voice-bot-mount.is-compact .voice-bot-sprite { width: 42px; height: 42px; }
+  .ai-sticky-note { width: min(220px, calc(100vw - 24px)); }
+}
+
+/* 5. Small Phones (<= 390px) */
+@media (max-width: 390px) {
+  .ai-qp-card { padding: 6px 7px; }
+  .ai-qp-card strong { font-size: 11.5px; }
+  .ai-qp-card span { font-size: 10.5px; }
+  .rating-grid { gap: 4px; }
+  .rating-btn { height: 36px; font-size: 13px; }
+  .cal-cell { min-height: 44px; padding: 4px 1px; }
+  .status-tab { padding: 8px 8px 9px; font-size: 12.5px; }
+  .ai-compose-actions .btn { padding: 0 10px; font-size: 13px; }
+}
+
+/* 6. Landscape Mobile (max-height: 500px and max-width: 920px) */
+@media (max-height: 500px) and (max-width: 920px) {
+  #voiceModal #voiceBotMount { display: none; }
+  .mobile-tab-btn { min-height: 38px; }
+  .voice-dock-backdrop .voice-sheet { max-height: 88dvh; }
+}
+
+/* 7. Touch Devices (hover: none and pointer: coarse) */
+@media (hover: none) and (pointer: coarse) {
+  .roam-bot { display: none !important; }
+  .fab-voice .fab-bot-svg { display: block; }
+  .fab-voice .fab-dock-svg { display: none; }
+}

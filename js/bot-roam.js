@@ -68,7 +68,7 @@ let codingUntil = 0;
 let activeAntic = false;
 let anticSubTimers = [];
 
-const isDesktop = () => window.innerWidth > 720;
+const isDesktop = () => window.innerWidth > 960 && !window.matchMedia?.('(pointer: coarse)').matches;
 const isAnyModalOpen = () => ['taskModal', 'settingsModal', 'voiceModal', 'filterModal']
   .some((id) => { const el = document.getElementById(id); return el && !el.hidden; });
 
