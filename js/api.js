@@ -66,6 +66,7 @@ export async function apiListTasks(config) {
     archived,
     sheetUrl: data.sheetUrl || '',
     hasGeminiKey: Boolean(data.hasGeminiKey),
+    aiMemories: Array.isArray(data.aiMemories) ? data.aiMemories : [],
     telegram: data.telegram || null,
     obsidian: data.obsidian || null,
     journal: data.journal || null

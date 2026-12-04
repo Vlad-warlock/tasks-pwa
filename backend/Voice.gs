@@ -4,20 +4,23 @@
  */
 
 const PROP_GEMINI_KEY = 'GEMINI_API_KEY';
-const GEMINI_VOICE_MODELS = ['gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemini-3.1-flash-lite'];
+const PROP_AI_MEMORIES = 'AI_MEMORIES_JSON';
+const GEMINI_VOICE_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemini-3.1-flash-lite'];
 const GEMINI_INTERACTIONS_URL = 'https://generativelanguage.googleapis.com/v1beta/interactions';
 const GEMINI_API_REVISION = '2026-05-20';
 const MAX_VOICE_BASE64_LEN = 6 * 1024 * 1024;
+const MAX_IMAGE_BASE64_LEN = 2.5 * 1024 * 1024;
 const SUPPORTED_AUDIO_MIMES = [
   'audio/wav', 'audio/mp3', 'audio/aiff', 'audio/aac', 'audio/ogg',
   'audio/flac', 'audio/mpeg', 'audio/m4a', 'audio/l16', 'audio/opus',
   'audio/alaw', 'audio/mulaw', 'audio/webm'
 ];
+const SUPPORTED_IMAGE_MIMES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const AI_ACTION_TYPES = [
   'task_create', 'task_update', 'task_done', 'task_delete',
   'journal_day', 'journal_month',
   'habit_create', 'habit_rename', 'habit_toggle', 'habit_delete',
-  'note_create'
+  'note_create', 'memory_save', 'memory_delete'
 ];
 
 function getGeminiKey_() {
@@ -62,6 +65,67 @@ function handleSetGeminiKey_(payload) {
   return { hasGeminiKey: hasGeminiKey_() };
 }
 
+function readAiMemories_() {
+  const raw = PropertiesService.getScriptProperties().getProperty(PROP_AI_MEMORIES);
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(function(item) { return item && item.id && item.text; })
+      .map(function(item) {
+        return {
+          id: String(item.id),
+          text: String(item.text).trim().slice(0, 300),
+          createdAt: String(item.createdAt || '')
+        };
+      })
+      .filter(function(item) { return Boolean(item.text); })
+      .slice(0, 30);
+  } catch (_) {
+    return [];
+  }
+}
+
+function writeAiMemories_(list) {
+  const clean = (Array.isArray(list) ? list : []).slice(0, 30);
+  PropertiesService.getScriptProperties().setProperty(PROP_AI_MEMORIES, JSON.stringify(clean));
+  return clean;
+}
+
+function handleSaveAiMemory_(payload) {
+  const text = String((payload && (payload.text || payload.memoryText)) || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+  if (!text) throw new Error('Текст правила не може бути порожнім');
+  const list = readAiMemories_();
+  const lower = text.toLowerCase();
+  const exists = list.some(function(m) { return m.text.toLowerCase() === lower; });
+  if (exists) return list;
+  const item = {
+    id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    text: text,
+    createdAt: new Date().toISOString().slice(0, 10)
+  };
+  return writeAiMemories_([item].concat(list));
+}
+
+function handleDeleteAiMemory_(payload) {
+  const id = String((payload && (payload.id || payload.memoryId)) || '').trim();
+  const textLower = String((payload && (payload.text || payload.memoryText)) || '').trim().toLowerCase();
+  const list = readAiMemories_();
+  const next = list.filter(function(m) {
+    if (id && m.id === id) return false;
+    if (textLower && m.text.toLowerCase().indexOf(textLower) !== -1) return false;
+    return true;
+  });
+  return writeAiMemories_(next);
+}
+
+function normalizeImageMime_(rawMime) {
+  const base = String(rawMime || '').split(';')[0].trim().toLowerCase();
+  if (base === 'image/jpg') return 'image/jpeg';
+  return SUPPORTED_IMAGE_MIMES.indexOf(base) !== -1 ? base : 'image/jpeg';
+}
+
 function normalizeAudioMime_(rawMime) {
   const base = String(rawMime || '').split(';')[0].trim().toLowerCase();
   if (base === 'audio/mp4' || base === 'video/mp4' || base === 'audio/x-m4a' || base === 'audio/mp4a-latm') {
@@ -89,61 +153,90 @@ function extractInteractionText_(data) {
       if (part && part.type === 'text' && part.text) return String(part.text);
     }
   }
+  const outputs = data && Array.isArray(data.outputs) ? data.outputs : [];
+  for (let k = outputs.length - 1; k >= 0; k--) {
+    const out = outputs[k];
+    if (out && out.type === 'text' && out.text) return String(out.text);
+  }
   return '';
 }
 
-function callGeminiStructured_(apiKey, inputParts, schema) {
-  const baseReq = {
+function extractApiError_(resp, cand) {
+  if (cand && cand.error && cand.error.message) return String(cand.error.message);
+  if (Array.isArray(cand) && cand[0] && cand[0].error && cand[0].error.message) return String(cand[0].error.message);
+  if (cand && cand.message) return String(cand.message);
+  const code = resp.getResponseCode();
+  const raw = String(resp.getContentText() || '').replace(/\s+/g, ' ').trim().slice(0, 180);
+  return 'HTTP ' + code + (raw ? ': ' + raw : '');
+}
+
+function extractJsonFromText_(text) {
+  let clean = String(text || '').trim();
+  clean = clean.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim();
+  try {
+    return JSON.parse(clean);
+  } catch (_) {
+    const first = clean.indexOf('{');
+    const last = clean.lastIndexOf('}');
+    if (first !== -1 && last > first) {
+      return JSON.parse(clean.slice(first, last + 1));
+    }
+    throw new Error('Не вдалося розібрати JSON відповідь Gemini');
+  }
+}
+
+function sendInteractionRequest_(apiKey, modelName, inputParts, schema) {
+  const respFormat = { type: 'text', mime_type: 'application/json' };
+  if (schema) respFormat.schema = schema;
+  const reqBody = {
+    model: modelName,
     store: false,
     input: inputParts,
-    response_format: {
-      type: 'text',
-      mime_type: 'application/json',
-      schema: schema
-    }
+    response_format: respFormat
   };
+  const resp = UrlFetchApp.fetch(GEMINI_INTERACTIONS_URL, {
+    method: 'post',
+    contentType: 'application/json',
+    headers: {
+      'x-goog-api-key': apiKey,
+      'Api-Revision': GEMINI_API_REVISION
+    },
+    payload: JSON.stringify(reqBody),
+    muteHttpExceptions: true
+  });
+  const code = resp.getResponseCode();
+  let cand = null;
+  try { cand = JSON.parse(resp.getContentText()); } catch (_) { cand = null; }
+  return { code: code, cand: cand, resp: resp };
+}
 
+function callGeminiStructured_(apiKey, inputParts, schema) {
   let parsedResp = null;
   let lastErr = '';
   for (let mIdx = 0; mIdx < GEMINI_VOICE_MODELS.length; mIdx++) {
     const modelName = GEMINI_VOICE_MODELS[mIdx];
-    const reqBody = Object.assign({ model: modelName }, baseReq);
-    const resp = UrlFetchApp.fetch(GEMINI_INTERACTIONS_URL, {
-      method: 'post',
-      contentType: 'application/json',
-      headers: {
-        'x-goog-api-key': apiKey,
-        'Api-Revision': GEMINI_API_REVISION
-      },
-      payload: JSON.stringify(reqBody),
-      muteHttpExceptions: true
-    });
+    let attempt = sendInteractionRequest_(apiKey, modelName, inputParts, schema);
+    if (attempt.code === 400 && schema) {
+      attempt = sendInteractionRequest_(apiKey, modelName, inputParts, null);
+    }
 
-    const code = resp.getResponseCode();
-    let cand = null;
-    try { cand = JSON.parse(resp.getContentText()); } catch (_) { cand = null; }
-
-    if (code >= 200 && code < 300 && cand) {
-      parsedResp = cand;
+    if (attempt.code >= 200 && attempt.code < 300 && attempt.cand) {
+      parsedResp = attempt.cand;
       break;
     }
 
-    const errMsg = (cand && cand.error && cand.error.message) || ('HTTP ' + code);
+    const errMsg = extractApiError_(attempt.resp, attempt.cand);
     lastErr = errMsg;
-    const isTransient = code === 429 || code >= 500 || /high demand|overloaded|unavailable/i.test(errMsg);
-    if (!isTransient) throw new Error('Gemini: ' + errMsg);
+    const isRetryable = attempt.code === 400 || attempt.code === 404 || attempt.code === 429 || attempt.code >= 500 ||
+      /high demand|overloaded|unavailable/i.test(errMsg);
+    if (!isRetryable) throw new Error('Gemini: ' + errMsg);
   }
 
   if (!parsedResp) throw new Error('Gemini: ' + (lastErr || 'Моделі тимчасово перевантажені'));
 
   const jsonText = extractInteractionText_(parsedResp);
   if (!jsonText) throw new Error('Gemini не повернув відповідь');
-
-  try {
-    return JSON.parse(jsonText);
-  } catch (_) {
-    throw new Error('Не вдалося розібрати JSON відповідь Gemini');
-  }
+  return extractJsonFromText_(jsonText);
 }
 
 function buildVoicePrompt_(todayDate, defaultStatus) {
@@ -250,7 +343,16 @@ function formatContextForAi_(todayDate, rawCtx) {
     if (!journal) journal = readJournalPayload_(ss);
   }
 
-  const lines = ['ПОТОЧНІ ЗАДАЧІ НА ДОШЦІ:'];
+  const activeView = String((rawCtx && rawCtx.activeView) || 'board').trim();
+  const memories = readAiMemories_();
+  const lines = ['АКТИВНА ВКЛАДКА: ' + activeView];
+  if (memories.length) {
+    lines.push('\nПОСТІЙНА ПАМʼЯТЬ КОРИСТУВАЧА (обовʼязково враховуй):');
+    memories.forEach(function(m) {
+      lines.push('[id=' + m.id + '] ' + m.text);
+    });
+  }
+  lines.push('\nПОТОЧНІ ЗАДАЧІ НА ДОШЦІ:');
   const capped = (tasks || []).slice(0, 100);
   if (!capped.length) {
     lines.push('(задач поки немає)');
@@ -309,36 +411,53 @@ function formatContextForAi_(todayDate, rawCtx) {
   return lines.join('\n');
 }
 
-function buildAiCommandPrompt_(todayDate, defaultStatus, contextText) {
+function buildAiCommandPrompt_(todayDate, defaultStatus, contextText, history) {
   const weekday = getUkWeekday_(todayDate);
   const obs = getObsidianConfig_();
   const hubsFormatted = (obs.hubs || []).map(function(h) { return '[[' + h + ']]'; }).join(', ');
+  const histLines = [];
+  if (Array.isArray(history) && history.length) {
+    histLines.push('НЕДАВНЯ ІСТОРІЯ ДІАЛОГУ:');
+    history.slice(-6).forEach(function(h) {
+      if (!h || !h.text) return;
+      const roleLabel = h.role === 'assistant' ? 'Асистент' : 'Користувач';
+      histLines.push(roleLabel + ': ' + String(h.text).replace(/\s+/g, ' ').trim().slice(0, 300));
+    });
+    histLines.push('');
+  }
+
   return [
     'Ти — розумний ШІ-помічник персонального трекера "Задачі PRO" (Kanban-дошка + Щоденник + Звички + Obsidian PKM) українською мовою.',
     'Сьогодні: ' + todayDate + (weekday ? ' (' + weekday + ')' : '') + '. Статус за замовчуванням для нових задач: "' + defaultStatus + '".',
     '',
     contextText,
     '',
+    histLines.join('\n'),
     'ПРАВИЛА РОБОТИ:',
-    '1. Зрозумій голосову або текстову команду користувача. Можна сформувати 1 або кілька дій в масиві actions (одне повідомлення може одночасно створити і задачу, і нотатку в Obsidian).',
+    '1. Зрозумій голосову команду, текст або прикріплений скріншот. Можна сформувати 1 або кілька дій у масиві actions.',
     '2. Маршрутизація потоку думок:',
     '   - Конкретна дія, справа або подія з часом/дедлайном → task_create.',
     '   - Оцінка дня, звички, вечірній підсумок або фокус дня → journal_day.',
-    '   - Ідея, роздум, інсайт, план на майбутнє, важлива думка для бази знань → note_create.',
-    '3. Усі зміни спочатку показуються користувачу на екрані превʼю, тому обирай точні row або habitId зі списку вище. НІКОЛИ не вигадуй неіснуючий row.',
-    '4. Відповідь reply — коротка, жива, по суті українською (1–2 речення). Якщо користувач просто питає (напр. "що горить сьогодні?"), поверни actions: [] і дай відповідь у reply.',
+    '   - Ідея, роздум, інсайт, план на майбутнє → note_create.',
+    '   - Прохання "запамʼятай / завжди роби так / врахуй на майбутнє" → memory_save.',
+    '   - Прохання "забудь правило / видали з памʼяті" → memory_delete.',
+    '3. Обирай точні row, habitId або memoryId зі списку вище. НІКОЛИ не вигадуй неіснуючий row.',
+    '4. Відповідь reply — коротка, жива, по суті українською (1–3 речення). Якщо користувач просто питає (напр. "що горить?"), поверни actions: [] і дай змістовну відповідь у reply.',
     '5. Типи дій (type):',
-    '   - task_create: створити нову задачу (task, sphere: "Крипта"|"Навчання"|"Життя", status: "Sort"|"Short"|"Mid"|"Long"|"Фокус", priority: "Високий"|"Середній"|"Низький", deadline YYYY-MM-DD, time HH:mm, notes, checklist, pinned).',
-    '   - task_update: змінити існуючу задачу за точним row. Заповнюй ТІЛЬКИ поля, які треба змінити (інші рядкові поля залишай ""). Щоб очистити дату/час/нотатки — став clearDeadline/clearTime/clearNotes = true. Щоб додати до існуючих нотаток, використовуй notesAppend замість notes. Для чекліста: checklistAdd, checklistRemove, checklistToggle.',
-    '   - task_done: відмітити задачу виконаною (done: true) або повернути в роботу (done: false) за row.',
-    '   - task_delete: видалити задачу за точним row (лише коли користувач явно просить видалити/прибрати).',
-    '   - journal_day: оновити щоденник за date (YYYY-MM-DD, за замовчуванням ' + todayDate + ' або вибраний день): focus, rating (1..10), wins, blockers, habitsMarkDone (назви або id звичок), habitsMarkUndone, clearFocus/clearWins/clearBlockers/clearRating.',
-    '   - journal_month: оновити monthFocus або monthReview за ym (YYYY-MM, за замовчуванням ' + todayDate.slice(0, 7) + ').',
-    '   - habit_create (habitName), habit_rename (habitId, habitName), habit_toggle (habitId, active: true/false), habit_delete (habitId).',
-    '   - note_create: створити нотатку в Obsidian (' + obs.folder + '/): noteTitle (короткий заголовок), noteBody (розгорнутий зміст думки/ідеї), noteTags (1–4 коротких теги без #), noteLinks (1–3 канонічні вузли-хаби).',
-    '6. Для noteLinks у note_create обирай ЛИШЕ з канонічних хабів (не вигадуй нові [[посилання]], дрібні деталі клади в noteTags): ' + hubsFormatted + '.',
-    '7. Кожна дія обовʼязково має короткий зрозумілий summary українською (напр. "Перенести Bybit на 28.11 18:00" або "Нотатка в Obsidian: ...").',
-    '8. Відносні дати ("завтра", "післязавтра", "у понеділок") рахуй від ' + todayDate + '.'
+    '   - task_create: task, sphere ("Крипта"|"Навчання"|"Життя"), status ("Sort"|"Short"|"Mid"|"Long"|"Фокус"), priority ("Високий"|"Середній"|"Низький"), deadline (YYYY-MM-DD), time (HH:mm), notes, checklist (array of strings), pinned (bool).',
+    '   - task_update: row (int), лише змінювані поля (task, sphere, status, priority, deadline, time, notes, notesAppend, checklistAdd, checklistRemove, checklistToggle, pinned, clearDeadline, clearTime, clearNotes).',
+    '   - task_done: row (int), done (bool).',
+    '   - task_delete: row (int) — лише при явному проханні видалити.',
+    '   - journal_day: date (YYYY-MM-DD), focus, rating (1..10), wins, blockers, habitsMarkDone (array), habitsMarkUndone (array), clearFocus/clearWins/clearBlockers/clearRating.',
+    '   - journal_month: ym (YYYY-MM), monthFocus, monthReview, clearMonthFocus/clearMonthReview.',
+    '   - habit_create (habitName), habit_rename (habitId, habitName), habit_toggle (habitId, active), habit_delete (habitId).',
+    '   - note_create: noteTitle, noteBody, noteTags (1–4 теги без #), noteLinks (1–3 хаби ЛИШЕ з: ' + hubsFormatted + ').',
+    '   - memory_save: memoryText (чітке коротке правило до 250 символів).',
+    '   - memory_delete: memoryId (точний id із памʼяті) або memoryText.',
+    '6. Кожна дія має короткий зрозумілий summary українською. Відносні дати рахуй від ' + todayDate + '.',
+    '',
+    'ФОРМАТ ВІДПОВІДІ (поверни СУВОРО валідний JSON без markdown-огорток):',
+    '{"transcript":"розпізнана мова або короткий підсумок запиту","reply":"коротка відповідь українською","actions":[{"type":"...","summary":"..."}]}'
   ].join('\n');
 }
 
@@ -464,6 +583,28 @@ function sanitizeAiAction_(raw, defaultStatus, todayDate) {
     };
   }
 
+  if (type === 'memory_save') {
+    const memoryText = String(raw.memoryText || raw.text || raw.content || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+    if (!memoryText) return null;
+    return {
+      type: type,
+      summary: summary || ('Запамʼятати: ' + memoryText.slice(0, 60)),
+      memoryText: memoryText
+    };
+  }
+
+  if (type === 'memory_delete') {
+    const memoryId = String(raw.memoryId || raw.id || '').trim().slice(0, 64);
+    const memoryText = String(raw.memoryText || raw.text || '').trim().slice(0, 200);
+    if (!memoryId && !memoryText) return null;
+    return {
+      type: type,
+      summary: summary || 'Видалити правило з памʼяті',
+      memoryId: memoryId,
+      memoryText: memoryText
+    };
+  }
+
   const habitId = String(raw.habitId || '').trim().slice(0, 32);
   const habitName = String(raw.habitName || '').trim().slice(0, 60);
   if (type === 'habit_create' && !habitName) return null;
@@ -484,7 +625,8 @@ function handleAiCommand_(payload) {
 
   const cleanText = String(payload && payload.text || '').trim().slice(0, 4000);
   const rawB64 = String(payload && payload.audioBase64 || '').replace(/^data:[^;]+;base64,/, '').trim();
-  if (!cleanText && !rawB64) throw new Error('Введіть команду або запишіть голос');
+  const rawImages = Array.isArray(payload && payload.images) ? payload.images.slice(0, 4) : [];
+  if (!cleanText && !rawB64 && !rawImages.length) throw new Error('Введіть команду, запишіть голос або прикріпіть скріншот');
   if (rawB64.length > MAX_VOICE_BASE64_LEN) throw new Error('Занадто довгий аудіозапис (спробуйте коротше, до 1 хв)');
 
   const tz = Session.getScriptTimeZone();
@@ -492,77 +634,38 @@ function handleAiCommand_(payload) {
   const rawDef = normalizeStatus_(payload && payload.defaultStatus, 'Фокус');
   const defaultStatus = rawDef === 'Готово' ? 'Фокус' : rawDef;
   const contextText = formatContextForAi_(todayDate, payload && payload.context);
+  const history = Array.isArray(payload && payload.history) ? payload.history : [];
 
-  const schema = {
-    type: 'object',
-    properties: {
-      transcript: { type: 'string' },
-      reply: { type: 'string' },
-      actions: {
-        type: 'array',
-        items: {
-          type: 'object',
-          properties: {
-            type: { type: 'string', enum: AI_ACTION_TYPES },
-            summary: { type: 'string' },
-            row: { type: 'integer' },
-            task: { type: 'string' },
-            sphere: { type: 'string' },
-            status: { type: 'string' },
-            priority: { type: 'string' },
-            deadline: { type: 'string' },
-            time: { type: 'string' },
-            notes: { type: 'string' },
-            notesAppend: { type: 'string' },
-            checklist: { type: 'array', items: { type: 'string' } },
-            checklistAdd: { type: 'array', items: { type: 'string' } },
-            checklistRemove: { type: 'array', items: { type: 'string' } },
-            checklistToggle: { type: 'array', items: { type: 'string' } },
-            pinned: { type: 'boolean' },
-            done: { type: 'boolean' },
-            clearDeadline: { type: 'boolean' },
-            clearTime: { type: 'boolean' },
-            clearNotes: { type: 'boolean' },
-            date: { type: 'string' },
-            focus: { type: 'string' },
-            rating: { type: 'integer' },
-            wins: { type: 'string' },
-            blockers: { type: 'string' },
-            habitsMarkDone: { type: 'array', items: { type: 'string' } },
-            habitsMarkUndone: { type: 'array', items: { type: 'string' } },
-            clearFocus: { type: 'boolean' },
-            clearWins: { type: 'boolean' },
-            clearBlockers: { type: 'boolean' },
-            clearRating: { type: 'boolean' },
-            ym: { type: 'string' },
-            monthFocus: { type: 'string' },
-            monthReview: { type: 'string' },
-            clearMonthFocus: { type: 'boolean' },
-            clearMonthReview: { type: 'boolean' },
-            habitId: { type: 'string' },
-            habitName: { type: 'string' },
-            active: { type: 'boolean' },
-            noteTitle: { type: 'string' },
-            noteBody: { type: 'string' },
-            noteTags: { type: 'array', items: { type: 'string' } },
-            noteLinks: { type: 'array', items: { type: 'string' } }
-          },
-          required: ['type', 'summary']
-        }
-      }
-    },
-    required: ['transcript', 'reply', 'actions']
-  };
-
-  const parts = [{ type: 'text', text: buildAiCommandPrompt_(todayDate, defaultStatus, contextText) }];
+  const parts = [{ type: 'text', text: buildAiCommandPrompt_(todayDate, defaultStatus, contextText, history) }];
   if (rawB64) {
     parts.push({ type: 'audio', data: rawB64, mime_type: normalizeAudioMime_(payload && payload.mimeType) });
+  }
+  for (let i = 0; i < rawImages.length; i++) {
+    const imgItem = rawImages[i];
+    let rawImgData = '';
+    let rawImgMime = '';
+    if (typeof imgItem === 'string') {
+      const m = imgItem.match(/^data:([^;]+);base64,(.+)$/);
+      rawImgMime = m ? m[1] : 'image/jpeg';
+      rawImgData = m ? m[2] : imgItem;
+    } else if (imgItem && typeof imgItem === 'object') {
+      const str = String(imgItem.data || '');
+      const m = str.match(/^data:([^;]+);base64,(.+)$/);
+      rawImgMime = imgItem.mimeType || (m ? m[1] : 'image/jpeg');
+      rawImgData = m ? m[2] : str;
+    }
+    const cleanImg = String(rawImgData || '').trim();
+    if (!cleanImg) continue;
+    if (cleanImg.length > MAX_IMAGE_BASE64_LEN) {
+      throw new Error('Одне із зображень занадто велике (спробуйте менший скріншот)');
+    }
+    parts.push({ type: 'image', data: cleanImg, mime_type: normalizeImageMime_(rawImgMime) });
   }
   if (cleanText) {
     parts.push({ type: 'text', text: 'Команда користувача:\n' + cleanText });
   }
 
-  const result = callGeminiStructured_(apiKey, parts, schema);
+  const result = callGeminiStructured_(apiKey, parts, null);
   const actions = (Array.isArray(result.actions) ? result.actions : [])
     .map(function(item) { return sanitizeAiAction_(item, defaultStatus, todayDate); })
     .filter(Boolean);

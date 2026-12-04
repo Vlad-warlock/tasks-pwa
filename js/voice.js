@@ -4,38 +4,45 @@ import { audioFx } from './fx.js';
 import { openModal, closeModal, showToast } from './ui.js';
 import { openSettingsModal } from './modals.js';
 import { buildAiContextPayload, renderAiActionCards, applyAiActions } from './ai-actions.js';
-import { BOT_STAGE_HTML, setBotMood, pokeBot, startVoiceVisualizer, stopVoiceVisualizer } from './voice-bot.js';
+import {
+  BOT_STAGE_HTML, setBotMood, setBotBubbleActionsVisible, pokeBot,
+  startBotEyeTracking, stopBotEyeTracking, startVoiceVisualizer, stopVoiceVisualizer
+} from './voice-bot.js';
+import {
+  spawnBotSparks, createAiStickyNote, isAutoTtsEnabled, setAutoTtsEnabled,
+  speakAiText, stopAiSpeech, compressImageFile, loadAiHistory, saveAiHistory,
+  renderQuickPromptsHtml, renderAttachBarHtml, renderMemorySubpanelHtml,
+  renderHistorySubpanelHtml, buildApiHistory, blobToBase64, createAudioRecorderController
+} from './ai-companion.js';
 
 const $ = (id) => document.getElementById(id);
 const MAX_RECORD_MS = 60000;
 const MAX_AUDIO_BYTES = 4.2 * 1024 * 1024;
-const MIME_CANDIDATES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/ogg'];
+const MAX_IMAGES = 4;
 
 const voice = {
   ctx: null,
   mode: 'idle',
   minimized: false,
-  recorder: null,
-  stream: null,
-  chunks: [],
-  activeMime: '',
-  startedAt: 0,
-  timerId: null,
-  canceled: false,
+  rec: null,
   transcript: '',
   reply: '',
-  actions: []
+  actions: [],
+  pendingImages: [],
+  history: loadAiHistory(),
+  lastPayload: null,
+  memoryOpen: false,
+  historyOpen: false
 };
+
+const isModalOpen = () => Boolean($('voiceModal') && !$('voiceModal').hidden);
 
 function syncMiniControls() {
   const isRec = voice.mode === 'recording';
   const isBusy = voice.mode === 'processing';
-  const recEl = $('voiceMiniRec');
-  const micBtn = $('btnVoiceMiniMic');
-  const busyEl = $('voiceMiniBusy');
-  if (recEl) recEl.hidden = !isRec;
-  if (micBtn) micBtn.hidden = isRec || isBusy;
-  if (busyEl) busyEl.hidden = !isBusy;
+  if ($('voiceMiniRec')) $('voiceMiniRec').hidden = !isRec;
+  if ($('btnVoiceMiniMic')) $('btnVoiceMiniMic').hidden = isRec || isBusy;
+  if ($('voiceMiniBusy')) $('voiceMiniBusy').hidden = !isBusy;
 }
 
 function setVoiceMinimized(next) {
@@ -46,72 +53,87 @@ function setVoiceMinimized(next) {
     btn.title = voice.minimized ? 'Розгорнути ШІ-асистента' : 'Згорнути, щоб бачити дошку';
     btn.setAttribute('aria-label', voice.minimized ? 'Розгорнути' : 'Згорнути');
   }
-  const path = $('voiceMinIconPath');
-  if (path) path.setAttribute('d', voice.minimized ? 'M5 12.5l5-5 5 5' : 'M4.5 11.5h11');
+  $('voiceMinIconPath')?.setAttribute('d', voice.minimized ? 'M5 12.5l5-5 5 5' : 'M4.5 11.5h11');
+  if (voice.minimized) stopBotEyeTracking();
+  else if (isModalOpen()) startBotEyeTracking();
   syncMiniControls();
 }
 
-function setVoiceView(nextMode, titleText, botLine = '') {
+function setVoiceView(nextMode, titleText, botLine = '', sticker = null) {
   voice.mode = nextMode;
   $('voiceModalTitle').textContent = titleText;
-  const composeView = $('voiceComposeView');
-  if (composeView) composeView.hidden = nextMode !== 'compose';
+  if ($('voiceComposeView')) $('voiceComposeView').hidden = nextMode !== 'compose';
   $('voiceRecView').hidden = nextMode !== 'recording';
   $('voiceBusyView').hidden = nextMode !== 'processing';
   $('voiceReviewView').hidden = nextMode !== 'review';
   $('voiceErrorView').hidden = nextMode !== 'error';
   $('voiceBotMount')?.classList.toggle('is-compact', nextMode === 'review');
-  setBotMood(nextMode, botLine);
+  setBotMood(nextMode, botLine, sticker);
+  setBotBubbleActionsVisible(nextMode === 'review' && Boolean(voice.reply));
   if (nextMode === 'review' || nextMode === 'error') setVoiceMinimized(false);
   else syncMiniControls();
 }
 
-function stopMediaTracks() {
-  stopVoiceVisualizer();
-  if (voice.timerId) { clearInterval(voice.timerId); voice.timerId = null; }
-  if (voice.stream) {
-    voice.stream.getTracks().forEach((t) => { try { t.stop(); } catch (_) {} });
-    voice.stream = null;
+function syncToolbarState() {
+  const memCount = Array.isArray(voice.ctx?.state?.aiMemories) ? voice.ctx.state.aiMemories.length : 0;
+  const memBadge = $('voiceMemBadge');
+  if (memBadge) {
+    memBadge.textContent = String(memCount);
+    memBadge.hidden = memCount === 0;
+  }
+  $('btnVoiceMemory')?.classList.toggle('is-active', voice.memoryOpen);
+  $('btnVoiceHistory')?.classList.toggle('is-active', voice.historyOpen);
+  const ttsOn = isAutoTtsEnabled();
+  const ttsBtn = $('btnVoiceTts');
+  if (ttsBtn) {
+    ttsBtn.classList.toggle('is-active', ttsOn);
+    ttsBtn.title = ttsOn ? 'Авто-озвучка відповідей увімкнена' : 'Увімкнути авто-озвучку відповідей';
   }
 }
 
-function updateTimerDisplay() {
-  const sec = Math.max(0, Math.floor((Date.now() - voice.startedAt) / 1000));
-  const mm = String(Math.floor(sec / 60)).padStart(2, '0');
-  const ss = String(sec % 60).padStart(2, '0');
-  const timeStr = `${mm}:${ss}`;
-  const el = $('voiceTimer');
-  if (el) el.textContent = timeStr;
-  const miniEl = $('voiceMiniTimer');
-  if (miniEl) miniEl.textContent = timeStr;
-  if (Date.now() - voice.startedAt >= MAX_RECORD_MS && voice.mode === 'recording') {
-    stopRecording();
+function renderSubpanels() {
+  const memPanel = $('aiMemoryPanel');
+  if (memPanel) {
+    memPanel.hidden = !voice.memoryOpen;
+    if (voice.memoryOpen) memPanel.innerHTML = renderMemorySubpanelHtml(voice.ctx?.state?.aiMemories || []);
   }
+  const histPanel = $('aiHistoryPanel');
+  if (histPanel) {
+    histPanel.hidden = !voice.historyOpen;
+    if (voice.historyOpen) histPanel.innerHTML = renderHistorySubpanelHtml(voice.history);
+  }
+  syncToolbarState();
 }
 
-function pickAudioMime() {
-  if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') return '';
-  return MIME_CANDIDATES.find((m) => MediaRecorder.isTypeSupported(m)) || '';
+function renderAttachBar() {
+  const bar = $('aiAttachBar');
+  if (!bar) return;
+  bar.hidden = voice.pendingImages.length === 0;
+  bar.innerHTML = voice.pendingImages.length ? renderAttachBarHtml(voice.pendingImages) : '';
 }
 
-function blobToBase64(blob) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const res = String(reader.result || '');
-      const comma = res.indexOf(',');
-      resolve(comma >= 0 ? res.slice(comma + 1) : res);
-    };
-    reader.onerror = () => reject(new Error('Не вдалося прочитати аудіофайл'));
-    reader.readAsDataURL(blob);
-  });
+async function addImagesFromFiles(files) {
+  const imgs = [...(files || [])].filter((f) => f && String(f.type || '').startsWith('image/'));
+  if (!imgs.length) return;
+  for (const f of imgs) {
+    if (voice.pendingImages.length >= MAX_IMAGES) {
+      showToast(`Максимум ${MAX_IMAGES} скріншоти за команду`, 'info');
+      break;
+    }
+    try { voice.pendingImages.push(await compressImageFile(f)); }
+    catch (err) { showToast(err?.message || 'Не вдалося обробити зображення', 'error'); }
+  }
+  audioFx.playClick();
+  renderAttachBar();
 }
 
 function showVoiceError(msg, showSettingsBtn = false) {
   setVoiceView('error', 'ШІ-асистент');
   $('voiceErrorText').textContent = msg;
   $('btnVoiceOpenSettings').hidden = !showSettingsBtn;
+  if ($('btnVoiceRetrySame')) $('btnVoiceRetrySame').hidden = !voice.lastPayload;
   openModal('voiceModal');
+  startBotEyeTracking();
 }
 
 function renderActionPreview() {
@@ -120,10 +142,8 @@ function renderActionPreview() {
     trEl.hidden = !voice.transcript;
     trEl.textContent = voice.transcript ? `«${voice.transcript}»` : '';
   }
-
   const listEl = $('voiceDraftList');
   if (listEl) listEl.innerHTML = renderAiActionCards(voice.actions, voice.ctx.state);
-
   const saveBtn = $('btnVoiceSave');
   if (saveBtn) {
     saveBtn.hidden = voice.actions.length === 0;
@@ -131,9 +151,16 @@ function renderActionPreview() {
   }
 }
 
-async function sendAiCommand({ text = '', audioBase64 = '', mimeType = '' }) {
+async function sendAiCommand(payloadData) {
+  const { text = '', audioBase64 = '', mimeType = '', images = [] } = payloadData;
   const { state } = voice.ctx;
+  voice.lastPayload = { text, audioBase64, mimeType, images };
+  voice.memoryOpen = false;
+  voice.historyOpen = false;
+  renderSubpanels();
+  stopAiSpeech();
   setVoiceView('processing', 'Аналізую команду');
+
   try {
     const defStatus = state.activeStatus === 'Готово' ? 'Фокус' : state.activeStatus;
     const res = await apiPost(state.config, {
@@ -141,6 +168,8 @@ async function sendAiCommand({ text = '', audioBase64 = '', mimeType = '' }) {
       text,
       audioBase64,
       mimeType,
+      images: images.map((img) => ({ data: img.data, mimeType: img.mimeType })),
+      history: buildApiHistory(voice.history),
       todayDate: getTodayLocal().date,
       defaultStatus: defStatus,
       context: buildAiContextPayload(state)
@@ -149,12 +178,25 @@ async function sendAiCommand({ text = '', audioBase64 = '', mimeType = '' }) {
     voice.transcript = String(res.transcript || '').trim();
     voice.reply = String(res.reply || '').trim();
     voice.actions = Array.isArray(res.actions) ? res.actions : [];
+    voice.pendingImages = [];
+    renderAttachBar();
+
+    const querySummary = text || voice.transcript || (images.length ? `Скріншот (×${images.length})` : 'Голосовий запит');
+    if (querySummary || voice.reply) {
+      voice.history = [{ query: querySummary.slice(0, 200), reply: voice.reply.slice(0, 280) }, ...voice.history].slice(0, 12);
+      saveAiHistory(voice.history);
+    }
 
     const title = voice.actions.length ? `План змін (${voice.actions.length})` : 'Відповідь ШІ';
-    const bubbleLine = voice.reply || (voice.actions.length ? 'План готовий! Перевір перед застосуванням' : 'Готово.');
-    setVoiceView('review', title, bubbleLine);
+    const sticker = voice.actions.length
+      ? { icon: '⚡', title: `ПЛАН · ${voice.actions.length}`, accent: 'green' }
+      : { icon: '💬', title: 'ВІДПОВІДЬ', accent: 'cyan' };
+    setVoiceView('review', title, voice.reply || 'План готовий! Перевір перед застосуванням', sticker);
     renderActionPreview();
     audioFx.playSuccess();
+    if (isAutoTtsEnabled() && voice.reply) {
+      setTimeout(() => speakAiText(voice.reply, $('btnBotSpeak')), 80);
+    }
   } catch (err) {
     const msg = err?.message || 'Не вдалося обробити команду';
     showVoiceError(msg, msg.includes('Gemini API ключ'));
@@ -162,7 +204,7 @@ async function sendAiCommand({ text = '', audioBase64 = '', mimeType = '' }) {
   }
 }
 
-async function processAudioBlob(blob, durationMs) {
+async function processAudioBlob(blob, durationMs, activeMime) {
   if (durationMs < 400 || !blob || blob.size === 0) {
     return showVoiceError('Запис занадто короткий. Натисніть «Говорити» і продиктуйте команду.');
   }
@@ -170,20 +212,17 @@ async function processAudioBlob(blob, durationMs) {
     return showVoiceError('Запис завеликий. Спробуйте записати коротше (до 1 хвилини).');
   }
   const audioBase64 = await blobToBase64(blob);
-  const mimeType = blob.type || voice.activeMime || 'audio/mp4';
-  await sendAiCommand({ audioBase64, mimeType });
+  const text = String($('aiCommandInput')?.value || '').trim();
+  await sendAiCommand({ text, audioBase64, mimeType: blob.type || activeMime || 'audio/mp4', images: [...voice.pendingImages] });
 }
 
-export function openAiAssistant() {
+export function openAiAssistant(keepInput = false) {
   const { state, ensureConfigured } = voice.ctx;
   if (!ensureConfigured()) return;
-
   if (!state.hasGeminiKey) {
     return showVoiceError('Додайте безкоштовний Gemini API ключ у Налаштуваннях, щоб користуватись ШІ-асистентом.', true);
   }
-
-  const modal = $('voiceModal');
-  if (modal && !modal.hidden && voice.minimized) {
+  if (isModalOpen() && voice.minimized) {
     setVoiceMinimized(false);
     audioFx.playClick();
     if (voice.mode === 'compose' && window.innerWidth > 720) setTimeout(() => $('aiCommandInput')?.focus(), 60);
@@ -193,12 +232,19 @@ export function openAiAssistant() {
   voice.transcript = '';
   voice.reply = '';
   voice.actions = [];
+  voice.memoryOpen = false;
+  voice.historyOpen = false;
   const inp = $('aiCommandInput');
-  if (inp) inp.value = '';
-
+  if (inp && !keepInput) {
+    inp.value = '';
+    voice.pendingImages = [];
+  }
+  renderAttachBar();
+  renderSubpanels();
   setVoiceMinimized(false);
   setVoiceView('compose', 'ШІ-асистент');
   openModal('voiceModal');
+  startBotEyeTracking();
   audioFx.playClick();
   if (window.innerWidth > 720) setTimeout(() => inp?.focus(), 60);
 }
@@ -206,90 +252,44 @@ export function openAiAssistant() {
 export async function startVoiceRecording() {
   const { state, ensureConfigured } = voice.ctx;
   if (!ensureConfigured()) return;
-
   if (!state.hasGeminiKey) {
     return showVoiceError('Додайте безкоштовний Gemini API ключ у Налаштуваннях, щоб розпізнавати голос.', true);
   }
-  if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-    return showVoiceError('Ваш браузер не підтримує запис аудіо з мікрофона.');
-  }
-
-  try {
-    voice.canceled = false;
-    voice.chunks = [];
-    voice.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    voice.activeMime = pickAudioMime();
-    const opts = voice.activeMime ? { mimeType: voice.activeMime } : undefined;
-    voice.recorder = opts ? new MediaRecorder(voice.stream, opts) : new MediaRecorder(voice.stream);
-    voice.activeMime = voice.recorder.mimeType || voice.activeMime || 'audio/mp4';
-
-    voice.recorder.addEventListener('dataavailable', (e) => {
-      if (e.data && e.data.size > 0) voice.chunks.push(e.data);
-    });
-    voice.recorder.addEventListener('stop', () => {
-      const durationMs = Date.now() - voice.startedAt;
-      const blob = new Blob(voice.chunks, { type: voice.activeMime || 'audio/mp4' });
-      voice.recorder = null;
-      voice.chunks = [];
-      stopMediaTracks();
-      if (!voice.canceled) processAudioBlob(blob, durationMs);
-    });
-
-    voice.startedAt = Date.now();
-    $('voiceTimer').textContent = '00:00';
-    if ($('voiceMiniTimer')) $('voiceMiniTimer').textContent = '00:00';
-    setVoiceView('recording', 'Голосовий запис');
-    openModal('voiceModal');
-    voice.recorder.start();
-    startVoiceVisualizer(voice.stream);
-    voice.timerId = setInterval(updateTimerDisplay, 250);
-    audioFx.playClick();
-  } catch (err) {
-    stopMediaTracks();
-    const denied = err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError';
-    showVoiceError(denied ? 'Доступ до мікрофона заборонено. Дозвольте мікрофон у налаштуваннях браузера.' : 'Не вдалося увімкнути мікрофон.');
-  }
+  stopAiSpeech();
+  await voice.rec?.start();
 }
 
 function stopRecording() {
-  if (voice.recorder && voice.recorder.state !== 'inactive') {
-    audioFx.playClick();
-    voice.recorder.stop();
-  } else {
-    stopMediaTracks();
-  }
+  audioFx.playClick();
+  voice.rec?.stop();
 }
 
 function cancelRecordingToCompose() {
-  voice.canceled = true;
-  if (voice.recorder && voice.recorder.state !== 'inactive') {
-    try { voice.recorder.stop(); } catch (_) {}
-  }
-  stopMediaTracks();
+  voice.rec?.cancel();
+  stopVoiceVisualizer();
   setVoiceView('compose', 'ШІ-асистент');
   audioFx.playClick();
 }
 
 export function closeVoiceModal() {
-  voice.canceled = true;
-  if (voice.recorder && voice.recorder.state !== 'inactive') {
-    try { voice.recorder.stop(); } catch (_) {}
-  }
-  stopMediaTracks();
+  voice.rec?.cancel();
+  stopVoiceVisualizer();
+  stopAiSpeech();
+  stopBotEyeTracking();
   voice.mode = 'idle';
   setVoiceMinimized(false);
   closeModal('voiceModal');
 }
 
-function submitTextCommand() {
+function submitTextCommand(overrideText = null) {
   const inp = $('aiCommandInput');
-  const text = String(inp?.value || '').trim();
-  if (!text) {
+  const text = String(overrideText !== null ? overrideText : (inp?.value || '')).trim();
+  if (!text && !voice.pendingImages.length) {
     inp?.focus();
-    return showToast('Введіть команду або натисніть «Говорити»', 'error');
+    return showToast('Введіть команду, вставте скрін або натисніть «Говорити»', 'error');
   }
   audioFx.playClick();
-  sendAiCommand({ text });
+  sendAiCommand({ text, images: [...voice.pendingImages] });
 }
 
 function confirmAndApplyActions() {
@@ -297,75 +297,88 @@ function confirmAndApplyActions() {
   const res = applyAiActions(voice.actions, voice.ctx);
   closeVoiceModal();
   audioFx.playSuccess();
-  if (res.appliedCount > 0) {
-    showToast(`Застосовано змін: ${res.appliedCount}`, 'success');
-  } else {
-    showToast('Зміни не застосовано (ціль не знайдено)', 'error');
+  showToast(res.appliedCount > 0 ? `Застосовано змін: ${res.appliedCount}` : 'Зміни не застосовано (ціль не знайдено)', res.appliedCount > 0 ? 'success' : 'error');
+}
+
+async function handleSaveMemoryRule(text) {
+  const clean = String(text || '').trim();
+  if (!clean) return;
+  try {
+    const res = await apiPost(voice.ctx.state.config, { action: 'saveAiMemory', text: clean });
+    voice.ctx.state.aiMemories = Array.isArray(res.aiMemories) ? res.aiMemories : [];
+    voice.ctx.saveCache();
+    renderSubpanels();
+    audioFx.playSuccess();
+    showToast('Правило збережено в памʼять ШІ', 'success');
+  } catch (err) {
+    showToast(err?.message || 'Не вдалося зберегти правило', 'error');
   }
 }
 
-export function initVoice(ctx) {
-  voice.ctx = ctx;
-  const mount = $('voiceBotMount');
-  if (mount) {
-    mount.innerHTML = BOT_STAGE_HTML;
-    $('voiceBotBtn')?.addEventListener('click', () => {
-      audioFx.playClick();
-      pokeBot();
-    });
-  }
-
-  $('btnVoice')?.addEventListener('click', openAiAssistant);
-  $('btnAiSend')?.addEventListener('click', submitTextCommand);
-  $('btnAiMic')?.addEventListener('click', startVoiceRecording);
-  $('aiCommandInput')?.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      submitTextCommand();
-    }
-  });
-
-  $('btnVoiceStop')?.addEventListener('click', stopRecording);
-  $('btnVoiceMiniStop')?.addEventListener('click', stopRecording);
-  $('btnVoiceMiniMic')?.addEventListener('click', startVoiceRecording);
-  $('btnToggleVoiceMin')?.addEventListener('click', () => {
+async function handleDeleteMemoryRule(id) {
+  try {
+    const res = await apiPost(voice.ctx.state.config, { action: 'deleteAiMemory', id });
+    voice.ctx.state.aiMemories = Array.isArray(res.aiMemories) ? res.aiMemories : [];
+    voice.ctx.saveCache();
+    renderSubpanels();
     audioFx.playClick();
-    setVoiceMinimized(!voice.minimized);
+  } catch (err) {
+    showToast(err?.message || 'Не вдалося видалити правило', 'error');
+  }
+}
+
+function bindPanelAndInputEvents() {
+  $('aiQuickPrompts')?.addEventListener('click', (e) => {
+    const card = e.target.closest('[data-qp]');
+    if (card) submitTextCommand(card.dataset.qp);
   });
-  $('btnVoiceCancel')?.addEventListener('click', cancelRecordingToCompose);
-  $('btnCloseVoiceModal')?.addEventListener('click', closeVoiceModal);
-  $('btnVoiceRetry')?.addEventListener('click', openAiAssistant);
-  $('btnVoiceRetryErr')?.addEventListener('click', openAiAssistant);
-  $('btnVoiceSave')?.addEventListener('click', confirmAndApplyActions);
-  $('btnVoiceOpenSettings')?.addEventListener('click', () => {
-    closeVoiceModal();
-    openSettingsModal(ctx);
+  $('btnAiAttach')?.addEventListener('click', () => $('aiImageInput')?.click());
+  $('aiImageInput')?.addEventListener('change', (e) => { addImagesFromFiles(e.target.files); e.target.value = ''; });
+  $('aiAttachBar')?.addEventListener('click', (e) => {
+    const rm = e.target.closest('[data-img-rm]');
+    if (!rm) return;
+    voice.pendingImages.splice(Number(rm.dataset.imgRm), 1);
+    audioFx.playClick();
+    renderAttachBar();
+  });
+
+  $('aiMemoryPanel')?.addEventListener('click', (e) => {
+    if (e.target.closest('#btnAiMemAdd')) return handleSaveMemoryRule($('aiMemInput')?.value);
+    const del = e.target.closest('[data-mem-del]');
+    if (del) handleDeleteMemoryRule(del.dataset.memDel);
+  });
+  $('aiMemoryPanel')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.id === 'aiMemInput') { e.preventDefault(); handleSaveMemoryRule(e.target.value); }
+  });
+
+  $('aiHistoryPanel')?.addEventListener('click', (e) => {
+    if (e.target.closest('#btnAiHistClear')) {
+      voice.history = [];
+      saveAiHistory([]);
+      renderSubpanels();
+      return audioFx.playClick();
+    }
+    const item = voice.history[Number(e.target.closest('[data-hist-idx]')?.dataset.histIdx)];
+    if (!item?.query) return;
+    voice.historyOpen = false;
+    renderSubpanels();
+    setVoiceView('compose', 'ШІ-асистент');
+    const inp = $('aiCommandInput');
+    if (inp) { inp.value = item.query; inp.focus(); }
   });
 
   const list = $('voiceDraftList');
   list?.addEventListener('input', (e) => {
-    const inp = e.target.closest('[data-vd-title]');
-    if (inp && voice.actions[Number(inp.dataset.vdTitle)]) {
-      voice.actions[Number(inp.dataset.vdTitle)].task = inp.value;
-      return;
-    }
-    const nTitle = e.target.closest('[data-vn-title]');
-    if (nTitle && voice.actions[Number(nTitle.dataset.vnTitle)]) {
-      voice.actions[Number(nTitle.dataset.vnTitle)].noteTitle = nTitle.value;
-      return;
-    }
-    const nBody = e.target.closest('[data-vn-body]');
-    if (nBody && voice.actions[Number(nBody.dataset.vnBody)]) {
-      voice.actions[Number(nBody.dataset.vnBody)].noteBody = nBody.value;
-      return;
-    }
-    const nLinks = e.target.closest('[data-vn-links]');
-    if (nLinks && voice.actions[Number(nLinks.dataset.vnLinks)]) {
-      voice.actions[Number(nLinks.dataset.vnLinks)].noteLinks = nLinks.value
-        .split(',')
-        .map((s) => s.replace(/\[\[|\]\]/g, '').trim())
-        .filter(Boolean)
-        .map((s) => `[[${s}]]`);
+    const a = voice.actions;
+    const t = e.target.closest('[data-vd-title]');
+    if (t && a[Number(t.dataset.vdTitle)]) return void (a[Number(t.dataset.vdTitle)].task = t.value);
+    const nt = e.target.closest('[data-vn-title]');
+    if (nt && a[Number(nt.dataset.vnTitle)]) return void (a[Number(nt.dataset.vnTitle)].noteTitle = nt.value);
+    const nb = e.target.closest('[data-vn-body]');
+    if (nb && a[Number(nb.dataset.vnBody)]) return void (a[Number(nb.dataset.vnBody)].noteBody = nb.value);
+    const nl = e.target.closest('[data-vn-links]');
+    if (nl && a[Number(nl.dataset.vnLinks)]) {
+      a[Number(nl.dataset.vnLinks)].noteLinks = nl.value.split(',').map((s) => s.replace(/\[\[|\]\]/g, '').trim()).filter(Boolean).map((s) => `[[${s}]]`);
     }
   });
   list?.addEventListener('change', (e) => {
@@ -380,7 +393,94 @@ export function initVoice(ctx) {
     if (!del) return;
     voice.actions.splice(Number(del.dataset.aiDel), 1);
     audioFx.playClick();
-    if (!voice.actions.length && !voice.reply) openAiAssistant();
+    if (!voice.actions.length && !voice.reply) openAiAssistant(true);
     else renderActionPreview();
   });
+}
+
+export function initVoice(ctx) {
+  voice.ctx = ctx;
+  voice.rec = createAudioRecorderController({
+    maxMs: MAX_RECORD_MS,
+    onStart: (stream) => {
+      setVoiceView('recording', 'Голосовий запис');
+      openModal('voiceModal');
+      startBotEyeTracking();
+      startVoiceVisualizer(stream);
+      audioFx.playClick();
+    },
+    onTick: (t) => { if ($('voiceTimer')) $('voiceTimer').textContent = t; if ($('voiceMiniTimer')) $('voiceMiniTimer').textContent = t; },
+    onStopData: (blob, ms, mime) => { stopVoiceVisualizer(); processAudioBlob(blob, ms, mime); },
+    onError: (msg) => { stopVoiceVisualizer(); showVoiceError(msg); }
+  });
+
+  const mount = $('voiceBotMount');
+  if (mount) {
+    mount.innerHTML = BOT_STAGE_HTML;
+    $('voiceBotBtn')?.addEventListener('click', () => { audioFx.playClick(); pokeBot(); });
+    $('btnBotPinNote')?.addEventListener('click', () => {
+      if (!voice.reply) return;
+      const r = $('btnBotPinNote')?.getBoundingClientRect();
+      createAiStickyNote({ badge: '🤖 ШІ-ПОРАДА', title: voice.transcript || 'Відповідь ШІ', body: voice.reply });
+      if (r) spawnBotSparks(r.left + r.width / 2, r.top + r.height / 2, '#fbbf24', 12);
+      audioFx.playSuccess();
+      showToast('Закріплено стікером поверх дошки', 'success');
+    });
+    $('btnBotSpeak')?.addEventListener('click', () => speakAiText(voice.reply, $('btnBotSpeak')));
+  }
+
+  if ($('aiQuickPrompts')) $('aiQuickPrompts').innerHTML = renderQuickPromptsHtml();
+  syncToolbarState();
+
+  $('btnVoice')?.addEventListener('click', () => openAiAssistant(false));
+  $('btnAiSend')?.addEventListener('click', () => submitTextCommand());
+  $('btnAiMic')?.addEventListener('click', startVoiceRecording);
+  $('aiCommandInput')?.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitTextCommand(); } });
+  $('btnVoiceMemory')?.addEventListener('click', () => { voice.memoryOpen = !voice.memoryOpen; voice.historyOpen = false; audioFx.playClick(); renderSubpanels(); });
+  $('btnVoiceHistory')?.addEventListener('click', () => { voice.historyOpen = !voice.historyOpen; voice.memoryOpen = false; audioFx.playClick(); renderSubpanels(); });
+  $('btnVoiceTts')?.addEventListener('click', () => {
+    const next = !isAutoTtsEnabled();
+    setAutoTtsEnabled(next);
+    if (!next) stopAiSpeech();
+    audioFx.playClick();
+    syncToolbarState();
+    showToast(next ? 'Авто-озвучка відповідей увімкнена' : 'Авто-озвучка вимкнена', 'info');
+  });
+
+  $('btnVoiceStop')?.addEventListener('click', stopRecording);
+  $('btnVoiceMiniStop')?.addEventListener('click', stopRecording);
+  $('btnVoiceMiniMic')?.addEventListener('click', startVoiceRecording);
+  $('btnToggleVoiceMin')?.addEventListener('click', () => { audioFx.playClick(); setVoiceMinimized(!voice.minimized); });
+  $('btnVoiceCancel')?.addEventListener('click', cancelRecordingToCompose);
+  $('btnCloseVoiceModal')?.addEventListener('click', closeVoiceModal);
+  $('btnVoiceRetry')?.addEventListener('click', () => openAiAssistant(false));
+  $('btnVoiceRetryErr')?.addEventListener('click', () => openAiAssistant(true));
+  $('btnVoiceRetrySame')?.addEventListener('click', () => { if (voice.lastPayload) sendAiCommand(voice.lastPayload); });
+  $('btnVoiceSave')?.addEventListener('click', confirmAndApplyActions);
+  $('btnVoiceOpenSettings')?.addEventListener('click', () => { closeVoiceModal(); openSettingsModal(ctx); });
+
+  bindPanelAndInputEvents();
+
+  document.addEventListener('paste', (e) => {
+    if (!isModalOpen() || voice.minimized) return;
+    const files = [...(e.clipboardData?.items || [])].filter((it) => it.type?.startsWith('image/')).map((it) => it.getAsFile()).filter(Boolean);
+    if (files.length) { e.preventDefault(); addImagesFromFiles(files); }
+  });
+  document.addEventListener('focusin', (e) => {
+    if (!isModalOpen() || voice.minimized || voice.mode !== 'compose') return;
+    if (e.target?.matches?.('input, textarea') && !e.target.closest('#voiceModal')) setVoiceMinimized(true);
+  });
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === 'KeyJ') {
+      e.preventDefault();
+      if (!isModalOpen()) openAiAssistant(false);
+      else if (voice.minimized) setVoiceMinimized(false);
+      else closeVoiceModal();
+    } else if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.code === 'KeyV') {
+      e.preventDefault();
+      if (voice.mode === 'recording') stopRecording();
+      else startVoiceRecording();
+    }
+  });
+  window.addEventListener('ai-memories-updated', renderSubpanels);
 }

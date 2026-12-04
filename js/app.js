@@ -1,39 +1,22 @@
 import {
-  STORAGE_CONFIG,
-  STORAGE_CACHE,
-  STORAGE_PREFS,
-  STORAGE_JOURNAL,
-  loadJson,
-  saveJson,
-  safeSheetUrl,
-  copyToClipboard,
-  getTodayLocal,
-  getOffsetDateStr,
-  normalizeStatus,
-  reconcileClientDoneStatus
+  STORAGE_CONFIG, STORAGE_CACHE, STORAGE_PREFS, STORAGE_JOURNAL,
+  loadJson, saveJson, safeSheetUrl, copyToClipboard, getTodayLocal,
+  getOffsetDateStr, normalizeStatus, reconcileClientDoneStatus
 } from './utils.js';
 import { normalizeJournal, createDayEventController } from './day-view.js';
 import { parseTaskMeta, serializeTaskMeta } from './notes-meta.js';
 import { audioFx, initTactile3D } from './fx.js';
 import { initTimersDock } from './timers-dock.js';
 import {
-  apiListTasks,
-  hasValidConfig,
-  loadPendingQueue,
-  enqueueOfflineOrSend,
-  flushQueue
+  apiListTasks, hasValidConfig, loadPendingQueue, enqueueOfflineOrSend, flushQueue
 } from './api.js';
 import {
-  setSyncIndicator,
-  updateLastSyncText,
-  updatePendingBadge,
-  showToast,
-  openModal,
-  closeModal,
-  renderAll
+  setSyncIndicator, updateLastSyncText, updatePendingBadge,
+  showToast, openModal, closeModal, renderAll
 } from './ui.js';
 import { initMobileUx } from './mobile-ux.js';
 import { initVoice, openAiAssistant, closeVoiceModal } from './voice.js';
+import { initAiStickies, updateVoiceFabBadge } from './ai-companion.js';
 import {
   initModals,
   openTaskModal,
@@ -55,6 +38,7 @@ const state = {
   pendingQueue: loadPendingQueue(),
   lastSyncAt: null,
   hasGeminiKey: false,
+  aiMemories: [],
   telegram: { hasToken: false, chatId: '', enabled: false },
   obsidian: null,
   isInitialLoading: false,
@@ -90,9 +74,9 @@ let dayCtrlRef = null;
 let deferredRender = false;
 const pendingDeleteTimers = new Map();
 
-const saveCache = () => saveJson(STORAGE_CACHE, { tasks: state.tasks, archivedTasks: state.archivedTasks, lastSyncAt: state.lastSyncAt, hasGeminiKey: state.hasGeminiKey, telegram: state.telegram, obsidian: state.obsidian });
+const saveCache = () => saveJson(STORAGE_CACHE, { tasks: state.tasks, archivedTasks: state.archivedTasks, lastSyncAt: state.lastSyncAt, hasGeminiKey: state.hasGeminiKey, aiMemories: state.aiMemories, telegram: state.telegram, obsidian: state.obsidian });
 const saveJournalCache = () => saveJson(STORAGE_JOURNAL, state.journal);
-const render = () => renderAll(state);
+const render = () => { renderAll(state); updateVoiceFabBadge(state); };
 const isEditingInBoard = () => Boolean(document.activeElement && $('board')?.contains(document.activeElement) && document.activeElement.closest('input, textarea, select, [contenteditable="true"]'));
 const safeBackgroundRender = () => { if (isEditingInBoard()) { deferredRender = true; return; } deferredRender = false; render(); };
 const findTaskByRow = (row) => state.tasks.find((t) => t.row === Number(row));
@@ -162,9 +146,10 @@ async function refreshFromServer(silent = false) {
   if (state.pendingQueue.length > 0) await flushQueue(state, syncCallbacks);
   setSyncIndicator('syncing', 'Оновлення даних...');
   try {
-    const { tasks: fresh, archived, sheetUrl, hasGeminiKey, telegram, obsidian, journal } = await apiListTasks(state.config);
+    const { tasks: fresh, archived, sheetUrl, hasGeminiKey, aiMemories, telegram, obsidian, journal } = await apiListTasks(state.config);
     if (sheetUrl) updateStoredSheetUrl(sheetUrl);
     state.hasGeminiKey = Boolean(hasGeminiKey);
+    if (Array.isArray(aiMemories)) state.aiMemories = aiMemories;
     if (telegram) state.telegram = telegram; if (obsidian) state.obsidian = obsidian; if (obsidian?.journalError) showToast(`Щоденник Obsidian: ${obsidian.journalError}`, 'error');
     state.isInitialLoading = false;
     if (state.inFlightCount === 0 && state.pendingQueue.length === 0) {
@@ -469,6 +454,7 @@ function init() {
   initTimersDock({ onNotify: showToast });
   initModals(appCtx);
   initVoice(appCtx);
+  initAiStickies();
 
   const cached = loadJson(STORAGE_CACHE, null);
   if (cached && Array.isArray(cached.tasks)) {
@@ -476,6 +462,7 @@ function init() {
     state.archivedTasks = Array.isArray(cached.archivedTasks) ? cached.archivedTasks : [];
     state.lastSyncAt = cached.lastSyncAt || null;
     state.hasGeminiKey = Boolean(cached.hasGeminiKey);
+    if (Array.isArray(cached.aiMemories)) state.aiMemories = cached.aiMemories;
     if (cached.telegram) state.telegram = cached.telegram; if (cached.obsidian) state.obsidian = cached.obsidian;
   }
   if (hasValidConfig(state.config) && state.tasks.length === 0) state.isInitialLoading = true;

@@ -117,6 +117,7 @@ function doPost(e) {
         ok: true,
         sheetUrl: ss.getUrl(),
         hasGeminiKey: hasGeminiKey_(),
+        aiMemories: readAiMemories_(),
         telegram: getTelegramStatus_(),
         obsidian: obsidian,
         tasks: taskData.tasks,
@@ -197,6 +198,22 @@ function doPost(e) {
       return jsonResponse_({ ok: true, hasGeminiKey: keyRes.hasGeminiKey });
     } catch (err) {
       return jsonResponse_({ ok: false, error: err && err.message ? err.message : 'Не вдалося зберегти ключ' });
+    }
+  }
+
+  if (action === 'saveAiMemory') {
+    try {
+      return jsonResponse_({ ok: true, aiMemories: handleSaveAiMemory_(payload) });
+    } catch (err) {
+      return jsonResponse_({ ok: false, error: err && err.message ? err.message : 'Не вдалося зберегти правило' });
+    }
+  }
+
+  if (action === 'deleteAiMemory') {
+    try {
+      return jsonResponse_({ ok: true, aiMemories: handleDeleteAiMemory_(payload) });
+    } catch (err) {
+      return jsonResponse_({ ok: false, error: err && err.message ? err.message : 'Не вдалося видалити правило' });
     }
   }
 

@@ -18,7 +18,7 @@ import {
   renameCustomHabit,
   toggleHabitActive
 } from './journal-store.js';
-import { enqueueOfflineOrSend } from './api.js';
+import { enqueueOfflineOrSend, apiPost } from './api.js';
 
 function findHabitByAction(habits, action) {
   const list = Array.isArray(habits) ? habits : [];
@@ -56,6 +56,7 @@ export function buildAiContextPayload(state) {
   }
 
   return {
+    activeView: state.activeView || 'board',
     dayDate: state.dayDate || today,
     tasks,
     journal: {
@@ -184,7 +185,12 @@ export function renderAiActionCards(actions, state) {
     let titleText = a.summary || 'Дія';
     let lines = [];
 
-    if (a.type === 'task_update' || a.type === 'task_done' || a.type === 'task_delete') {
+    if (a.type === 'memory_save' || a.type === 'memory_delete') {
+      kindClass = a.type === 'memory_delete' ? 'is-delete' : 'is-memory';
+      badgeText = a.type === 'memory_delete' ? '🧠 Забути' : '🧠 Запамʼятати';
+      titleText = a.memoryText || a.summary || badgeText;
+      lines = [a.type === 'memory_delete' ? `Видалити правило з памʼяті (${a.memoryId || 'за текстом'})` : 'Зберегти у постійну памʼять асистента'];
+    } else if (a.type === 'task_update' || a.type === 'task_done' || a.type === 'task_delete') {
       const target = (state.tasks || []).find((t) => t.row === Number(a.row));
       titleText = target ? target.task : (a.summary || `Задача #${a.row}`);
       if (a.type === 'task_delete') {
@@ -258,6 +264,7 @@ export function applyAiActions(actions, ctx) {
   const deletes = list.filter((a) => a.type === 'task_delete').sort((a, b) => Number(b.row) - Number(a.row));
   const creates = list.filter((a) => a.type === 'task_create' && String(a.task || '').trim());
   const notes = list.filter((a) => a.type === 'note_create' && (String(a.noteTitle || '').trim() || String(a.noteBody || '').trim()));
+  const memoryOps = list.filter((a) => a.type === 'memory_save' || a.type === 'memory_delete');
   const journalDays = list.filter((a) => a.type === 'journal_day');
   const journalMeta = list.filter((a) => a.type === 'journal_month' || a.type.startsWith('habit_'));
 
@@ -266,6 +273,7 @@ export function applyAiActions(actions, ctx) {
   let deletedCount = 0;
   let journalCount = 0;
   let noteCount = 0;
+  let memoryCount = 0;
 
   for (const a of updatesAndDone) {
     const t = state.tasks.find((x) => x.row === Number(a.row));
@@ -445,6 +453,22 @@ export function applyAiActions(actions, ctx) {
     }, syncCallbacks);
   }
 
+  for (const m of memoryOps) {
+    memoryCount++;
+    const payload = m.type === 'memory_delete'
+      ? { action: 'deleteAiMemory', id: m.memoryId || '', text: m.memoryText || '' }
+      : { action: 'saveAiMemory', text: m.memoryText || '' };
+    apiPost(state.config, payload)
+      .then((res) => {
+        if (Array.isArray(res?.aiMemories)) {
+          state.aiMemories = res.aiMemories;
+          saveCache();
+          window.dispatchEvent(new CustomEvent('ai-memories-updated'));
+        }
+      })
+      .catch((err) => syncCallbacks?.onToast?.(err?.message || 'Помилка оновлення памʼяті', 'error'));
+  }
+
   if (window.innerWidth < 960 && createdCount === 1 && !updatedCount && !deletedCount && creates[0]) {
     state.activeStatus = creates[0].status;
   }
@@ -453,11 +477,12 @@ export function applyAiActions(actions, ctx) {
   render();
 
   return {
-    appliedCount: createdCount + updatedCount + deletedCount + journalCount + noteCount,
+    appliedCount: createdCount + updatedCount + deletedCount + journalCount + noteCount + memoryCount,
     createdCount,
     updatedCount,
     deletedCount,
     journalCount,
-    noteCount
+    noteCount,
+    memoryCount
   };
 }

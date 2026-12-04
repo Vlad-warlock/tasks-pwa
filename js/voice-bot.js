@@ -1,8 +1,9 @@
-// Інтерактивний ШІ-компаньйон для голосового та текстового керування трекером
+import { escapeHtml } from './utils.js';
+import { spawnBotSparks } from './ai-companion.js';
 
 const COMPOSE_GREETINGS = [
-  'Напиши або надиктуй команду — розберусь із дошкою та щоденником',
-  'На зв’язку! Створити, змінити, видалити чи підсумувати день?',
+  'Напиши, встав скрін (Ctrl+V) або надиктуй команду — розберусь із дошкою',
+  'На зв’язку! Створити, змінити, підсумувати день чи зберегти правило?',
   'Опиши, що поміняти — спочатку покажу прев’ю без ризику'
 ];
 
@@ -13,14 +14,17 @@ const REC_GREETINGS = [
 ];
 
 const POKE_LINES = [
-  'Хей! Можеш як написати, так і надиктувати голосом',
+  'Хей! Можеш писати, диктувати або вставити скрін через Ctrl+V',
   'Піп-біп! Жодного видалення без твого підтвердження',
-  'Я тут! Кидай команду — і полетіли'
+  'Я тут! Кидай команду — і полетіли',
+  'Ого, скільки енергії! Поїхали наводити порядок на дошці'
 ];
 
 let greetIdx = 0;
 let composeIdx = 0;
 let pokeIdx = 0;
+let pokeCount = 0;
+let lastPokeAt = 0;
 let pokeTimer = null;
 let audioCtx = null;
 let analyser = null;
@@ -29,11 +33,15 @@ let rafId = 0;
 let smoothLevel = 0;
 const smoothBars = [0.35, 0.5, 0.65, 0.5, 0.35];
 
+let eyeListening = false;
+let eyeRaf = 0;
+let lastPointer = { x: 0, y: 0 };
+
 export const BOT_STAGE_HTML = `
   <div class="voice-bot-stage" id="voiceBotStage" data-mood="compose">
     <button type="button" class="voice-bot-btn" id="voiceBotBtn" aria-label="Натисни на бота">
       <span class="voice-bot-halo" aria-hidden="true"></span>
-      <svg class="voice-bot-svg" viewBox="0 0 96 96" width="88" height="88" aria-hidden="true">
+      <svg class="voice-bot-svg" viewBox="0 0 96 96" width="84" height="84" aria-hidden="true">
         <line x1="48" y1="20" x2="48" y2="10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
         <circle class="vb-antenna" cx="48" cy="8" r="4.5"/>
         <rect x="11" y="42" width="7" height="18" rx="3.5" fill="#253246" stroke="#384b68" stroke-width="1.5"/>
@@ -51,50 +59,151 @@ export const BOT_STAGE_HTML = `
         </g>
       </svg>
     </button>
-    <div class="voice-bot-bubble" id="voiceBotBubble">Напиши або надиктуй команду — розберусь із дошкою</div>
+    <div class="voice-bot-bubble-wrap">
+      <div class="vb-sticker" id="voiceBotSticker" hidden></div>
+      <div class="voice-bot-bubble" id="voiceBotBubble">Напиши, встав скрін або надиктуй команду — розберусь із дошкою</div>
+      <div class="vb-bubble-actions" id="voiceBotActions" hidden>
+        <button type="button" class="vb-act-btn" id="btnBotPinNote" title="Закріпити відповідь стікером поверх дошки">📌 На екран</button>
+        <button type="button" class="vb-act-btn" id="btnBotSpeak" title="Озвучити відповідь">🔊</button>
+      </div>
+    </div>
   </div>
 `;
 
-export function setBotMood(mood, customLine = '') {
+function renderBotSticker(sticker) {
+  const el = document.getElementById('voiceBotSticker');
+  if (!el) return;
+  if (!sticker || !sticker.title) {
+    el.hidden = true;
+    el.innerHTML = '';
+    el.className = 'vb-sticker';
+    return;
+  }
+  const accent = String(sticker.accent || 'cyan').replace(/[^a-z-]/g, '') || 'cyan';
+  el.className = `vb-sticker is-${accent}`;
+  el.innerHTML = `<span>${escapeHtml(sticker.icon || '⚡')}</span><strong>${escapeHtml(sticker.title)}</strong>`;
+  el.hidden = false;
+}
+
+export function setBotBubbleActionsVisible(visible) {
+  const el = document.getElementById('voiceBotActions');
+  if (el) el.hidden = !visible;
+}
+
+export function setBotMood(mood, customLine = '', sticker = null) {
   const stage = document.getElementById('voiceBotStage');
   const bubble = document.getElementById('voiceBotBubble');
   if (!stage || !bubble) return;
 
-  stage.dataset.mood = mood || 'compose';
+  const nextMood = mood || 'compose';
+  stage.dataset.mood = nextMood;
+
+  let effectiveSticker = sticker;
+  if (!effectiveSticker) {
+    if (nextMood === 'recording') effectiveSticker = { icon: '🎙️', title: 'СЛУХАЮ', accent: 'red' };
+    else if (nextMood === 'processing') effectiveSticker = { icon: '⚡', title: 'АНАЛІЗУЮ', accent: 'amber' };
+    else if (nextMood === 'review') effectiveSticker = { icon: '✅', title: 'ГОТОВО', accent: 'green' };
+    else if (nextMood === 'error') effectiveSticker = { icon: '🚨', title: 'ПОМИЛКА', accent: 'red' };
+  }
+  renderBotSticker(effectiveSticker);
+
+  if (nextMood !== 'review') setBotBubbleActionsVisible(false);
+
   if (customLine) {
     bubble.textContent = customLine;
     return;
   }
 
-  if (mood === 'compose') {
+  if (nextMood === 'compose') {
     bubble.textContent = COMPOSE_GREETINGS[composeIdx++ % COMPOSE_GREETINGS.length];
-  } else if (mood === 'recording') {
+  } else if (nextMood === 'recording') {
     bubble.textContent = REC_GREETINGS[greetIdx++ % REC_GREETINGS.length];
-  } else if (mood === 'processing') {
+  } else if (nextMood === 'processing') {
     bubble.textContent = 'Хм, аналізую дошку й готую план змін...';
-  } else if (mood === 'review') {
+  } else if (nextMood === 'review') {
     bubble.textContent = 'План готовий! Перевір і підтвердь зміни';
-  } else if (mood === 'error') {
+  } else if (nextMood === 'error') {
     bubble.textContent = 'Ой, щось пішло не так... Спробуємо ще?';
   }
 }
 
 export function pokeBot() {
   const stage = document.getElementById('voiceBotStage');
+  const btn = document.getElementById('voiceBotBtn');
   const bubble = document.getElementById('voiceBotBubble');
   if (!stage) return;
+
+  const now = Date.now();
+  pokeCount = now - lastPokeAt < 2500 ? pokeCount + 1 : 1;
+  lastPokeAt = now;
 
   stage.classList.remove('is-poked');
   void stage.offsetWidth;
   stage.classList.add('is-poked');
 
+  if (btn) {
+    const r = btn.getBoundingClientRect();
+    spawnBotSparks(r.left + r.width / 2, r.top + r.height / 2, pokeCount >= 4 ? '#f59e0b' : '#38bdf8', pokeCount >= 4 ? 14 : 9);
+  }
+
   const mood = stage.dataset.mood;
-  if (bubble && (mood === 'recording' || mood === 'compose')) {
+  if (pokeCount >= 4 && (mood === 'compose' || mood === 'recording')) {
+    stage.dataset.mood = 'shock';
+    renderBotSticker({ icon: '😵', title: 'ЛОСКОТНО!', accent: 'amber' });
+    if (bubble) bubble.textContent = 'Ей, не тицяй так швидко! Мікросхеми лоскотно реагують!';
+    setTimeout(() => {
+      if (stage.dataset.mood === 'shock') {
+        stage.dataset.mood = mood;
+        renderBotSticker(mood === 'recording' ? { icon: '🎙️', title: 'СЛУХАЮ', accent: 'red' } : null);
+      }
+    }, 1800);
+  } else if (bubble && (mood === 'recording' || mood === 'compose')) {
     bubble.textContent = POKE_LINES[pokeIdx++ % POKE_LINES.length];
   }
 
   if (pokeTimer) clearTimeout(pokeTimer);
   pokeTimer = setTimeout(() => stage.classList.remove('is-poked'), 520);
+}
+
+function updateEyeLook() {
+  eyeRaf = 0;
+  const stage = document.getElementById('voiceBotStage');
+  const btn = document.getElementById('voiceBotBtn');
+  if (!stage || !btn) return;
+  const r = btn.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  const cx = r.left + r.width / 2;
+  const cy = r.top + r.height / 2;
+  const nx = Math.max(-1, Math.min(1, (lastPointer.x - cx) / 260));
+  const ny = Math.max(-1, Math.min(1, (lastPointer.y - cy) / 220));
+  stage.style.setProperty('--vb-look-x', `${(nx * 3).toFixed(2)}px`);
+  stage.style.setProperty('--vb-look-y', `${(ny * 2).toFixed(2)}px`);
+  stage.style.setProperty('--vb-tilt', `${(nx * 5).toFixed(2)}deg`);
+}
+
+function onPointerMove(e) {
+  lastPointer.x = e.clientX;
+  lastPointer.y = e.clientY;
+  if (!eyeRaf) eyeRaf = requestAnimationFrame(updateEyeLook);
+}
+
+export function startBotEyeTracking() {
+  if (eyeListening) return;
+  eyeListening = true;
+  document.addEventListener('pointermove', onPointerMove, { passive: true });
+}
+
+export function stopBotEyeTracking() {
+  if (!eyeListening) return;
+  eyeListening = false;
+  document.removeEventListener('pointermove', onPointerMove);
+  if (eyeRaf) { cancelAnimationFrame(eyeRaf); eyeRaf = 0; }
+  const stage = document.getElementById('voiceBotStage');
+  if (stage) {
+    stage.style.setProperty('--vb-look-x', '0px');
+    stage.style.setProperty('--vb-look-y', '0px');
+    stage.style.setProperty('--vb-tilt', '0deg');
+  }
 }
 
 function applyLevelVars(stage, vals) {
