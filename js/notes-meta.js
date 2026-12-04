@@ -3,7 +3,7 @@ export const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд']
 const CHECK_LINE_RE = /^\s*-\s*\[([ xX])\]\s*(.+)$/;
 const REPEAT_RE = /\[repeat:(daily|weekly|monthly|every_n)(?::([0-9,]+))?\]/g;
 const PIN_RE = /\[pin\]/gi;
-const TAG_RE = /(?:^|\s)(#[a-zA-Zа-яА-ЯіїєґІЇЄҐ0-9_-]{1,28})/g;
+const TAG_RE = /(?:^|\s)(#[a-zA-Zа-яА-ЯіїєґІЇЄҐ0-9_\/-]{1,40})/g;
 
 export function extractTags(str) {
   const found = [];
@@ -62,7 +62,7 @@ export function parseTaskMeta(rawNotes) {
   const splitOut = cleanNotes ? cleanNotes.split('\n') : [];
   if (splitOut.length > 0) {
     const lastLine = splitOut[splitOut.length - 1].trim();
-    if (lastLine && /^(#[a-zA-Zа-яА-ЯіїєґІЇЄҐ0-9_-]{1,28}\s*)+$/.test(lastLine)) {
+    if (lastLine && /^(#[a-zA-Zа-яА-ЯіїєґІЇЄҐ0-9_\/-]{1,40}\s*)+$/.test(lastLine)) {
       splitOut.pop();
       cleanNotes = splitOut.join('\n').trim();
     }

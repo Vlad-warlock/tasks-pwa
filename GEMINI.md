@@ -44,7 +44,8 @@ d:\Google PWA\
 ├── backend/
 │   ├── Code.gs           # Google Apps Script API v3 PRO (роутер + задачі/календар/архів)
 │   ├── Journal.gs        # Модуль аркуша «Щоденник» (фокус, звички, оцінка 1–10)
-│   └── ObsidianJournal.gs  # Синк щоденника з Obsidian vault (Дневник/Ежедневник, GitHub API)
+│   ├── ObsidianJournal.gs  # Синк щоденника з Obsidian vault (Дневник/Ежедневник, GitHub API)
+│   └── ObsidianTasks.gs  # Синк задач та Канбан-дошок з Obsidian vault (Работа.md / Жизнь.md)
 └── js/
     ├── utils.js          # Словники, escapeHtml/safeUrl, дати, живий відлік <24h, сортування
     ├── notes-meta.js     # Парсер і серіалізатор чеклістів, #тегів, [pin] та [repeat] у Нотатках

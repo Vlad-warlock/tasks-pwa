@@ -225,7 +225,7 @@ function buildWelcomeMessage_(ss) {
   let done = 0;
   let focus = 0;
   try {
-    const tasks = readTasks_(getTasksSheet_(ss));
+    const tasks = readCurrentTasks_(ss);
     for (let i = 0; i < tasks.length; i++) {
       if (tasks[i].done) done++;
       else {
@@ -317,7 +317,7 @@ function buildMorningMessage_(ss) {
   const tz = Session.getScriptTimeZone();
   const today = Utilities.formatDate(now, tz, 'yyyy-MM-dd');
   const todayLabel = formatTodayBadge_(now, tz);
-  const tasks = readTasks_(getTasksSheet_(ss));
+  const tasks = readCurrentTasks_(ss);
   const doneCount = tasks.filter(function(t) { return t.done; }).length;
   const active = tasks.filter(function(t) { return !t.done; });
   const overdue = active.filter(function(t) { return t.deadline && t.deadline < today; }).sort(sortTasksForBriefing_);
@@ -398,7 +398,7 @@ function tgEveningDigest() {
   const tz = Session.getScriptTimeZone();
   const today = Utilities.formatDate(now, tz, 'yyyy-MM-dd');
   const todayLabel = formatTodayBadge_(now, tz);
-  const tasks = readTasks_(getTasksSheet_(ss));
+  const tasks = readCurrentTasks_(ss);
   const doneCount = tasks.filter(function(t) { return t.done; }).length;
   const remaining = tasks.filter(function(t) {
     return !t.done && (t.deadline === today || t.status === 'Фокус' || (t.deadline && t.deadline < today));
@@ -442,7 +442,7 @@ function tgCheckDeadlines() {
   const today = Utilities.formatDate(now, tz, 'yyyy-MM-dd');
   const nowMin = Number(Utilities.formatDate(now, tz, 'H')) * 60 + Number(Utilities.formatDate(now, tz, 'm'));
 
-  const tasks = readTasks_(getTasksSheet_(ss));
+  const tasks = readCurrentTasks_(ss);
   const cache = CacheService.getScriptCache();
   const alerts = [];
 

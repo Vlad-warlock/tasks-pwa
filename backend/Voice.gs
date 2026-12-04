@@ -246,7 +246,7 @@ function formatContextForAi_(todayDate, rawCtx) {
   let journal = rawCtx && rawCtx.journal ? rawCtx.journal : null;
   if (!tasks || !journal) {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
-    if (!tasks) tasks = readTasks_(getTasksSheet_(ss));
+    if (!tasks) tasks = readCurrentTasks_(ss);
     if (!journal) journal = readJournalPayload_(ss);
   }
 

@@ -1,4 +1,4 @@
-import { apiPost } from './api.js';
+import { apiPost, setLastServerSnapshot } from './api.js';
 import { audioFx } from './fx.js';
 import { showToast } from './ui.js';
 
@@ -49,10 +49,13 @@ export function syncObsidianUi(state) {
 
   const testBtn = $('btnTestObs');
   if (testBtn) testBtn.hidden = !obs.enabled;
+
+  const migrateBtn = $('btnMigrateObs');
+  if (migrateBtn) migrateBtn.hidden = !obs.enabled;
 }
 
 export function initObsidianSettings(ctx) {
-  const { state, saveCache, ensureConfigured } = ctx;
+  const { state, saveCache, ensureConfigured, render } = ctx;
 
   $('btnSaveObs')?.addEventListener('click', async () => {
     if (!ensureConfigured()) return;
@@ -98,6 +101,32 @@ export function initObsidianSettings(ctx) {
     } finally {
       btn.disabled = false;
       btn.textContent = 'Тест у Inbox';
+    }
+  });
+
+  $('btnMigrateObs')?.addEventListener('click', async () => {
+    if (!ensureConfigured()) return;
+    const btn = $('btnMigrateObs');
+    btn.disabled = true;
+    btn.textContent = '...';
+    try {
+      const res = await apiPost(state.config, { action: 'migrateSheetsToObsidian' });
+      if (Array.isArray(res.tasks)) {
+        state.tasks = res.tasks;
+        setLastServerSnapshot(res.tasks);
+      }
+      if (Array.isArray(res.archivedTasks)) {
+        state.archivedTasks = res.archivedTasks;
+      }
+      saveCache();
+      if (typeof render === 'function') render();
+      audioFx.playSuccess();
+      showToast(`Перенесено в Obsidian: ${res.migrated ?? 0} (пропущено дублікатів: ${res.skipped ?? 0})`, 'success');
+    } catch (err) {
+      showToast(err?.message || 'Не вдалося імпортувати задачі з Sheets', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Імпорт із Sheets';
     }
   });
 }

@@ -106,18 +106,21 @@ function doPost(e) {
   if (action === 'list') {
     try {
       const ss = SpreadsheetApp.getActiveSpreadsheet();
-      const sheet = getTasksSheet_(ss);
       const journal = readJournalPayload_(ss);
       const obsidian = getObsidianConfig_();
       obsidian.journalError = attachObsidianJournal_(journal);
+      const obsTasks = isObsidianTasksEnabled_();
+      const taskData = obsTasks
+        ? obsTReadAll_(true)
+        : { tasks: readTasks_(getTasksSheet_(ss)), archived: readArchivedSummary_(ss) };
       return jsonResponse_({
         ok: true,
         sheetUrl: ss.getUrl(),
         hasGeminiKey: hasGeminiKey_(),
         telegram: getTelegramStatus_(),
         obsidian: obsidian,
-        tasks: readTasks_(sheet),
-        archived: readArchivedSummary_(ss),
+        tasks: taskData.tasks,
+        archived: taskData.archived,
         journal: journal
       });
     } catch (err) {
@@ -206,15 +209,26 @@ function doPost(e) {
 
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const sheet = getTasksSheet_(ss);
     const sheetUrl = ss.getUrl();
+    const useObs = isObsidianTasksEnabled_();
 
     if (action === 'create') {
+      if (useObs) {
+        const res = obsTCreateTask_(payload);
+        return jsonResponse_({ ok: true, row: res.row, sheetUrl: sheetUrl, tasks: res.tasks });
+      }
+      const sheet = getTasksSheet_(ss);
       const row = handleCreate_(sheet, payload);
       return jsonResponse_({ ok: true, row: row, sheetUrl: sheetUrl, tasks: readTasks_(sheet) });
     }
 
     if (action === 'update') {
+      if (useObs) {
+        const res = obsTUpdateTask_(payload);
+        if (res.mismatch) return jsonResponse_({ ok: false, error: res.mismatch, tasks: res.tasks });
+        return jsonResponse_({ ok: true, spawnedDate: res.spawnedDate || '', sheetUrl: sheetUrl, tasks: res.tasks });
+      }
+      const sheet = getTasksSheet_(ss);
       const mismatch = verifyExpectedTask_(sheet, payload.row, payload.expectedTask);
       if (mismatch) return jsonResponse_({ ok: false, error: mismatch, tasks: readTasks_(sheet) });
       const updRes = handleUpdate_(sheet, payload);
@@ -222,6 +236,12 @@ function doPost(e) {
     }
 
     if (action === 'delete') {
+      if (useObs) {
+        const res = obsTDeleteTask_(payload);
+        if (res.mismatch) return jsonResponse_({ ok: false, error: res.mismatch, tasks: res.tasks });
+        return jsonResponse_({ ok: true, sheetUrl: sheetUrl, tasks: res.tasks });
+      }
+      const sheet = getTasksSheet_(ss);
       const mismatch = verifyExpectedTask_(sheet, payload.row, payload.expectedTask);
       if (mismatch) return jsonResponse_({ ok: false, error: mismatch, tasks: readTasks_(sheet) });
       deleteTaskRowSafe_(sheet, validateRowIndex_(sheet, payload.row));
@@ -229,11 +249,22 @@ function doPost(e) {
     }
 
     if (action === 'archiveDone') {
+      if (useObs) {
+        const res = obsTArchiveDone_();
+        return jsonResponse_({ ok: true, archived: res.archived, archivedTasks: res.archivedTasks, sheetUrl: sheetUrl, tasks: res.tasks });
+      }
+      const sheet = getTasksSheet_(ss);
       const archived = archiveCompletedTasks_(sheet);
       return jsonResponse_({ ok: true, archived: archived, archivedTasks: readArchivedSummary_(ss), sheetUrl: sheetUrl, tasks: readTasks_(sheet) });
     }
 
     if (action === 'syncCalendar') {
+      if (useObs) {
+        const res = obsTSyncCalendar_(payload);
+        if (res.mismatch) return jsonResponse_({ ok: false, error: res.mismatch, tasks: res.tasks });
+        return jsonResponse_({ ok: true, synced: res.synced, sheetUrl: sheetUrl, tasks: res.tasks });
+      }
+      const sheet = getTasksSheet_(ss);
       const hasRow = payload.row !== undefined && payload.row !== null && payload.row !== '';
       if (hasRow) {
         const mismatch = verifyExpectedTask_(sheet, payload.row, payload.expectedTask);
@@ -243,6 +274,18 @@ function doPost(e) {
       }
       const batch = syncAllPendingToCalendar_(sheet);
       return jsonResponse_({ ok: true, synced: batch.synced, sheetUrl: sheetUrl, tasks: readTasks_(sheet) });
+    }
+
+    if (action === 'migrateSheetsToObsidian') {
+      const mig = obsTMigrateFromSheets_(ss);
+      return jsonResponse_({
+        ok: true,
+        migrated: mig.migrated,
+        skipped: mig.skipped,
+        sheetUrl: sheetUrl,
+        tasks: mig.tasks,
+        archivedTasks: mig.archived
+      });
     }
 
     if (action === 'saveJournalDay') {
@@ -605,6 +648,10 @@ function readTasks_(sheet) {
     });
   }
   return tasks;
+}
+
+function readCurrentTasks_(ss) {
+  return isObsidianTasksEnabled_() ? obsTReadAll_(true).tasks : readTasks_(getTasksSheet_(ss));
 }
 
 function readArchivedSummary_(ss) {
