@@ -34,6 +34,8 @@ import {
 } from './ui.js';
 import { syncTelegramUi, initTelegramSettings } from './telegram-ui.js';
 import { syncObsidianUi, initObsidianSettings } from './obsidian-ui.js';
+import { setBotSkin } from './voice-bot.js';
+import { applyBotSettings } from './bot-roam.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -111,6 +113,8 @@ export function openSettingsModal(ctx) {
   $('fieldSheetUrl').value = state.config.sheetUrl || '';
   $('fieldGeminiKey').value = '';
   $('fieldSoundEnabled').checked = Boolean(state.prefs.soundEnabled);
+  if ($('fieldBotSkin')) $('fieldBotSkin').value = state.prefs.botSkin || 'svg';
+  if ($('fieldBotCompanion')) $('fieldBotCompanion').checked = state.prefs.botCompanion !== false;
   syncGeminiKeyBadge(state);
   syncTelegramUi(state);
   syncObsidianUi(state);
@@ -281,6 +285,19 @@ export function initModals(ctx) {
     audioFx.setEnabled(e.target.checked);
     saveJson(STORAGE_PREFS, state.prefs);
     if (e.target.checked) audioFx.playClick();
+  });
+  $('fieldBotSkin')?.addEventListener('change', (e) => {
+    state.prefs.botSkin = e.target.value;
+    saveJson(STORAGE_PREFS, state.prefs);
+    setBotSkin(state.prefs.botSkin);
+    applyBotSettings(state.prefs);
+    audioFx.playClick();
+  });
+  $('fieldBotCompanion')?.addEventListener('change', (e) => {
+    state.prefs.botCompanion = e.target.checked;
+    saveJson(STORAGE_PREFS, state.prefs);
+    applyBotSettings(state.prefs);
+    audioFx.playClick();
   });
 
   $('taskForm').addEventListener('submit', (e) => {

@@ -1,5 +1,6 @@
 import { escapeHtml } from './utils.js';
 import { spawnBotSparks } from './ai-companion.js';
+import { getBotSpriteSrc, BOT_SKIN_SPRITES } from './bot-roam.js';
 
 const COMPOSE_GREETINGS = [
   'Напиши, встав скрін (Ctrl+V) або надиктуй команду — розберусь із дошкою',
@@ -36,11 +37,14 @@ const smoothBars = [0.35, 0.5, 0.65, 0.5, 0.35];
 let eyeListening = false;
 let eyeRaf = 0;
 let lastPointer = { x: 0, y: 0 };
+let currentSkin = 'svg';
+let currentMood = 'compose';
 
 export const BOT_STAGE_HTML = `
   <div class="voice-bot-stage" id="voiceBotStage" data-mood="compose">
     <button type="button" class="voice-bot-btn" id="voiceBotBtn" aria-label="Натисни на бота">
       <span class="voice-bot-halo" aria-hidden="true"></span>
+      <img class="voice-bot-sprite" id="voiceBotSprite" alt="ШІ-бот" hidden>
       <svg class="voice-bot-svg" viewBox="0 0 96 96" width="84" height="84" aria-hidden="true">
         <line x1="48" y1="20" x2="48" y2="10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
         <circle class="vb-antenna" cx="48" cy="8" r="4.5"/>
@@ -90,13 +94,31 @@ export function setBotBubbleActionsVisible(visible) {
   if (el) el.hidden = !visible;
 }
 
+function syncBotSkinVisual(mood = currentMood) {
+  const sprite = document.getElementById('voiceBotSprite');
+  const svg = document.querySelector('#voiceBotBtn .voice-bot-svg');
+  const src = getBotSpriteSrc(currentSkin, mood);
+  if (sprite) {
+    sprite.hidden = !src;
+    if (src) sprite.src = src;
+  }
+  if (svg) svg.style.display = src ? 'none' : '';
+}
+
+export function setBotSkin(skinId) {
+  currentSkin = BOT_SKIN_SPRITES[skinId] ? skinId : 'svg';
+  syncBotSkinVisual(currentMood);
+}
+
 export function setBotMood(mood, customLine = '', sticker = null) {
   const stage = document.getElementById('voiceBotStage');
   const bubble = document.getElementById('voiceBotBubble');
   if (!stage || !bubble) return;
 
   const nextMood = mood || 'compose';
+  currentMood = nextMood;
   stage.dataset.mood = nextMood;
+  syncBotSkinVisual(nextMood);
 
   let effectiveSticker = sticker;
   if (!effectiveSticker) {
@@ -149,11 +171,13 @@ export function pokeBot() {
   const mood = stage.dataset.mood;
   if (pokeCount >= 4 && (mood === 'compose' || mood === 'recording')) {
     stage.dataset.mood = 'shock';
+    syncBotSkinVisual('shock');
     renderBotSticker({ icon: '😵', title: 'ЛОСКОТНО!', accent: 'amber' });
     if (bubble) bubble.textContent = 'Ей, не тицяй так швидко! Мікросхеми лоскотно реагують!';
     setTimeout(() => {
       if (stage.dataset.mood === 'shock') {
         stage.dataset.mood = mood;
+        syncBotSkinVisual(mood);
         renderBotSticker(mood === 'recording' ? { icon: '🎙️', title: 'СЛУХАЮ', accent: 'red' } : null);
       }
     }, 1800);

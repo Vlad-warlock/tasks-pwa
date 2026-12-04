@@ -16,6 +16,8 @@ import {
 } from './ui.js';
 import { initMobileUx } from './mobile-ux.js';
 import { initVoice, openAiAssistant, closeVoiceModal } from './voice.js';
+import { setBotSkin } from './voice-bot.js';
+import { initBotRoam } from './bot-roam.js';
 import { initAiStickies, updateVoiceFabBadge } from './ai-companion.js';
 import {
   initModals,
@@ -32,7 +34,7 @@ const initViewParam = new URLSearchParams(window.location.search).get('view');
 
 const state = {
   config: loadJson(STORAGE_CONFIG, { url: '', pin: '', sheetUrl: '' }),
-  prefs: loadJson(STORAGE_PREFS, { soundEnabled: true, fx3d: true }),
+  prefs: loadJson(STORAGE_PREFS, { soundEnabled: true, fx3d: true, botSkin: 'svg', botCompanion: true }),
   tasks: [],
   archivedTasks: [],
   pendingQueue: loadPendingQueue(),
@@ -454,6 +456,8 @@ function init() {
   initTimersDock({ onNotify: showToast });
   initModals(appCtx);
   initVoice(appCtx);
+  setBotSkin(state.prefs.botSkin || 'svg');
+  initBotRoam(appCtx);
   initAiStickies();
 
   const cached = loadJson(STORAGE_CACHE, null);

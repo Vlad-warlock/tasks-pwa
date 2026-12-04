@@ -15,11 +15,11 @@
   <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./styles.css?v=25">
-  <link rel="stylesheet" href="./board-views.css?v=25">
-  <link rel="stylesheet" href="./day-view.css?v=25">
-  <link rel="stylesheet" href="./mobile.css?v=25">
-  <link rel="stylesheet" href="./ai-companion.css?v=25">
+  <link rel="stylesheet" href="./styles.css?v=26">
+  <link rel="stylesheet" href="./board-views.css?v=26">
+  <link rel="stylesheet" href="./day-view.css?v=26">
+  <link rel="stylesheet" href="./mobile.css?v=26">
+  <link rel="stylesheet" href="./ai-companion.css?v=26">
 </head>
 <body>
   <header class="topbar">
@@ -397,6 +397,23 @@
           <span>Акордовий звуковий відгук (SoundEngine)</span>
         </label>
 
+        <div class="field-grid-2">
+          <div class="field">
+            <label for="fieldBotSkin">Скін ШІ-бота</label>
+            <select id="fieldBotSkin">
+              <option value="svg">Нативний SVG-робот</option>
+              <option value="byte">Байт (6 емоцій)</option>
+              <option value="cat">Кіт</option>
+              <option value="goose">Гусак</option>
+              <option value="ghost">Привид</option>
+            </select>
+          </div>
+          <label class="check-row" style="align-self:end; padding-bottom:6px;">
+            <input type="checkbox" id="fieldBotCompanion" checked>
+            <span>Вільний політ бота, перетягування й пасхалки</span>
+          </label>
+        </div>
+
         <div class="field">
           <div class="field-label-row">
             <label for="fieldGeminiKey">Gemini API ключ (голос)</label>
@@ -671,6 +688,6 @@
 
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js?v=25"></script>
+  <script type="module" src="./js/app.js?v=26"></script>
 </body>
 </html>
