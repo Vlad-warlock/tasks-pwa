@@ -10,14 +10,15 @@ import {
 } from './voice-bot.js';
 import { applyBotSettings } from './bot-roam.js';
 import {
-  spawnBotSparks, createAiStickyNote, isAutoTtsEnabled, setAutoTtsEnabled,
+  spawnBotSparks, createAiStickyNote, pinTodayChecklistSticky, isAutoTtsEnabled, setAutoTtsEnabled,
   speakAiText, stopAiSpeech, collectCompressedImages, loadAiHistory, saveAiHistory,
   renderAttachBarHtml, renderMemorySubpanelHtml, renderHistorySubpanelHtml,
   blobToBase64, createAudioRecorderController
 } from './ai-companion.js';
 import {
   loadChatMessages, saveChatMessages, isWideDrawer, setWideDrawer,
-  renderChatStreamHtml, bindChatDraftEditors, bindSubpanelEvents
+  renderChatStreamHtml, renderQuickBarHtml, createLiveSpeechController,
+  transcribeAudioToDraft, fetchAiCommandReply, bindChatStreamActions, bindSubpanelEvents
 } from './ai-chat-ui.js';
 
 const $ = (id) => document.getElementById(id);
@@ -34,6 +35,9 @@ const voice = {
   isRecording: false,
   isProcessing: false,
   rec: null,
+  liveSpeech: null,
+  liveTranscript: '',
+  sendImmediately: false,
   messages: loadChatMessages(),
   pendingImages: [],
   history: loadAiHistory(),
@@ -49,6 +53,8 @@ function syncMiniControls() {
   if ($('voiceMiniBusy')) $('voiceMiniBusy').hidden = !voice.isProcessing;
   if ($('voiceRecBar')) $('voiceRecBar').hidden = !voice.isRecording;
   if ($('aiComposeInputs')) $('aiComposeInputs').hidden = voice.isRecording;
+  if ($('aiQuickBar')) $('aiQuickBar').hidden = voice.isRecording;
+  if ($('voiceLivePreview')) $('voiceLivePreview').hidden = !voice.isRecording;
 }
 
 function setVoiceMinimized(next) {
@@ -124,72 +130,34 @@ function pushMessage(msg) {
   renderChatStream();
 }
 
-function buildContextHistory() {
-  return voice.messages
-    .filter((m) => !m.isError && m.text)
-    .slice(-6)
-    .map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', text: m.text }));
-}
-
 async function sendAiCommand(payloadData, skipUserAppend = false) {
   const { text = '', audioBase64 = '', mimeType = '', images = [] } = payloadData;
-  const { state } = voice.ctx;
   if (voice.isProcessing) return;
-
   voice.memoryOpen = false;
   voice.historyOpen = false;
   renderSubpanels();
   stopAiSpeech();
-
   if (!skipUserAppend) {
-    pushMessage({
-      role: 'user',
-      text: text || (audioBase64 ? '' : 'Аналіз скріншоту'),
-      hasAudio: Boolean(audioBase64),
-      imageCount: images.length
-    });
-    const inp = $('aiCommandInput');
-    if (inp) inp.value = '';
+    pushMessage({ role: 'user', text: text || (audioBase64 ? '' : 'Аналіз скріншоту'), hasAudio: Boolean(audioBase64), imageCount: images.length });
+    if ($('aiCommandInput')) $('aiCommandInput').value = '';
     voice.pendingImages = [];
     renderAttachBar();
   }
-
   voice.isProcessing = true;
   setBotMood('processing', 'Аналізую дошку й готую відповідь...');
   renderChatStream();
-
   try {
-    const defStatus = state.activeStatus === 'Готово' ? 'Фокус' : state.activeStatus;
-    const res = await apiPost(state.config, {
-      action: 'aiCommand',
-      text,
-      audioBase64,
-      mimeType,
-      images: images.map((img) => ({ data: img.data, mimeType: img.mimeType })),
-      history: buildContextHistory(),
-      todayDate: getTodayLocal().date,
-      defaultStatus: defStatus,
-      context: buildAiContextPayload(state)
+    const { transcript, reply, actions, nextHistory } = await fetchAiCommandReply({
+      apiPost, buildAiContextPayload, getTodayLocal, state: voice.ctx.state,
+      payloadData, messages: voice.messages, history: voice.history
     });
-
-    const transcript = String(res.transcript || '').trim();
-    const reply = String(res.reply || '').trim() || 'Готово.';
-    const actions = Array.isArray(res.actions) ? res.actions : [];
-
-    const querySummary = text || transcript || (images.length ? `Скріншот (×${images.length})` : 'Голосовий запит');
-    if (querySummary || reply) {
-      voice.history = [{ query: querySummary.slice(0, 200), reply: reply.slice(0, 280) }, ...voice.history].slice(0, 12);
-      saveAiHistory(voice.history);
-    }
-
+    voice.history = nextHistory;
+    saveAiHistory(voice.history);
     voice.isProcessing = false;
-    const sticker = actions.length
-      ? { icon: '⚡', title: `ПЛАН · ${actions.length}`, accent: 'green' }
-      : { icon: '💬', title: 'ВІДПОВІДЬ', accent: 'cyan' };
+    const sticker = actions.length ? { icon: '⚡', title: `ПЛАН · ${actions.length}`, accent: 'green' } : { icon: '💬', title: 'ВІДПОВІДЬ', accent: 'cyan' };
     setBotMood('review', actions.length ? 'План змін готовий! Підтвердь у стрічці' : 'Відповідь готова!', sticker);
     pushMessage({ role: 'assistant', text: reply, transcript, actions, applied: false });
     audioFx.playSuccess();
-
     if (isAutoTtsEnabled() && reply) {
       const idx = voice.messages.length - 1;
       setTimeout(() => speakAiText(reply, document.querySelector(`[data-speak-msg="${idx}"]`)), 80);
@@ -198,13 +166,7 @@ async function sendAiCommand(payloadData, skipUserAppend = false) {
     voice.isProcessing = false;
     const msg = err?.message || 'Не вдалося обробити команду';
     setBotMood('error', 'Щось пішло не так... Можеш повторити запит');
-    pushMessage({
-      role: 'assistant',
-      text: msg,
-      isError: true,
-      needsKey: msg.includes('Gemini API ключ'),
-      retryPayload: { text, audioBase64, mimeType, images }
-    });
+    pushMessage({ role: 'assistant', text: msg, isError: true, needsKey: msg.includes('Gemini API ключ'), retryPayload: { text, audioBase64, mimeType, images } });
     audioFx.playAlert();
   }
 }
@@ -218,9 +180,31 @@ async function processAudioBlob(blob, durationMs, activeMime) {
     setBotMood('error', 'Запис завеликий');
     return showToast('Запис завеликий (максимум 1 хвилина).', 'error');
   }
+  const inp = $('aiCommandInput');
+  const existing = String(inp?.value || '').trim();
+  const live = voice.liveTranscript.trim();
+  if (!voice.sendImmediately && live) {
+    if (inp) { inp.value = existing ? `${existing} ${live}` : live; inp.focus(); }
+    return setBotMood('compose', 'Текст у чернетці — перевір і натисни Надіслати');
+  }
+  if (!voice.sendImmediately) {
+    voice.isProcessing = true;
+    setBotMood('processing', 'Розшифровую голос у чернетку...');
+    renderChatStream();
+    try {
+      const nextText = await transcribeAudioToDraft({ apiPost, config: voice.ctx.state.config, blob, activeMime, existingText: existing });
+      voice.isProcessing = false;
+      if (inp && nextText) { inp.value = nextText; inp.focus(); }
+      setBotMood('compose', nextText ? 'Текст у чернетці — перевір і натисни Надіслати' : 'Мову не розпізнано');
+    } catch (err) {
+      voice.isProcessing = false;
+      setBotMood('error', err?.message || 'Помилка розшифровки');
+      showToast(err?.message || 'Помилка розшифровки', 'error');
+    }
+    return renderChatStream();
+  }
   const audioBase64 = await blobToBase64(blob);
-  const text = String($('aiCommandInput')?.value || '').trim();
-  await sendAiCommand({ text, audioBase64, mimeType: blob.type || activeMime || 'audio/mp4', images: [...voice.pendingImages] });
+  await sendAiCommand({ text: existing, audioBase64, mimeType: blob.type || activeMime || 'audio/mp4', images: [...voice.pendingImages] });
 }
 
 export function openAiAssistant() {
@@ -271,6 +255,7 @@ function stopRecording() {
 
 function cancelRecording() {
   voice.isRecording = false;
+  voice.liveSpeech?.stop();
   voice.rec?.cancel();
   stopVoiceVisualizer();
   setBotMood('compose');
@@ -280,6 +265,7 @@ function cancelRecording() {
 
 export function closeVoiceModal() {
   voice.isRecording = false;
+  voice.liveSpeech?.stop();
   voice.rec?.cancel();
   stopVoiceVisualizer();
   stopAiSpeech();
@@ -313,8 +299,7 @@ function startNewChat() {
 
 function cycleBotSkin() {
   const { prefs } = voice.ctx.state;
-  const cur = prefs.botSkin || 'svg';
-  const next = SKIN_ORDER[(SKIN_ORDER.indexOf(cur) + 1) % SKIN_ORDER.length];
+  const next = SKIN_ORDER[(SKIN_ORDER.indexOf(prefs.botSkin || 'svg') + 1) % SKIN_ORDER.length];
   prefs.botSkin = next;
   saveJson(STORAGE_PREFS, prefs);
   setBotSkin(next);
@@ -331,47 +316,50 @@ async function handleMemoryAction(action, payload) {
     renderSubpanels();
     audioFx[action === 'saveAiMemory' ? 'playSuccess' : 'playClick']();
     if (action === 'saveAiMemory') showToast('Правило збережено в памʼять ШІ', 'success');
-  } catch (err) {
-    showToast(err?.message || 'Помилка оновлення памʼяті', 'error');
+  } catch (err) { showToast(err?.message || 'Помилка оновлення памʼяті', 'error'); }
+}
+
+function handleQuickTrigger(el) {
+  if (!el) return false;
+  if (el.dataset.qp) { submitTextCommand(el.dataset.qp); return true; }
+  if (el.dataset.qbAction === 'sticky') {
+    pinTodayChecklistSticky(voice.ctx.state);
+    audioFx.playSuccess();
+    showToast('Нагадування закріплено стікером', 'success');
+    return true;
   }
+  if (el.dataset.qbPrefill) {
+    const inp = $('aiCommandInput');
+    if (inp) { inp.value = el.dataset.qbPrefill; inp.focus(); }
+    audioFx.playClick();
+    return true;
+  }
+  return false;
 }
 
 function bindChatStreamEvents() {
-  const stream = $('aiChatStream');
-  if (!stream) return;
-
-  stream.addEventListener('click', (e) => {
-    const qp = e.target.closest('[data-qp]');
-    if (qp) return submitTextCommand(qp.dataset.qp);
-    if (e.target.closest('[data-open-settings]')) { closeVoiceModal(); return openSettingsModal(voice.ctx); }
-
-    const pinBtn = e.target.closest('[data-pin-msg]');
-    if (pinBtn) {
-      const msg = voice.messages[Number(pinBtn.dataset.pinMsg)];
+  bindChatStreamActions($('aiChatStream'), {
+    getMessages: () => voice.messages,
+    onQuickTrigger: handleQuickTrigger,
+    onOpenSettings: () => { closeVoiceModal(); openSettingsModal(voice.ctx); },
+    onPin: (idx, btn) => {
+      const msg = voice.messages[idx];
       if (!msg?.text) return;
-      const r = pinBtn.getBoundingClientRect();
+      const r = btn.getBoundingClientRect();
       createAiStickyNote({ badge: '🤖 ШІ-ПОРАДА', title: msg.transcript || 'Відповідь ШІ', body: msg.text });
       spawnBotSparks(r.left + r.width / 2, r.top + r.height / 2, '#fbbf24', 12);
       audioFx.playSuccess();
-      return showToast('Закріплено стікером поверх дошки', 'success');
-    }
-
-    const speakBtn = e.target.closest('[data-speak-msg]');
-    if (speakBtn) return speakAiText(voice.messages[Number(speakBtn.dataset.speakMsg)]?.text || '', speakBtn);
-
-    const retryBtn = e.target.closest('[data-retry-msg]');
-    if (retryBtn) {
-      const idx = Number(retryBtn.dataset.retryMsg);
+      showToast('Закріплено стікером поверх дошки', 'success');
+    },
+    onSpeak: (idx, btn) => speakAiText(voice.messages[idx]?.text || '', btn),
+    onRetry: (idx) => {
       const rp = voice.messages[idx]?.retryPayload;
       if (!rp || voice.isProcessing) return;
       voice.messages.splice(idx, 1);
       saveChatMessages(voice.messages);
-      return sendAiCommand(rp, true);
-    }
-
-    const applyBtn = e.target.closest('[data-apply-msg]');
-    if (applyBtn) {
-      const idx = Number(applyBtn.dataset.applyMsg);
+      sendAiCommand(rp, true);
+    },
+    onApply: (idx) => {
       const msg = voice.messages[idx];
       if (!msg?.actions?.length || msg.applied) return;
       const res = applyAiActions(msg.actions, voice.ctx);
@@ -379,22 +367,30 @@ function bindChatStreamEvents() {
       saveChatMessages(voice.messages);
       renderChatStream();
       audioFx.playSuccess();
-      return showToast(res.appliedCount > 0 ? `Застосовано змін: ${res.appliedCount}` : 'Ціль не знайдено', res.appliedCount > 0 ? 'success' : 'error');
-    }
-  });
-
-  bindChatDraftEditors(stream, () => voice.messages, () => {
-    audioFx.playClick();
-    renderChatStream();
+      showToast(res.appliedCount > 0 ? `Застосовано змін: ${res.appliedCount}` : 'Ціль не знайдено', res.appliedCount > 0 ? 'success' : 'error');
+    },
+    onDraftChange: () => { audioFx.playClick(); renderChatStream(); }
   });
 }
 
 export function initVoice(ctx) {
   voice.ctx = ctx;
+  voice.liveSpeech = createLiveSpeechController({
+    onUpdate: (txt) => {
+      voice.liveTranscript = txt;
+      const pv = $('voiceLivePreview');
+      if (pv) pv.textContent = txt || 'Слухаю...';
+    }
+  });
   voice.rec = createAudioRecorderController({
     maxMs: MAX_RECORD_MS,
     onStart: (stream) => {
       voice.isRecording = true;
+      voice.liveTranscript = '';
+      voice.sendImmediately = false;
+      const pv = $('voiceLivePreview');
+      const liveOn = voice.liveSpeech.start();
+      if (pv) pv.textContent = liveOn ? 'Слухаю... говоріть' : 'Запис аудіо (після «У чернетку» розшифрується в текст)';
       setBotMood('recording');
       openModal('voiceModal');
       setVoiceMinimized(false);
@@ -404,8 +400,15 @@ export function initVoice(ctx) {
       audioFx.playClick();
     },
     onTick: (t) => { if ($('voiceTimer')) $('voiceTimer').textContent = t; if ($('voiceMiniTimer')) $('voiceMiniTimer').textContent = t; },
-    onStopData: (blob, ms, mime) => { voice.isRecording = false; stopVoiceVisualizer(); syncMiniControls(); processAudioBlob(blob, ms, mime); },
-    onError: (msg) => { voice.isRecording = false; stopVoiceVisualizer(); syncMiniControls(); setBotMood('error', msg); showToast(msg, 'error'); }
+    onStopData: (blob, ms, mime) => {
+      const liveDone = voice.liveSpeech?.stop() || '';
+      if (liveDone) voice.liveTranscript = liveDone;
+      voice.isRecording = false;
+      stopVoiceVisualizer();
+      syncMiniControls();
+      processAudioBlob(blob, ms, mime);
+    },
+    onError: (msg) => { voice.liveSpeech?.stop(); voice.isRecording = false; stopVoiceVisualizer(); syncMiniControls(); setBotMood('error', msg); showToast(msg, 'error'); }
   });
 
   const mount = $('voiceBotMount');
@@ -416,6 +419,8 @@ export function initVoice(ctx) {
 
   syncToolbarState();
   renderChatStream();
+  const qBar = $('aiQuickBar');
+  if (qBar) { qBar.innerHTML = renderQuickBarHtml(); qBar.addEventListener('click', (e) => handleQuickTrigger(e.target.closest('button'))); }
 
   const onClick = (id, fn) => $(id)?.addEventListener('click', fn);
   onClick('btnVoice', openAiAssistant);
@@ -429,14 +434,13 @@ export function initVoice(ctx) {
   onClick('btnVoiceHistory', () => { voice.historyOpen = !voice.historyOpen; voice.memoryOpen = false; audioFx.playClick(); renderSubpanels(); });
   onClick('btnVoiceTts', () => {
     const next = !isAutoTtsEnabled();
-    setAutoTtsEnabled(next);
-    if (!next) stopAiSpeech();
-    audioFx.playClick();
-    syncToolbarState();
+    setAutoTtsEnabled(next); if (!next) stopAiSpeech();
+    audioFx.playClick(); syncToolbarState();
     showToast(next ? 'Авто-озвучка відповідей увімкнена' : 'Авто-озвучка вимкнена', 'info');
   });
-  onClick('btnVoiceStop', stopRecording);
-  onClick('btnVoiceMiniStop', stopRecording);
+  onClick('btnVoiceStop', () => { voice.sendImmediately = false; stopRecording(); });
+  onClick('btnVoiceQuickSend', () => { voice.sendImmediately = true; stopRecording(); });
+  onClick('btnVoiceMiniStop', () => { voice.sendImmediately = false; stopRecording(); });
   onClick('btnVoiceMiniMic', startVoiceRecording);
   onClick('btnVoiceCancel', cancelRecording);
   onClick('btnToggleVoiceMin', () => { audioFx.playClick(); setVoiceMinimized(!voice.minimized); });

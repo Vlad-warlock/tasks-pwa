@@ -676,3 +676,21 @@ function handleAiCommand_(payload) {
     actions: actions
   };
 }
+
+function handleAiTranscribe_(payload) {
+  const apiKey = getGeminiKey_();
+  if (!apiKey) throw new Error('Спочатку додайте Gemini API ключ у Налаштуваннях');
+  const rawB64 = String(payload && payload.audioBase64 || '').replace(/^data:[^;]+;base64,/, '').trim();
+  if (!rawB64) throw new Error('Аудіозапис порожній');
+  if (rawB64.length > MAX_VOICE_BASE64_LEN) throw new Error('Занадто довгий аудіозапис (до 1 хв)');
+
+  const parts = [
+    {
+      type: 'text',
+      text: 'Розшифруй це голосове повідомлення дослівно українською (або мовою оригіналу, якщо там суржик/інші терміни), розстав розділові знаки. Поверни СУВОРО валідний JSON без markdown: {"transcript":"розшифрований текст"}'
+    },
+    { type: 'audio', data: rawB64, mime_type: normalizeAudioMime_(payload && payload.mimeType) }
+  ];
+  const result = callGeminiStructured_(apiKey, parts, null);
+  return { transcript: String(result.transcript || '').trim() };
+}

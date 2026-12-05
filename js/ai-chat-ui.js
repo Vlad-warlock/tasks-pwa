@@ -1,5 +1,5 @@
 import { escapeHtml, loadJson, saveJson } from './utils.js';
-import { renderQuickPromptsHtml } from './ai-companion.js';
+import { QUICK_PROMPTS, renderQuickPromptsHtml } from './ai-companion.js';
 import { renderAiActionCards } from './ai-actions.js';
 
 export const STORAGE_AI_MESSAGES = 'tasks_pwa_ai_messages_v1';
@@ -158,13 +158,140 @@ export function bindSubpanelEvents({ memPanel, histPanel, onSaveMem, onDelMem, o
   memPanel?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.target.id === 'aiMemInput') {
       e.preventDefault();
-      const v = e.target.value.trim();
+      const v = e.target.value?.trim();
       if (v) onSaveMem?.(v);
     }
   });
   histPanel?.addEventListener('click', (e) => {
-    if (e.target.closest('#btnAiHistClear')) return onClearHist?.();
-    const btn = e.target.closest('[data-hist-idx]');
-    if (btn) onUseHist?.(Number(btn.dataset.histIdx));
+    if (e.target.closest('#btnAiHistClear')) onClearHist?.();
+    const use = e.target.closest('[data-hist-idx]');
+    if (use) onUseHist?.(Number(use.dataset.histIdx));
   });
+}
+
+export function renderQuickBarHtml() {
+  return QUICK_PROMPTS.map((p) => {
+    const attrs = p.action
+      ? `data-qb-action="${escapeHtml(p.action)}"`
+      : p.prefill
+        ? `data-qb-prefill="${escapeHtml(p.prefill)}"`
+        : `data-qp="${escapeHtml(p.q)}"`;
+    return `<button type="button" class="ai-qb-btn" ${attrs} title="${escapeHtml(p.desc)}">${escapeHtml(p.title)}</button>`;
+  }).join('');
+}
+
+export function createLiveSpeechController({ lang = 'uk-UA', onUpdate } = {}) {
+  const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
+  let rec = null;
+  let active = false;
+  let liveText = '';
+
+  const start = () => {
+    liveText = '';
+    if (!SR) return false;
+    active = true;
+    try {
+      rec = new SR();
+      rec.lang = lang;
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.onresult = (e) => {
+        let committed = '';
+        let interim = '';
+        for (let i = 0; i < e.results.length; i++) {
+          const t = String(e.results[i][0]?.transcript || '').trim();
+          if (!t) continue;
+          if (e.results[i].isFinal) committed += (committed ? ' ' : '') + t;
+          else interim += (interim ? ' ' : '') + t;
+        }
+        liveText = [committed, interim].filter(Boolean).join(' ').trim();
+        onUpdate?.(liveText);
+      };
+      rec.onerror = () => {};
+      rec.onend = () => { if (active) { try { rec.start(); } catch (_) {} } };
+      rec.start();
+      return true;
+    } catch (_) {
+      active = false;
+      return false;
+    }
+  };
+
+  const stop = () => {
+    active = false;
+    try { rec?.stop(); } catch (_) {}
+    rec = null;
+    return liveText.trim();
+  };
+
+  return { isSupported: () => Boolean(SR), start, stop, getText: () => liveText.trim() };
+}
+
+export async function transcribeAudioToDraft({ apiPost, config, blob, activeMime, existingText = '' }) {
+  const reader = new FileReader();
+  const audioBase64 = await new Promise((resolve, reject) => {
+    reader.onload = () => {
+      const s = String(reader.result || '');
+      const i = s.indexOf(',');
+      resolve(i >= 0 ? s.slice(i + 1) : s);
+    };
+    reader.onerror = () => reject(new Error('Не вдалося прочитати аудіофайл'));
+    reader.readAsDataURL(blob);
+  });
+  const res = await apiPost(config, {
+    action: 'aiTranscribe',
+    audioBase64,
+    mimeType: blob.type || activeMime || 'audio/mp4'
+  });
+  const tr = String(res.transcript || '').trim();
+  return tr ? (existingText ? `${existingText} ${tr}` : tr) : existingText;
+}
+
+export function buildContextHistory(messages) {
+  return (messages || [])
+    .filter((m) => !m.isError && m.text)
+    .slice(-6)
+    .map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', text: m.text }));
+}
+
+export async function fetchAiCommandReply({ apiPost, buildAiContextPayload, getTodayLocal, state, payloadData, messages, history }) {
+  const { text = '', audioBase64 = '', mimeType = '', images = [] } = payloadData;
+  const defStatus = state.activeStatus === 'Готово' ? 'Фокус' : state.activeStatus;
+  const res = await apiPost(state.config, {
+    action: 'aiCommand',
+    text,
+    audioBase64,
+    mimeType,
+    images: images.map((img) => ({ data: img.data, mimeType: img.mimeType })),
+    history: buildContextHistory(messages),
+    todayDate: getTodayLocal().date,
+    defaultStatus: defStatus,
+    context: buildAiContextPayload(state)
+  });
+  const transcript = String(res.transcript || '').trim();
+  const reply = String(res.reply || '').trim() || 'Готово.';
+  const actions = Array.isArray(res.actions) ? res.actions : [];
+  const querySummary = text || transcript || (images.length ? `Скріншот (×${images.length})` : 'Голосовий запит');
+  const nextHistory = (querySummary || reply)
+    ? [{ query: querySummary.slice(0, 200), reply: reply.slice(0, 280) }, ...(history || [])].slice(0, 12)
+    : history;
+  return { transcript, reply, actions, nextHistory };
+}
+
+export function bindChatStreamActions(stream, handlers) {
+  if (!stream) return;
+  stream.addEventListener('click', (e) => {
+    const qt = e.target.closest('[data-qp], [data-qb-action], [data-qb-prefill]');
+    if (qt && handlers.onQuickTrigger(qt)) return;
+    if (e.target.closest('[data-open-settings]')) return handlers.onOpenSettings();
+    const pinBtn = e.target.closest('[data-pin-msg]');
+    if (pinBtn) return handlers.onPin(Number(pinBtn.dataset.pinMsg), pinBtn);
+    const speakBtn = e.target.closest('[data-speak-msg]');
+    if (speakBtn) return handlers.onSpeak(Number(speakBtn.dataset.speakMsg), speakBtn);
+    const retryBtn = e.target.closest('[data-retry-msg]');
+    if (retryBtn) return handlers.onRetry(Number(retryBtn.dataset.retryMsg));
+    const applyBtn = e.target.closest('[data-apply-msg]');
+    if (applyBtn) return handlers.onApply(Number(applyBtn.dataset.applyMsg));
+  });
+  bindChatDraftEditors(stream, handlers.getMessages, handlers.onDraftChange);
 }

@@ -15,12 +15,12 @@
   <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./styles.css?v=28">
-  <link rel="stylesheet" href="./board-views.css?v=28">
-  <link rel="stylesheet" href="./day-view.css?v=28">
-  <link rel="stylesheet" href="./mobile.css?v=28">
-  <link rel="stylesheet" href="./ai-companion.css?v=28">
-  <link rel="stylesheet" href="./responsive.css?v=28">
+  <link rel="stylesheet" href="./styles.css?v=29">
+  <link rel="stylesheet" href="./board-views.css?v=29">
+  <link rel="stylesheet" href="./day-view.css?v=29">
+  <link rel="stylesheet" href="./mobile.css?v=29">
+  <link rel="stylesheet" href="./ai-companion.css?v=29">
+  <link rel="stylesheet" href="./responsive.css?v=29">
 </head>
 <body>
   <header class="topbar">
@@ -654,13 +654,18 @@
         <div class="ai-chat-stream" id="aiChatStream"></div>
 
         <div class="ai-composer" id="aiComposer">
+          <div class="ai-quick-bar" id="aiQuickBar"></div>
           <div class="voice-rec-bar" id="voiceRecBar" hidden>
-            <span class="voice-rec-dot" aria-hidden="true"></span>
-            <strong class="voice-timer" id="voiceTimer">00:00</strong>
-            <div class="voice-rec-actions">
-              <button type="button" class="btn btn-ghost" id="btnVoiceCancel">Скасувати</button>
-              <button type="button" class="btn btn-primary" id="btnVoiceStop">Готово</button>
+            <div class="voice-rec-top">
+              <span class="voice-rec-dot" aria-hidden="true"></span>
+              <strong class="voice-timer" id="voiceTimer">00:00</strong>
+              <div class="voice-rec-actions">
+                <button type="button" class="btn btn-ghost" id="btnVoiceCancel">Скасувати</button>
+                <button type="button" class="btn btn-secondary" id="btnVoiceQuickSend" title="Одразу надіслати без правки">Одразу</button>
+                <button type="button" class="btn btn-primary" id="btnVoiceStop">У чернетку</button>
+              </div>
             </div>
+            <div class="voice-live-preview" id="voiceLivePreview" hidden></div>
           </div>
           <div id="aiComposeInputs" class="ai-compose-box">
             <div class="ai-attach-bar" id="aiAttachBar" hidden></div>
@@ -689,6 +694,6 @@
 
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js?v=28"></script>
+  <script type="module" src="./js/app.js?v=29"></script>
 </body>
 </html>

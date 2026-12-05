@@ -192,6 +192,15 @@ function doPost(e) {
     }
   }
 
+  if (action === 'aiTranscribe') {
+    try {
+      const trRes = handleAiTranscribe_(payload);
+      return jsonResponse_({ ok: true, transcript: trRes.transcript });
+    } catch (err) {
+      return jsonResponse_({ ok: false, error: err && err.message ? err.message : 'Помилка розшифровки голосу' });
+    }
+  }
+
   if (action === 'setGeminiKey') {
     try {
       const keyRes = handleSetGeminiKey_(payload);

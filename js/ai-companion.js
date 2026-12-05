@@ -5,10 +5,12 @@ export const STORAGE_AI_HISTORY = 'tasks_pwa_ai_history_v1';
 export const STORAGE_AI_TTS = 'tasks_pwa_ai_autotts_v1';
 
 export const QUICK_PROMPTS = [
-  { id: 'burn', title: 'Що горить?', desc: 'Дедлайни та фокус', q: 'Що зараз горить сьогодні: які задачі прострочені або з найближчим дедлайном?' },
-  { id: 'triage', title: 'Розібрати завал', desc: 'Порядок у колонках', q: 'Проаналізуй мою дошку, знайди завислі чи прострочені задачі й запропонуй, що перенести або закрити' },
-  { id: 'summary', title: 'Підсумок дня', desc: 'Щоденник і звички', q: 'Допоможи підсумувати сьогоднішній день у Щоденнику: подивись виконані задачі й підкажи фокус на завтра' },
-  { id: 'week', title: 'План тижня', desc: 'Ціль місяця → кроки', q: 'Подивись мій фокус місяця та активні задачі і розклади пріоритетний план дій на тиждень' }
+  { id: 'today', title: '☀️ Головне', desc: 'План і фокус дня', q: 'Які обовʼязкові справи на сьогодні: покажи прострочені, задачі у Фокусі та дедлайни на сьогодні, і запропонуй зафіксувати Фокус дня у Щоденнику.' },
+  { id: 'sticky', title: '📌 Стікер', desc: 'Нагадування на екран', action: 'sticky' },
+  { id: 'habits', title: '✅ Звички', desc: 'Чекліст на сьогодні', q: 'Перевір мої активні звички за сьогодні: які ще не відмічені, і допоможи відмітити виконані.' },
+  { id: 'summary', title: '🌙 Підсумок', desc: 'Щоденник за день', q: 'Допоможи підсумувати сьогоднішній день у Щоденнику: подивись виконані задачі, запитай оцінку 1–10, що вдалося/заважало, і запропонуй 1–3 головні задачі на завтра.' },
+  { id: 'triage', title: '🔥 Завал', desc: 'Порядок у колонках', q: 'Проаналізуй мою дошку, знайди завислі чи прострочені задачі й запропонуй, що перенести або закрити.' },
+  { id: 'idea', title: '💡 Ідея', desc: 'Нотатка в Obsidian', prefill: 'Запиши в Obsidian ідею: ' }
 ];
 
 const MAX_STICKIES = 5;
@@ -112,6 +114,19 @@ function mountStickyElement(item) {
 
   document.body.appendChild(el);
   return el;
+}
+
+export function pinTodayChecklistSticky(state) {
+  const nowInfo = getTodayLocal();
+  const tasks = Array.isArray(state?.tasks) ? state.tasks : [];
+  const mustDo = tasks.filter((t) => !t.done && (isTaskOverdue(t, nowInfo) || t.deadline === nowInfo.date || t.status === 'Фокус'));
+  const lines = mustDo.slice(0, 6).map((t) => `• ${t.task}${t.time ? ` (${t.time})` : ''}`);
+  const habits = (state?.journal?.habits || []).filter((h) => h.active !== false);
+  const doneSet = new Set(state?.journal?.entries?.[nowInfo.date]?.doneHabits || []);
+  const undoneHabits = habits.filter((h) => !doneSet.has(h.id)).map((h) => h.name);
+  if (undoneHabits.length) lines.push(`✅ Звички: ${undoneHabits.slice(0, 4).join(', ')}`);
+  const body = lines.length ? lines.join('\n') : 'Усі обовʼязкові справи на сьогодні закриті!';
+  return createAiStickyNote({ badge: '📌 ОБОВʼЯЗКОВО СЬОГОДНІ', title: `План на ${nowInfo.date}`, body });
 }
 
 export function initAiStickies() {
@@ -399,7 +414,9 @@ export function createAudioRecorderController({ maxMs = 60000, onStart, onTick, 
     try {
       canceled = false;
       chunks = [];
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+      }).catch(() => navigator.mediaDevices.getUserMedia({ audio: true }));
       activeMime = pickAudioMime();
       recorder = activeMime ? new MediaRecorder(stream, { mimeType: activeMime }) : new MediaRecorder(stream);
       activeMime = recorder.mimeType || activeMime || 'audio/mp4';
