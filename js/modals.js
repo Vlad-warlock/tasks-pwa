@@ -65,9 +65,33 @@ function renderModalChecklist(state) {
   wrap.innerHTML = state.modalChecklist.map((item, idx) => `
     <div class="cl-edit-row">
       <input type="checkbox" data-cl-toggle="${idx}" ${item.done ? 'checked' : ''}>
-      <span class="cl-edit-text${item.done ? ' is-done' : ''}">${escapeHtml(item.text)}</span>
+      <span class="cl-edit-text${item.done ? ' is-done' : ''}" data-cl-edit="${idx}" title="Натисніть, щоб редагувати">${escapeHtml(item.text)}</span>
       <button type="button" class="cl-remove-btn" data-cl-del="${idx}" aria-label="Видалити крок">&times;</button>
     </div>`).join('');
+}
+
+function startChecklistItemEdit(span, state) {
+  const item = state.modalChecklist[Number(span.dataset.clEdit)];
+  if (!item) return;
+  const input = Object.assign(document.createElement('input'), { type: 'text', className: 'cl-edit-input', value: item.text });
+  span.replaceWith(input);
+  input.focus();
+  input.setSelectionRange(input.value.length, input.value.length);
+
+  let finished = false;
+  const finish = (save) => {
+    if (finished) return;
+    finished = true;
+    if (save && input.value.trim()) item.text = input.value.trim();
+    renderModalChecklist(state);
+  };
+  input.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== 'Escape') return;
+    e.preventDefault();
+    e.stopPropagation();
+    finish(e.key === 'Enter');
+  });
+  input.addEventListener('blur', () => finish(true));
 }
 
 function syncRepeatModalFields() {
@@ -244,7 +268,9 @@ export function initModals(ctx) {
   $('fieldNewCheck').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addModalCheck(); } });
   $('checklistItems').addEventListener('click', (e) => {
     const del = e.target.closest('[data-cl-del]');
-    if (del) { state.modalChecklist.splice(Number(del.dataset.clDel), 1); renderModalChecklist(state); updateExtraSummaryBadge(state); }
+    if (del) { state.modalChecklist.splice(Number(del.dataset.clDel), 1); renderModalChecklist(state); updateExtraSummaryBadge(state); return; }
+    const editSpan = e.target.closest('[data-cl-edit]');
+    if (editSpan) startChecklistItemEdit(editSpan, state);
   });
   $('checklistItems').addEventListener('change', (e) => {
     const cb = e.target.closest('[data-cl-toggle]');
@@ -452,21 +478,18 @@ export function initModals(ctx) {
     if (!ensureConfigured()) return;
     const key = $('fieldGeminiKey').value.trim();
     const btn = $('btnSaveGeminiKey');
-    btn.disabled = true;
-    btn.textContent = '...';
+    btn.disabled = true; btn.textContent = '...';
     try {
       const res = await apiPost(state.config, { action: 'setGeminiKey', geminiApiKey: key });
       state.hasGeminiKey = Boolean(res.hasGeminiKey);
-      saveCache();
-      syncGeminiKeyBadge(state);
+      saveCache(); syncGeminiKeyBadge(state);
       $('fieldGeminiKey').value = '';
       audioFx.playSuccess();
       showToast(state.hasGeminiKey ? 'Gemini API ключ збережено' : 'Gemini API ключ видалено', 'success');
     } catch (err) {
       showToast(err?.message || 'Не вдалося зберегти Gemini ключ', 'error');
     } finally {
-      btn.disabled = false;
-      btn.textContent = 'Зберегти';
+      btn.disabled = false; btn.textContent = 'Зберегти';
     }
   });
 

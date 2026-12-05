@@ -126,8 +126,10 @@ progress.tm-progress::-webkit-progress-value { background: var(--amber); border-
 .cl-edit-list { display: flex; flex-direction: column; gap: 5px; }
 .cl-edit-row { display: flex; align-items: center; gap: 8px; padding: 5px 8px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius); }
 .cl-edit-row input[type="checkbox"] { width: 16px; height: 16px; min-height: 16px; padding: 0; accent-color: var(--success); cursor: pointer; }
-.cl-edit-text { flex: 1; font-size: 13.5px; word-break: break-word; }
+.cl-edit-text { flex: 1; font-size: 13.5px; word-break: break-word; cursor: text; padding: 1px 4px; border-radius: var(--radius); transition: background 0.15s ease; }
+.cl-edit-text:hover { background: rgba(255, 255, 255, 0.05); }
 .cl-edit-text.is-done { text-decoration: line-through; color: var(--text-dim); }
+.cl-edit-input { flex: 1; min-width: 0; font-size: 13.5px; padding: 2px 6px; min-height: 26px; background: var(--bg-panel); color: var(--text-main); border: 1px solid var(--accent); border-radius: var(--radius); outline: none; color-scheme: dark; }
 .cl-remove-btn { border: none; background: transparent; color: var(--text-dim); font-size: 17px; cursor: pointer; padding: 0 4px; }
 .cl-remove-btn:hover { color: var(--danger); }
 .cl-add-row { display: flex; gap: 6px; }
