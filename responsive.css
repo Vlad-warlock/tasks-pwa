@@ -74,6 +74,16 @@
   .voice-tool-btn { width: 30px; height: 30px; }
   .ai-cmd-input,
   .ai-mem-input { font-size: 16px; }
+  .ai-cmd-input { min-height: 44px; max-height: 130px; padding: 10px 12px; resize: none; }
+  .ai-compose-actions .btn { min-height: 42px; }
+  .voice-dock-backdrop .voice-sheet { max-height: 92dvh; }
+  #voiceModal.is-typing #voiceBotMount { display: none; }
+  .ai-quick-bar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
+  .ai-quick-bar::-webkit-scrollbar { display: none; }
+  .ai-qb-btn { flex: 0 0 auto; white-space: nowrap; min-height: 34px; padding: 6px 10px; }
+  .voice-rec-top { flex-wrap: wrap; gap: 8px; }
+  .voice-rec-bar .voice-rec-actions { width: 100%; justify-content: flex-end; }
+  .voice-rec-bar .voice-rec-actions .btn { min-height: 40px; flex: 1; }
   .voice-bot-mount.is-compact .voice-bot-svg,
   .voice-bot-mount.is-compact .voice-bot-sprite { width: 42px; height: 42px; }
   .ai-sticky-note { width: min(220px, calc(100vw - 24px)); }

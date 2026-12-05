@@ -4,21 +4,16 @@ import { audioFx } from './fx.js';
 import { openModal, closeModal, showToast } from './ui.js';
 import { openSettingsModal } from './modals.js';
 import { buildAiContextPayload, applyAiActions } from './ai-actions.js';
-import {
-  BOT_STAGE_HTML, setBotMood, setBotSkin, pokeBot,
-  startBotEyeTracking, stopBotEyeTracking, startVoiceVisualizer, stopVoiceVisualizer
-} from './voice-bot.js';
+import { BOT_STAGE_HTML, setBotMood, setBotSkin, pokeBot, startBotEyeTracking, stopBotEyeTracking, startVoiceVisualizer, stopVoiceVisualizer } from './voice-bot.js';
 import { applyBotSettings } from './bot-roam.js';
 import {
   spawnBotSparks, createAiStickyNote, pinTodayChecklistSticky, isAutoTtsEnabled, setAutoTtsEnabled,
   speakAiText, stopAiSpeech, collectCompressedImages, loadAiHistory, saveAiHistory,
-  renderAttachBarHtml, renderMemorySubpanelHtml, renderHistorySubpanelHtml,
-  blobToBase64, createAudioRecorderController
+  renderAttachBarHtml, renderMemorySubpanelHtml, renderHistorySubpanelHtml, blobToBase64, createAudioRecorderController
 } from './ai-companion.js';
 import {
-  loadChatMessages, saveChatMessages, isWideDrawer, setWideDrawer,
-  renderChatStreamHtml, renderQuickBarHtml, createLiveSpeechController,
-  transcribeAudioToDraft, fetchAiCommandReply, bindChatStreamActions, bindSubpanelEvents
+  loadChatMessages, saveChatMessages, isWideDrawer, setWideDrawer, renderChatStreamHtml, renderQuickBarHtml,
+  createLiveSpeechController, transcribeAudioToDraft, fetchAiCommandReply, bindChatStreamActions, bindSubpanelEvents, bindMobileInputUx
 } from './ai-chat-ui.js';
 
 const $ = (id) => document.getElementById(id);
@@ -139,7 +134,7 @@ async function sendAiCommand(payloadData, skipUserAppend = false) {
   stopAiSpeech();
   if (!skipUserAppend) {
     pushMessage({ role: 'user', text: text || (audioBase64 ? '' : 'Аналіз скріншоту'), hasAudio: Boolean(audioBase64), imageCount: images.length });
-    if ($('aiCommandInput')) $('aiCommandInput').value = '';
+    if ($('aiCommandInput')) { $('aiCommandInput').value = ''; $('aiCommandInput').style.height = ''; }
     voice.pendingImages = [];
     renderAttachBar();
   }
@@ -473,6 +468,7 @@ export function initVoice(ctx) {
   });
 
   bindChatStreamEvents();
+  bindMobileInputUx($('aiCommandInput'), $('voiceModal'));
 
   document.addEventListener('paste', (e) => {
     if (!isModalOpen() || voice.minimized) return;

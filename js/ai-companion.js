@@ -418,7 +418,12 @@ export function createAudioRecorderController({ maxMs = 60000, onStart, onTick, 
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
       }).catch(() => navigator.mediaDevices.getUserMedia({ audio: true }));
       activeMime = pickAudioMime();
-      recorder = activeMime ? new MediaRecorder(stream, { mimeType: activeMime }) : new MediaRecorder(stream);
+      const opts = activeMime ? { mimeType: activeMime, audioBitsPerSecond: 48000 } : { audioBitsPerSecond: 48000 };
+      try {
+        recorder = new MediaRecorder(stream, opts);
+      } catch (_) {
+        recorder = activeMime ? new MediaRecorder(stream, { mimeType: activeMime }) : new MediaRecorder(stream);
+      }
       activeMime = recorder.mimeType || activeMime || 'audio/mp4';
       recorder.addEventListener('dataavailable', (e) => { if (e.data?.size > 0) chunks.push(e.data); });
       recorder.addEventListener('stop', () => {
@@ -432,7 +437,7 @@ export function createAudioRecorderController({ maxMs = 60000, onStart, onTick, 
       startedAt = Date.now();
       onStart?.(stream);
       onTick?.('00:00');
-      recorder.start();
+      recorder.start(500);
       timerId = setInterval(() => {
         const sec = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
         onTick?.(`${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`);

@@ -181,7 +181,8 @@ export function renderQuickBarHtml() {
 }
 
 export function createLiveSpeechController({ lang = 'uk-UA', onUpdate } = {}) {
-  const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
+  const isTouchMobile = typeof navigator !== 'undefined' && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '');
+  const SR = !isTouchMobile && typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
   let rec = null;
   let active = false;
   let liveText = '';
@@ -294,4 +295,22 @@ export function bindChatStreamActions(stream, handlers) {
     if (applyBtn) return handlers.onApply(Number(applyBtn.dataset.applyMsg));
   });
   bindChatDraftEditors(stream, handlers.getMessages, handlers.onDraftChange);
+}
+
+export function bindMobileInputUx(input, modal) {
+  if (!input) return;
+  const syncHeight = () => {
+    input.style.height = 'auto';
+    input.style.height = `${Math.min(Math.max(input.scrollHeight, 44), 130)}px`;
+  };
+  input.addEventListener('input', syncHeight);
+  input.addEventListener('focus', () => {
+    modal?.classList.add('is-typing');
+    setTimeout(() => input.scrollIntoView({ block: 'nearest' }), 180);
+  });
+  input.addEventListener('blur', () => {
+    setTimeout(() => {
+      if (document.activeElement !== input) modal?.classList.remove('is-typing');
+    }, 120);
+  });
 }
