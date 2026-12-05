@@ -476,6 +476,21 @@
   }
   .fp-count { font-size: 11.5px; opacity: 0.75; }
   .mobile-tag-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .filter-select-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .filter-select {
+    width: 100%;
+    height: 38px;
+    padding: 0 10px;
+    background: var(--bg-card);
+    color: var(--text-main);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    font-size: 13px;
+    font-weight: 550;
+    color-scheme: dark;
+    outline: none;
+  }
+  .filter-select:focus { border-color: var(--accent); }
   .vd-title-input { font-size: 16px; height: 38px; }
   .vd-selects select { min-height: 36px; font-size: 13.5px; }
   .voice-rec-actions .btn { min-height: 40px; }

@@ -203,10 +203,12 @@ button, input, select, textarea { font: inherit; color: var(--text-main); color-
   border: 1px solid var(--border-color);
   border-radius: var(--radius);
   color: var(--text-muted);
+  color-scheme: dark;
   font-size: 12.5px;
   outline: none;
   cursor: pointer;
 }
+.prio-filter-select.is-filtered { border-color: var(--accent); color: #dbeafe; }
 .prio-filter-select:focus { border-color: var(--accent); color: var(--text-main); }
 
 .active-tag-filter {

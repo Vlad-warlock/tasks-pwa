@@ -1,4 +1,4 @@
-import { STATUS_COLUMNS, SPHERES, escapeHtml, safeSheetUrl } from './utils.js';
+import { STATUS_COLUMNS, SPHERES, SORT_LABELS, META_FILTER_LABELS, escapeHtml, safeSheetUrl } from './utils.js';
 import { audioFx } from './fx.js';
 
 const $ = (id) => document.getElementById(id);
@@ -14,6 +14,12 @@ function getActiveFilterChips(state) {
   else if (state.quickFilter === 'overdue') chips.push({ key: 'quick', label: 'Прострочені', isDanger: true });
   if (state.activeSphere !== 'Усі') chips.push({ key: 'sphere', label: state.activeSphere });
   if (state.activePriority !== 'Усі') chips.push({ key: 'priority', label: `Пріоритет: ${state.activePriority}` });
+  if (state.activeMetaFilter && state.activeMetaFilter !== 'all') {
+    chips.push({ key: 'meta', label: META_FILTER_LABELS[state.activeMetaFilter] || state.activeMetaFilter });
+  }
+  if (state.sortBy && state.sortBy !== 'default') {
+    chips.push({ key: 'sort', label: `Сорт: ${SORT_LABELS[state.sortBy] || state.sortBy}` });
+  }
   if (state.activeTag) chips.push({ key: 'tag', label: state.activeTag });
   if (state.searchQuery) chips.push({ key: 'search', label: `“${state.searchQuery}”` });
   return chips;
@@ -47,6 +53,11 @@ function syncFilterSheet(state, stats) {
     tagRow.hidden = !state.activeTag;
     if (state.activeTag) setText('mobileTagFilterLabel', state.activeTag);
   }
+
+  const mMeta = $('mobileFilterMeta');
+  if (mMeta) mMeta.value = state.activeMetaFilter || 'all';
+  const mSort = $('mobileSortTasks');
+  if (mSort) mSort.value = state.sortBy || 'default';
 
   const applyBtn = $('btnMobileApplyFilters');
   if (applyBtn) applyBtn.textContent = `Готово (${stats.filteredCount})`;
@@ -102,16 +113,31 @@ export function syncMobileChrome(state, stats) {
   }
 }
 
-function clearFilterKey(state, key) {
-  if (key === 'quick' || key === 'all') state.quickFilter = 'all';
+export function clearFilterKey(state, key, onSortChange) {
+  if (key === 'quick' || key === 'all' || key === 'filters') state.quickFilter = 'all';
   if (key === 'sphere' || key === 'all') state.activeSphere = 'Усі';
-  if (key === 'priority' || key === 'all') {
+  if (key === 'priority' || key === 'all' || key === 'filters') {
     state.activePriority = 'Усі';
     const sel = $('filterPriority');
     if (sel) sel.value = 'Усі';
   }
-  if (key === 'tag' || key === 'all') state.activeTag = '';
-  if (key === 'search' || key === 'all') {
+  if (key === 'meta' || key === 'all' || key === 'filters') {
+    state.activeMetaFilter = 'all';
+    const sel = $('filterMeta');
+    if (sel) sel.value = 'all';
+    const mSel = $('mobileFilterMeta');
+    if (mSel) mSel.value = 'all';
+  }
+  if (key === 'sort' || key === 'all') {
+    state.sortBy = 'default';
+    const sel = $('sortTasks');
+    if (sel) sel.value = 'default';
+    const mSel = $('mobileSortTasks');
+    if (mSel) mSel.value = 'default';
+    if (onSortChange) onSortChange('default');
+  }
+  if (key === 'tag' || key === 'all' || key === 'filters') state.activeTag = '';
+  if (key === 'search' || key === 'all' || key === 'filters') {
     state.searchQuery = '';
     const deskSearch = $('fieldSearch');
     if (deskSearch) deskSearch.value = '';
@@ -120,7 +146,7 @@ function clearFilterKey(state, key) {
   }
 }
 
-export function initMobileUx({ state, render, dayCtrl, openModal, closeModal }) {
+export function initMobileUx({ state, render, dayCtrl, openModal, closeModal, onSortChange }) {
   $('mobileTabBar')?.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-view]');
     if (!btn || state.activeView === btn.dataset.view) return;
@@ -140,7 +166,7 @@ export function initMobileUx({ state, render, dayCtrl, openModal, closeModal }) 
     const btn = e.target.closest('[data-clear-filter]');
     if (!btn) return;
     audioFx.playClick();
-    clearFilterKey(state, btn.dataset.clearFilter);
+    clearFilterKey(state, btn.dataset.clearFilter, onSortChange);
     render();
   });
 
@@ -173,6 +199,19 @@ export function initMobileUx({ state, render, dayCtrl, openModal, closeModal }) 
     render();
   });
 
+  $('mobileFilterMeta')?.addEventListener('change', (e) => {
+    audioFx.playClick();
+    state.activeMetaFilter = e.target.value;
+    render();
+  });
+
+  $('mobileSortTasks')?.addEventListener('change', (e) => {
+    audioFx.playClick();
+    state.sortBy = e.target.value;
+    if (onSortChange) onSortChange(state.sortBy);
+    render();
+  });
+
   $('btnMobileClearTag')?.addEventListener('click', () => {
     audioFx.playClick();
     state.activeTag = '';
@@ -181,7 +220,7 @@ export function initMobileUx({ state, render, dayCtrl, openModal, closeModal }) 
 
   $('btnMobileResetFilters')?.addEventListener('click', () => {
     audioFx.playClick();
-    clearFilterKey(state, 'all');
+    clearFilterKey(state, 'all', onSortChange);
     render();
   });
 

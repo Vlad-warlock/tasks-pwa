@@ -5,10 +5,13 @@ import {
   safeSheetUrl,
   renderRichText,
   getTodayLocal,
+  getOffsetDateStr,
   isTaskOverdue,
   getDeadlineInfo,
   normalizeStatus,
-  sortColumnTasks
+  sortColumnTasks,
+  COLUMN_COLLAPSE_LIMIT,
+  COLUMN_COLLAPSE_THRESHOLD
 } from './utils.js';
 import { parseTaskMeta, formatRepeatBadge } from './notes-meta.js';
 import { hasValidConfig } from './api.js';
@@ -93,7 +96,21 @@ export function closeModal(id, onAfterClose) {
   if (onAfterClose) onAfterClose();
 }
 
-function matchesSearchAndFilters(task, meta, state, nowInfo) {
+function matchesMetaFilter(task, meta, filterKey, nowInfo, weekEnd) {
+  if (!filterKey || filterKey === 'all') return true;
+  if (filterKey === 'has_deadline') return Boolean(task.deadline);
+  if (filterKey === 'no_deadline') return !task.deadline;
+  if (filterKey === 'week') return !task.done && Boolean(task.deadline) && task.deadline >= nowInfo.date && task.deadline <= weekEnd;
+  if (filterKey === 'has_checklist') return meta.checklist.length > 0;
+  if (filterKey === 'has_notes') return Boolean(meta.cleanNotes);
+  if (filterKey === 'pinned') return Boolean(meta.pinned);
+  if (filterKey === 'repeat') return Boolean(meta.repeat && meta.repeat.type !== 'none');
+  if (filterKey === 'active_only') return !task.done;
+  if (filterKey === 'done_only') return Boolean(task.done);
+  return true;
+}
+
+function matchesSearchAndFilters(task, meta, state, nowInfo, weekEnd) {
   if (state.activePriority !== 'Усі' && task.priority !== state.activePriority) return false;
   if (state.activeTag) {
     const hasTag = meta.tags.some((t) => t.toLowerCase() === state.activeTag.toLowerCase());
@@ -101,6 +118,7 @@ function matchesSearchAndFilters(task, meta, state, nowInfo) {
   }
   if (state.quickFilter === 'today' && (task.done || task.deadline !== nowInfo.date)) return false;
   if (state.quickFilter === 'overdue' && !isTaskOverdue(task, nowInfo)) return false;
+  if (!matchesMetaFilter(task, meta, state.activeMetaFilter, nowInfo, weekEnd)) return false;
 
   if (!state.searchQuery) return true;
   const q = state.searchQuery.toLowerCase();
@@ -130,7 +148,7 @@ function renderEmptyColumn(status, state) {
   if (!hasValidConfig(state.config)) {
     return `<div class="empty-state"><p>Таблицю ще не підключено.</p><button type="button" class="btn btn-secondary" data-action="open-settings">Підключити</button></div>`;
   }
-  if (state.searchQuery || state.quickFilter !== 'all' || state.activePriority !== 'Усі' || state.activeTag) {
+  if (state.searchQuery || state.quickFilter !== 'all' || state.activePriority !== 'Усі' || state.activeMetaFilter !== 'all' || state.activeTag) {
     return `<div class="empty-state"><p>За фільтром задач немає.</p><button type="button" class="btn btn-ghost" data-action="reset-filters">Скинути фільтри</button></div>`;
   }
   const text = status === 'Готово' ? 'Виконаних задач ще немає.' : 'Карток поки немає.';
@@ -290,7 +308,24 @@ export function renderAll(state) {
   const clearBtn = $('btnClearSearch');
   if (clearBtn) clearBtn.hidden = !state.searchQuery;
 
-  const filtered = bySphere.filter((t) => matchesSearchAndFilters(t, metaMap.get(t.row), state, nowInfo));
+  const prioEl = $('filterPriority');
+  if (prioEl) {
+    prioEl.value = state.activePriority;
+    prioEl.classList.toggle('is-filtered', state.activePriority !== 'Усі');
+  }
+  const metaEl = $('filterMeta');
+  if (metaEl) {
+    metaEl.value = state.activeMetaFilter || 'all';
+    metaEl.classList.toggle('is-filtered', Boolean(state.activeMetaFilter && state.activeMetaFilter !== 'all'));
+  }
+  const sortEl = $('sortTasks');
+  if (sortEl) {
+    sortEl.value = state.sortBy || 'default';
+    sortEl.classList.toggle('is-filtered', Boolean(state.sortBy && state.sortBy !== 'default'));
+  }
+
+  const weekEnd = getOffsetDateStr(6);
+  const filtered = bySphere.filter((t) => matchesSearchAndFilters(t, metaMap.get(t.row), state, nowInfo, weekEnd));
 
   // Мобільні вкладки статусу та панель фільтрів
   document.querySelector('.controls-row')?.classList.toggle('is-view-hidden', state.activeView === 'day');
@@ -343,13 +378,20 @@ export function renderAll(state) {
     const colTasks = sortColumnTasks(
       filtered.filter((t) => t.status === status),
       status,
-      (t) => metaMap.get(t.row)?.pinned
+      (t) => metaMap.get(t.row)?.pinned,
+      state.sortBy || 'default'
     );
-    const cardsHtml = colTasks.length
-      ? `<div class="task-list">${colTasks.map((t) => renderTaskCard(t, metaMap.get(t.row), nowInfo)).join('')}</div>`
-      : renderEmptyColumn(status, state);
-
     const isDoneCol = status === 'Готово';
+    const canCollapse = !isDoneCol && !state.searchQuery && colTasks.length > COLUMN_COLLAPSE_THRESHOLD;
+    const isExpanded = Boolean(state.expandedColumns?.[status]);
+    const visibleTasks = (canCollapse && !isExpanded) ? colTasks.slice(0, COLUMN_COLLAPSE_LIMIT) : colTasks;
+    const hiddenCount = colTasks.length - visibleTasks.length;
+    const collapseBtnHtml = canCollapse
+      ? `<button type="button" class="col-more-btn${isExpanded ? ' is-expanded' : ''}" data-action="toggle-col-expand" data-status="${escapeHtml(status)}">${isExpanded ? `Згорнути (${colTasks.length})` : `Показати ще ${hiddenCount}`}</button>`
+      : '';
+    const cardsHtml = visibleTasks.length
+      ? `<div class="task-list">${visibleTasks.map((t) => renderTaskCard(t, metaMap.get(t.row), nowInfo)).join('')}${collapseBtnHtml}</div>`
+      : renderEmptyColumn(status, state);
     const doneDrawerCls = isDoneCol ? ` column-done-drawer${state.showDoneDesktop ? '' : ' is-collapsed'}` : '';
     const mobileDoneBar = isDoneCol && colTasks.length > 0
       ? `<div class="mobile-done-bar"><button type="button" class="btn btn-secondary btn-full col-head-btn is-archive" data-action="archive-done">Перенести виконані в Архів (${colTasks.length})</button></div>`

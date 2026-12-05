@@ -14,7 +14,7 @@ import {
   setSyncIndicator, updateLastSyncText, updatePendingBadge,
   showToast, openModal, closeModal, renderAll
 } from './ui.js';
-import { initMobileUx } from './mobile-ux.js';
+import { initMobileUx, clearFilterKey } from './mobile-ux.js';
 import { initVoice, openAiAssistant, closeVoiceModal } from './voice.js';
 import { setBotSkin } from './voice-bot.js';
 import { initBotRoam } from './bot-roam.js';
@@ -47,9 +47,12 @@ const state = {
   activeView: ['day', 'board', 'calendar', 'dashboard'].includes(initViewParam) ? initViewParam : 'board',
   activeSphere: 'Усі',
   activePriority: 'Усі',
+  activeMetaFilter: 'all',
+  sortBy: 'default',
   activeTag: '',
   activeStatus: 'Фокус',
   showDoneDesktop: false,
+  expandedColumns: {},
   calYear: nowInit.getFullYear(),
   calMonth: nowInit.getMonth(),
   calSelectedDate: getTodayLocal().date,
@@ -317,6 +320,8 @@ function bindEvents() {
     if (btn) { audioFx.playClick(); state.activeStatus = btn.dataset.status; render(); }
   });
   $('filterPriority').addEventListener('change', (e) => { state.activePriority = e.target.value; render(); });
+  $('filterMeta')?.addEventListener('change', (e) => { state.activeMetaFilter = e.target.value; render(); });
+  $('sortTasks')?.addEventListener('change', (e) => { state.sortBy = e.target.value; state.prefs.sortBy = state.sortBy; saveJson(STORAGE_PREFS, state.prefs); render(); });
   $('btnClearTag').addEventListener('click', () => { state.activeTag = ''; render(); });
 
   $('statActivePill').addEventListener('click', () => { state.quickFilter = 'all'; render(); });
@@ -348,7 +353,8 @@ function bindEvents() {
       e.stopPropagation();
       const act = actEl.dataset.action;
       if (act === 'open-settings') openSettingsModal(appCtx);
-      else if (act === 'reset-filters') { state.quickFilter = 'all'; state.activePriority = 'Усі'; state.activeTag = ''; state.searchQuery = ''; $('filterPriority').value = 'Усі'; $('fieldSearch').value = ''; render(); }
+      else if (act === 'reset-filters') { clearFilterKey(state, 'filters'); render(); }
+      else if (act === 'toggle-col-expand') { state.expandedColumns[actEl.dataset.status] = !state.expandedColumns[actEl.dataset.status]; audioFx.playClick(); render(); }
       else if (act === 'toggle-done') toggleTaskDone(Number(actEl.dataset.row));
       else if (act === 'toggle-pin') toggleTaskPin(Number(actEl.dataset.row));
       else if (act === 'sync-cal') syncCardToCalendar(Number(actEl.dataset.row));
@@ -422,7 +428,10 @@ function bindEvents() {
   $('btnRefreshMobile')?.addEventListener('click', () => { closeModal('settingsModal', () => resetLogoutConfirm(state)); refreshFromServer(false); });
   document.querySelector('.brand')?.addEventListener('click', () => { if (window.innerWidth <= 720) refreshFromServer(false); });
   $('btnSettings').addEventListener('click', () => openSettingsModal(appCtx));
-  initMobileUx({ state, render, dayCtrl, openModal, closeModal });
+  initMobileUx({
+    state, render, dayCtrl, openModal, closeModal,
+    onSortChange: (v) => { state.prefs.sortBy = v; saveJson(STORAGE_PREFS, state.prefs); }
+  });
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
@@ -452,6 +461,7 @@ function bindEvents() {
 
 function init() {
   audioFx.setEnabled(state.prefs.soundEnabled !== false);
+  state.sortBy = state.prefs.sortBy || 'default';
   initTactile3D(() => state.prefs.fx3d !== false);
   initTimersDock({ onNotify: showToast });
   initModals(appCtx);

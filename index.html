@@ -15,12 +15,12 @@
   <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./styles.css?v=30">
-  <link rel="stylesheet" href="./board-views.css?v=30">
-  <link rel="stylesheet" href="./day-view.css?v=30">
-  <link rel="stylesheet" href="./mobile.css?v=30">
-  <link rel="stylesheet" href="./ai-companion.css?v=30">
-  <link rel="stylesheet" href="./responsive.css?v=30">
+  <link rel="stylesheet" href="./styles.css?v=31">
+  <link rel="stylesheet" href="./board-views.css?v=31">
+  <link rel="stylesheet" href="./day-view.css?v=31">
+  <link rel="stylesheet" href="./mobile.css?v=31">
+  <link rel="stylesheet" href="./ai-companion.css?v=31">
+  <link rel="stylesheet" href="./responsive.css?v=31">
 </head>
 <body>
   <header class="topbar">
@@ -117,6 +117,36 @@
             <option value="Високий">Високий</option>
             <option value="Середній">Середній</option>
             <option value="Низький">Низький</option>
+          </select>
+
+          <select id="filterMeta" class="prio-filter-select" aria-label="Фільтр за датою та змістом">
+            <option value="all">Фільтр: Усі</option>
+            <optgroup label="Дедлайн">
+              <option value="has_deadline">З дедлайном</option>
+              <option value="no_deadline">Без дедлайну</option>
+              <option value="week">На 7 днів</option>
+            </optgroup>
+            <optgroup label="Зміст">
+              <option value="has_checklist">З чеклістом</option>
+              <option value="has_notes">З нотатками</option>
+              <option value="pinned">Закріплені</option>
+              <option value="repeat">Повторювані</option>
+            </optgroup>
+            <optgroup label="Виконання">
+              <option value="active_only">Лише активні</option>
+              <option value="done_only">Лише виконані</option>
+            </optgroup>
+          </select>
+
+          <select id="sortTasks" class="prio-filter-select" aria-label="Сортування задач">
+            <option value="default">Сорт: Розумне</option>
+            <option value="newest">Сорт: Найновіші</option>
+            <option value="oldest">Сорт: Найстаріші</option>
+            <option value="deadline_asc">Сорт: Дедлайн ↑</option>
+            <option value="deadline_desc">Сорт: Дедлайн ↓</option>
+            <option value="priority_desc">Сорт: Пріоритет</option>
+            <option value="title_asc">Сорт: Назва А–Я</option>
+            <option value="title_desc">Сорт: Назва Я–А</option>
           </select>
 
           <div class="search-wrap">
@@ -562,6 +592,43 @@
           </div>
         </div>
 
+        <div class="filter-select-grid">
+          <div class="filter-section">
+            <label class="filter-section-label" for="mobileFilterMeta">Дата та зміст</label>
+            <select id="mobileFilterMeta" class="filter-select" aria-label="Фільтр за датою та змістом">
+              <option value="all">Усі</option>
+              <optgroup label="Дедлайн">
+                <option value="has_deadline">З дедлайном</option>
+                <option value="no_deadline">Без дедлайну</option>
+                <option value="week">На 7 днів</option>
+              </optgroup>
+              <optgroup label="Зміст">
+                <option value="has_checklist">З чеклістом</option>
+                <option value="has_notes">З нотатками</option>
+                <option value="pinned">Закріплені</option>
+                <option value="repeat">Повторювані</option>
+              </optgroup>
+              <optgroup label="Виконання">
+                <option value="active_only">Лише активні</option>
+                <option value="done_only">Лише виконані</option>
+              </optgroup>
+            </select>
+          </div>
+          <div class="filter-section">
+            <label class="filter-section-label" for="mobileSortTasks">Сортування</label>
+            <select id="mobileSortTasks" class="filter-select" aria-label="Сортування задач">
+              <option value="default">Розумне</option>
+              <option value="newest">Найновіші</option>
+              <option value="oldest">Найстаріші</option>
+              <option value="deadline_asc">Дедлайн ↑</option>
+              <option value="deadline_desc">Дедлайн ↓</option>
+              <option value="priority_desc">Пріоритет</option>
+              <option value="title_asc">Назва А–Я</option>
+              <option value="title_desc">Назва Я–А</option>
+            </select>
+          </div>
+        </div>
+
         <div class="filter-section" id="mobileTagFilterRow" hidden>
           <span class="filter-section-label">Активний тег</span>
           <div class="mobile-tag-row">
@@ -694,6 +761,6 @@
 
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js?v=30"></script>
+  <script type="module" src="./js/app.js?v=31"></script>
 </body>
 </html>

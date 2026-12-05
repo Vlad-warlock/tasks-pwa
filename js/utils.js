@@ -20,6 +20,29 @@ export function normalizeStatus(raw, fallback = 'Sort') {
 export const SPHERES = ['Усі', 'Крипта', 'Навчання', 'Життя'];
 export const PRIORITIES = ['Усі', 'Високий', 'Середній', 'Низький'];
 export const PRIORITY_WEIGHT = { 'Високий': 1, 'Середній': 2, 'Низький': 3 };
+export const COLUMN_COLLAPSE_LIMIT = 6;
+export const COLUMN_COLLAPSE_THRESHOLD = 7;
+export const SORT_LABELS = {
+  default: 'Розумне',
+  newest: 'Найновіші',
+  oldest: 'Найстаріші',
+  deadline_asc: 'Дедлайн ↑',
+  deadline_desc: 'Дедлайн ↓',
+  priority_desc: 'Пріоритет',
+  title_asc: 'Назва А–Я',
+  title_desc: 'Назва Я–А'
+};
+export const META_FILTER_LABELS = {
+  has_deadline: 'З дедлайном',
+  no_deadline: 'Без дедлайну',
+  week: 'На 7 днів',
+  has_checklist: 'З чеклістом',
+  has_notes: 'З нотатками',
+  pinned: 'Закріплені',
+  repeat: 'Повторювані',
+  active_only: 'Лише активні',
+  done_only: 'Лише виконані'
+};
 export const MONTHS_SHORT = ['січ', 'лют', 'бер', 'кві', 'тра', 'чер', 'лип', 'сер', 'вер', 'жов', 'лис', 'гру'];
 export const MONTHS_FULL = ['Січень', 'Лютий', 'Березень', 'Квітень', 'Травень', 'Червень', 'Липень', 'Серпень', 'Вересень', 'Жовтень', 'Листопад', 'Грудень'];
 
@@ -201,23 +224,49 @@ export function reconcileClientDoneStatus(done, status, prevDone, prevStatus, ch
   return (done || status === 'Готово') ? { done: true, status: 'Готово' } : { done: false, status };
 }
 
-export function sortColumnTasks(tasks, status, isPinnedFn) {
+function compareDeadline(a, b, desc = false) {
+  const aHas = Boolean(a.deadline);
+  const bHas = Boolean(b.deadline);
+  if (aHas !== bHas) return aHas ? -1 : 1;
+  if (aHas && bHas && a.deadline !== b.deadline) {
+    return (a.deadline < b.deadline ? -1 : 1) * (desc ? -1 : 1);
+  }
+  if (aHas && bHas && (a.time || '') !== (b.time || '')) {
+    if (!a.time) return 1;
+    if (!b.time) return -1;
+    return (a.time < b.time ? -1 : 1) * (desc ? -1 : 1);
+  }
+  return 0;
+}
+
+export function sortColumnTasks(tasks, status, isPinnedFn, sortBy = 'default') {
   const copy = tasks.slice();
-  if (status === 'Готово') return copy.sort((a, b) => b.row - a.row);
+  if (status === 'Готово' && sortBy === 'default') return copy.sort((a, b) => b.row - a.row);
+
   return copy.sort((a, b) => {
+    if (sortBy === 'newest') return b.row - a.row;
+    if (sortBy === 'oldest') return a.row - b.row;
+    if (sortBy === 'deadline_asc' || sortBy === 'deadline_desc') {
+      const dl = compareDeadline(a, b, sortBy === 'deadline_desc');
+      return dl !== 0 ? dl : b.row - a.row;
+    }
+    if (sortBy === 'priority_desc') {
+      const pw = (PRIORITY_WEIGHT[a.priority] || 2) - (PRIORITY_WEIGHT[b.priority] || 2);
+      if (pw !== 0) return pw;
+      const dl = compareDeadline(a, b, false);
+      return dl !== 0 ? dl : b.row - a.row;
+    }
+    if (sortBy === 'title_asc' || sortBy === 'title_desc') {
+      const cmp = String(a.task || '').localeCompare(String(b.task || ''), 'uk', { sensitivity: 'base' });
+      return cmp !== 0 ? cmp * (sortBy === 'title_desc' ? -1 : 1) : b.row - a.row;
+    }
+
     const aPin = Boolean(isPinnedFn && isPinnedFn(a));
     const bPin = Boolean(isPinnedFn && isPinnedFn(b));
     if (aPin !== bPin) return aPin ? -1 : 1;
 
-    const aHas = Boolean(a.deadline);
-    const bHas = Boolean(b.deadline);
-    if (aHas !== bHas) return aHas ? -1 : 1;
-    if (aHas && bHas && a.deadline !== b.deadline) return a.deadline < b.deadline ? -1 : 1;
-    if (aHas && bHas && (a.time || '') !== (b.time || '')) {
-      if (!a.time) return 1;
-      if (!b.time) return -1;
-      return a.time < b.time ? -1 : 1;
-    }
+    const dl = compareDeadline(a, b, false);
+    if (dl !== 0) return dl;
     const pw = (PRIORITY_WEIGHT[a.priority] || 2) - (PRIORITY_WEIGHT[b.priority] || 2);
     return pw !== 0 ? pw : b.row - a.row;
   });
