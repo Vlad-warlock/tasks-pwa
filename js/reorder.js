@@ -188,7 +188,10 @@ export function initBoardDragDrop(board, ctx) {
     dropTargetRow = null;
     dropPlace = 'end';
     card.classList.add('is-dragging');
-    e.dataTransfer?.setData('text/plain', String(draggedRow));
+    if (e.dataTransfer) {
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', String(draggedRow));
+    }
   });
 
   board.addEventListener('dragend', (e) => {
@@ -198,26 +201,50 @@ export function initBoardDragDrop(board, ctx) {
     clearIndicators();
   });
 
+  const findGapTarget = (col, clientY) => {
+    const cards = [...col.querySelectorAll('.task-list .task-card')].filter((c) => Number(c.dataset.row) !== draggedRow);
+    if (!cards.length) return { card: null, place: 'end' };
+    for (const c of cards) {
+      const r = c.getBoundingClientRect();
+      if (clientY < r.top + r.height / 2) return { card: c, place: 'before' };
+    }
+    return { card: cards[cards.length - 1], place: 'after' };
+  };
+
   board.addEventListener('dragover', (e) => {
     const col = draggedRow !== null ? e.target.closest('.column[data-drop-status]') : null;
     if (!col) return;
     e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
     board.querySelectorAll('.column.is-drop-target').forEach((c) => { if (c !== col) c.classList.remove('is-drop-target'); });
     col.classList.add('is-drop-target');
 
-    const overCard = e.target.closest('.task-card');
+    const directCard = e.target.closest('.task-card');
+    let targetCard = null;
+    let nextPlace = 'end';
+
+    if (col.dataset.dropStatus !== 'Готово') {
+      if (directCard && Number(directCard.dataset.row) !== draggedRow) {
+        const rect = directCard.getBoundingClientRect();
+        targetCard = directCard;
+        nextPlace = e.clientY < rect.top + rect.height / 2 ? 'before' : 'after';
+      } else if (!directCard) {
+        const gap = findGapTarget(col, e.clientY);
+        targetCard = gap.card;
+        nextPlace = gap.place;
+      }
+    }
+
     board.querySelectorAll('.task-card.is-drop-before, .task-card.is-drop-after').forEach((c) => {
-      if (c !== overCard) c.classList.remove('is-drop-before', 'is-drop-after');
+      if (c !== targetCard) c.classList.remove('is-drop-before', 'is-drop-after');
     });
 
-    if (overCard && Number(overCard.dataset.row) !== draggedRow && col.dataset.dropStatus !== 'Готово') {
-      const rect = overCard.getBoundingClientRect();
-      dropPlace = e.clientY < rect.top + rect.height / 2 ? 'before' : 'after';
-      dropTargetRow = Number(overCard.dataset.row);
-      overCard.classList.toggle('is-drop-before', dropPlace === 'before');
-      overCard.classList.toggle('is-drop-after', dropPlace === 'after');
+    if (targetCard) {
+      dropPlace = nextPlace;
+      dropTargetRow = Number(targetCard.dataset.row);
+      targetCard.classList.toggle('is-drop-before', dropPlace === 'before');
+      targetCard.classList.toggle('is-drop-after', dropPlace === 'after');
     } else {
-      overCard?.classList.remove('is-drop-before', 'is-drop-after');
       dropTargetRow = null;
       dropPlace = 'end';
     }
