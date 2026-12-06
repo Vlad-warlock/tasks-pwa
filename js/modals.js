@@ -11,27 +11,12 @@ import {
   normalizeStatus,
   reconcileClientDoneStatus
 } from './utils.js';
-import {
-  WEEKDAYS,
-  parseTaskMeta,
-  serializeTaskMeta,
-  extractTags
-} from './notes-meta.js';
+import { WEEKDAYS, parseTaskMeta, serializeTaskMeta, extractTags } from './notes-meta.js';
 import { audioFx } from './fx.js';
 import { startFocusTimer } from './timers-dock.js';
-import {
-  apiPost,
-  setLastServerSnapshot,
-  savePendingQueue,
-  enqueueOfflineOrSend
-} from './api.js';
-import {
-  setSyncIndicator,
-  updateLastSyncText,
-  showToast,
-  openModal,
-  closeModal
-} from './ui.js';
+import { apiPost, setLastServerSnapshot, savePendingQueue, enqueueOfflineOrSend } from './api.js';
+import { setSyncIndicator, updateLastSyncText, showToast, openModal, closeModal } from './ui.js';
+import { syncModalOrderBtns } from './reorder.js';
 import { syncTelegramUi, initTelegramSettings } from './telegram-ui.js';
 import { syncObsidianUi, initObsidianSettings } from './obsidian-ui.js';
 import { setBotSkin } from './voice-bot.js';
@@ -189,6 +174,7 @@ export function openTaskModal(ctx, task = null, opts = {}) {
   $('calendarToggleText').textContent = isEdit ? (task.inCalendar ? 'Вже в Календарі' : 'Додати в Календар') : 'Одразу в Календар';
   $('btnDeleteTask').hidden = !isEdit;
   $('btnStartTaskTimer').hidden = !isEdit;
+  syncModalOrderBtns(state, isEdit ? task : null);
 
   syncModalPills();
   const extraDetails = $('taskExtraDetails');
@@ -363,12 +349,14 @@ export function initModals(ctx) {
 
     if (wantCalendar && !deadline) { $('fieldDeadline').focus(); return showToast('Вкажіть дедлайн для Календаря', 'error'); }
 
+    const existing = state.editingRow !== null ? findByRow(state.editingRow) : null;
     const serializedNotes = serializeTaskMeta({
       cleanNotes: $('fieldNotes').value.trim(),
       checklist: state.modalChecklist,
       tags: allTags,
       pinned: $('fieldPinned').checked,
-      repeat: { type: repeatType, value: repeatValue }
+      repeat: { type: repeatType, value: repeatValue },
+      pos: existing ? parseTaskMeta(existing.notes).pos : null
     });
 
     if (state.editingRow === null) {
@@ -387,7 +375,6 @@ export function initModals(ctx) {
       return;
     }
 
-    const existing = findByRow(state.editingRow);
     if (!existing) return closeModal('taskModal', () => resetDeleteConfirm(state));
     const expectedTask = existing.task;
     const row = existing.row;

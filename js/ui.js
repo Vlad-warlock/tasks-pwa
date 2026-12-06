@@ -378,7 +378,7 @@ export function renderAll(state) {
     const colTasks = sortColumnTasks(
       filtered.filter((t) => t.status === status),
       status,
-      (t) => metaMap.get(t.row)?.pinned,
+      (t) => metaMap.get(t.row),
       state.sortBy || 'default'
     );
     const isDoneCol = status === 'Готово';

@@ -27,6 +27,7 @@ import {
   resetDeleteConfirm,
   resetLogoutConfirm
 } from './modals.js';
+import { initBoardDragDrop, initModalOrderControls } from './reorder.js';
 
 const $ = (id) => document.getElementById(id);
 const nowInit = new Date();
@@ -74,7 +75,6 @@ const state = {
 };
 
 let tempRowSeq = -1;
-let draggedRow = null;
 let dayCtrlRef = null;
 let deferredRender = false;
 const pendingDeleteTimers = new Map();
@@ -126,6 +126,7 @@ const appCtx = {
   ensureConfigured,
   refreshFromServer,
   syncCallbacks,
+  quickChangeStatus,
   nextTempRow: () => tempRowSeq--,
   pendingDeleteTimers
 };
@@ -391,37 +392,8 @@ function bindEvents() {
     if (select) { e.stopPropagation(); quickChangeStatus(Number(select.dataset.row), select.value); }
   });
 
-  board.addEventListener('dragstart', (e) => {
-    const card = e.target.closest('.task-card');
-    if (!card) return;
-    draggedRow = Number(card.dataset.row);
-    card.classList.add('is-dragging');
-    e.dataTransfer?.setData('text/plain', String(draggedRow));
-  });
-  board.addEventListener('dragend', (e) => {
-    e.target.closest('.task-card')?.classList.remove('is-dragging');
-    draggedRow = null;
-    board.querySelectorAll('.column.is-drop-target').forEach((c) => c.classList.remove('is-drop-target'));
-  });
-  board.addEventListener('dragover', (e) => {
-    const col = draggedRow !== null ? e.target.closest('.column[data-drop-status]') : null;
-    if (!col) return;
-    e.preventDefault();
-    board.querySelectorAll('.column.is-drop-target').forEach((c) => { if (c !== col) c.classList.remove('is-drop-target'); });
-    col.classList.add('is-drop-target');
-  });
-  board.addEventListener('dragleave', (e) => {
-    const col = e.target.closest('.column[data-drop-status]');
-    if (col && !col.contains(e.relatedTarget)) col.classList.remove('is-drop-target');
-  });
-  board.addEventListener('drop', (e) => {
-    const col = e.target.closest('.column[data-drop-status]');
-    if (!col || draggedRow === null) return;
-    e.preventDefault();
-    col.classList.remove('is-drop-target');
-    quickChangeStatus(draggedRow, col.dataset.dropStatus);
-    draggedRow = null;
-  });
+  initBoardDragDrop(board, appCtx);
+  initModalOrderControls(appCtx);
 
   $('btnAdd').addEventListener('click', () => openTaskModal(appCtx, null));
   $('btnRefresh').addEventListener('click', () => refreshFromServer(false));

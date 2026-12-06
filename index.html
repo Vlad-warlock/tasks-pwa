@@ -15,12 +15,12 @@
   <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./styles.css?v=31">
-  <link rel="stylesheet" href="./board-views.css?v=31">
-  <link rel="stylesheet" href="./day-view.css?v=31">
-  <link rel="stylesheet" href="./mobile.css?v=31">
-  <link rel="stylesheet" href="./ai-companion.css?v=31">
-  <link rel="stylesheet" href="./responsive.css?v=31">
+  <link rel="stylesheet" href="./styles.css?v=32">
+  <link rel="stylesheet" href="./board-views.css?v=32">
+  <link rel="stylesheet" href="./day-view.css?v=32">
+  <link rel="stylesheet" href="./mobile.css?v=32">
+  <link rel="stylesheet" href="./ai-companion.css?v=32">
+  <link rel="stylesheet" href="./responsive.css?v=32">
 </head>
 <body>
   <header class="topbar">
@@ -324,10 +324,16 @@
           <textarea id="fieldNotes" rows="2" placeholder="Деталі, реквізити або https://..."></textarea>
         </div>
 
-        <label class="check-row" id="doneToggleWrap">
-          <input type="checkbox" id="fieldDone">
-          <span>Виконано</span>
-        </label>
+        <div class="done-order-row">
+          <label class="check-row" id="doneToggleWrap">
+            <input type="checkbox" id="fieldDone">
+            <span>Виконано</span>
+          </label>
+          <div class="modal-order-bar" id="modalOrderWrap" hidden>
+            <button type="button" class="pill-btn" id="btnMoveTaskUp" title="Перемістити вище в колонці">↑ Вище</button>
+            <button type="button" class="pill-btn" id="btnMoveTaskDown" title="Перемістити нижче в колонці">↓ Нижче</button>
+          </div>
+        </div>
 
         <details class="task-extra-details" id="taskExtraDetails" open>
           <summary class="task-extra-summary">

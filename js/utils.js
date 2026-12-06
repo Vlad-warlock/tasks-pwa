@@ -239,7 +239,7 @@ function compareDeadline(a, b, desc = false) {
   return 0;
 }
 
-export function sortColumnTasks(tasks, status, isPinnedFn, sortBy = 'default') {
+export function sortColumnTasks(tasks, status, getMetaFn, sortBy = 'default') {
   const copy = tasks.slice();
   if (status === 'Готово' && sortBy === 'default') return copy.sort((a, b) => b.row - a.row);
 
@@ -261,9 +261,16 @@ export function sortColumnTasks(tasks, status, isPinnedFn, sortBy = 'default') {
       return cmp !== 0 ? cmp * (sortBy === 'title_desc' ? -1 : 1) : b.row - a.row;
     }
 
-    const aPin = Boolean(isPinnedFn && isPinnedFn(a));
-    const bPin = Boolean(isPinnedFn && isPinnedFn(b));
+    const rawA = getMetaFn ? getMetaFn(a) : null;
+    const rawB = getMetaFn ? getMetaFn(b) : null;
+    const aPin = typeof rawA === 'object' && rawA !== null ? Boolean(rawA.pinned) : Boolean(rawA);
+    const bPin = typeof rawB === 'object' && rawB !== null ? Boolean(rawB.pinned) : Boolean(rawB);
     if (aPin !== bPin) return aPin ? -1 : 1;
+
+    const aPos = rawA && typeof rawA === 'object' && Number.isFinite(rawA.pos) ? rawA.pos : null;
+    const bPos = rawB && typeof rawB === 'object' && Number.isFinite(rawB.pos) ? rawB.pos : null;
+    if (aPos !== null && bPos !== null && aPos !== bPos) return aPos - bPos;
+    if ((aPos !== null) !== (bPos !== null)) return aPos !== null ? -1 : 1;
 
     const dl = compareDeadline(a, b, false);
     if (dl !== 0) return dl;

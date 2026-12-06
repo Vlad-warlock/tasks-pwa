@@ -1,13 +1,13 @@
-const CACHE_NAME = 'tasks-pwa-v31';
+const CACHE_NAME = 'tasks-pwa-v32';
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css?v=31',
-  './board-views.css?v=31',
-  './day-view.css?v=31',
-  './mobile.css?v=31',
-  './ai-companion.css?v=31',
-  './responsive.css?v=31',
+  './styles.css?v=32',
+  './board-views.css?v=32',
+  './day-view.css?v=32',
+  './mobile.css?v=32',
+  './ai-companion.css?v=32',
+  './responsive.css?v=32',
   './js/utils.js',
   './js/notes-meta.js',
   './js/fx.js',
@@ -28,6 +28,7 @@ const APP_SHELL = [
   './js/obsidian-ui.js',
   './js/ui.js',
   './js/modals.js',
+  './js/reorder.js',
   './js/app.js?v=31',
   './manifest.json',
   './icons/favicon.svg',

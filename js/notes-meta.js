@@ -3,6 +3,7 @@ export const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд']
 const CHECK_LINE_RE = /^\s*-\s*\[([ xX])\]\s*(.+)$/;
 const REPEAT_RE = /\[repeat:(daily|weekly|monthly|every_n)(?::([0-9,]+))?\]/g;
 const PIN_RE = /\[pin\]/gi;
+const POS_RE = /\[pos:(-?\d+(?:\.\d+)?)\]/gi;
 const TAG_RE = /(?:^|\s)(#[a-zA-Zа-яА-ЯіїєґІЇЄҐ0-9_\/-]{1,40})/g;
 
 export function extractTags(str) {
@@ -24,6 +25,9 @@ export function extractTags(str) {
 export function parseTaskMeta(rawNotes) {
   const raw = String(rawNotes || '');
   const pinned = /\[pin\]/i.test(raw);
+  POS_RE.lastIndex = 0;
+  const posMatch = POS_RE.exec(raw);
+  const pos = posMatch ? Number(posMatch[1]) : null;
 
   REPEAT_RE.lastIndex = 0;
   const repMatch = REPEAT_RE.exec(raw);
@@ -42,6 +46,7 @@ export function parseTaskMeta(rawNotes) {
     }
     const cleaned = line
       .replace(PIN_RE, '')
+      .replace(POS_RE, '')
       .replace(/\[repeat:(daily|weekly|monthly|every_n)(?::([0-9,]+))?\]/g, '')
       .replace(/\s{2,}/g, ' ')
       .trimEnd();
@@ -68,10 +73,10 @@ export function parseTaskMeta(rawNotes) {
     }
   }
 
-  return { cleanNotes, checklist, tags, pinned, repeat };
+  return { cleanNotes, checklist, tags, pinned, repeat, pos };
 }
 
-export function serializeTaskMeta({ cleanNotes = '', checklist = [], tags = [], pinned = false, repeat = null }) {
+export function serializeTaskMeta({ cleanNotes = '', checklist = [], tags = [], pinned = false, repeat = null, pos = null }) {
   const blocks = [];
   const baseText = String(cleanNotes || '').trim();
   if (baseText) blocks.push(baseText);
@@ -96,6 +101,9 @@ export function serializeTaskMeta({ cleanNotes = '', checklist = [], tags = [], 
 
   const markers = [];
   if (pinned) markers.push('[pin]');
+  if (pos !== null && pos !== undefined && Number.isFinite(Number(pos))) {
+    markers.push(`[pos:${Math.round(Number(pos))}]`);
+  }
   if (repeat && repeat.type && repeat.type !== 'none') {
     markers.push(repeat.value ? `[repeat:${repeat.type}:${repeat.value}]` : `[repeat:${repeat.type}]`);
   }
