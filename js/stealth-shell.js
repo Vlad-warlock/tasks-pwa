@@ -43,9 +43,8 @@ function applyThemeMode(mode) {
 function setAiTarget(target, focusInput = false) {
   const next = ['auto', 'task', 'journal', 'obsidian'].includes(target) ? target : 'auto';
   activeAiTarget = next;
-  document.querySelectorAll('#aiTargetBar [data-ai-target]').forEach((btn) => {
-    btn.classList.toggle('is-active', btn.dataset.aiTarget === next);
-  });
+  const sel = $('aiTargetSelect');
+  if (sel && sel.value !== next) sel.value = next;
   const inp = $('aiCommandInput');
   if (inp) {
     inp.placeholder = TARGET_PLACEHOLDERS[next];
@@ -57,6 +56,23 @@ function setAiTarget(target, focusInput = false) {
       inp.focus();
     }
   }
+}
+
+function syncAiQuickBarVisibility() {
+  const stream = $('aiChatStream');
+  const qBar = $('aiQuickBar');
+  if (!stream || !qBar) return;
+  const hasMessages = Boolean(stream.querySelector('.ai-chat-msg'));
+  qBar.classList.toggle('is-chat-active', hasMessages);
+}
+
+function syncVoiceHeadStatus() {
+  const mount = $('voiceBotMount');
+  const statusEl = $('voiceHeadStatus');
+  if (!mount || !statusEl) return;
+  const speech = mount.querySelector('.bot-speech')?.textContent?.trim();
+  const mood = mount.querySelector('.bot-mood-pill')?.textContent?.trim();
+  statusEl.textContent = speech || mood || 'Готовий';
 }
 
 function openVoiceWithTarget(target) {
@@ -116,10 +132,38 @@ export function initStealthShell() {
   $('btnMobileVoiceCenter')?.addEventListener('click', () => openVoiceWithTarget('auto'));
   $('btnSbObsidian')?.addEventListener('click', () => openVoiceWithTarget('obsidian'));
 
-  $('aiTargetBar')?.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-ai-target]');
-    if (btn) setAiTarget(btn.dataset.aiTarget, true);
+  $('aiTargetSelect')?.addEventListener('change', (e) => {
+    setAiTarget(e.target.value, true);
   });
+
+  const menuBtn = $('btnVoiceMenu');
+  const menuEl = $('voiceToolsMenu');
+  const closeVoiceMenu = () => {
+    if (!menuEl || menuEl.hidden) return;
+    menuEl.hidden = true;
+    menuBtn?.setAttribute('aria-expanded', 'false');
+  };
+  menuBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!menuEl) return;
+    menuEl.hidden = !menuEl.hidden;
+    menuBtn.setAttribute('aria-expanded', String(!menuEl.hidden));
+  });
+  menuEl?.addEventListener('click', () => closeVoiceMenu());
+  document.addEventListener('click', (e) => {
+    if (menuEl && !menuEl.hidden && !menuEl.contains(e.target) && e.target !== menuBtn) closeVoiceMenu();
+  });
+
+  const chatStream = $('aiChatStream');
+  if (chatStream) {
+    syncAiQuickBarVisibility();
+    new MutationObserver(syncAiQuickBarVisibility).observe(chatStream, { childList: true, subtree: true });
+  }
+  const botMount = $('voiceBotMount');
+  if (botMount) {
+    syncVoiceHeadStatus();
+    new MutationObserver(syncVoiceHeadStatus).observe(botMount, { childList: true, characterData: true, subtree: true });
+  }
 
   window.addEventListener('stealth-open-voice', (e) => {
     openVoiceWithTarget(e.detail?.target || 'auto');
