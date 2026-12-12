@@ -4,6 +4,7 @@ import { audioFx } from './fx.js';
 import { openModal, closeModal, showToast } from './ui.js';
 import { openSettingsModal } from './modals.js';
 import { buildAiContextPayload, applyAiActions } from './ai-actions.js';
+import { buildAiUndoToastOpts } from './ai-undo.js';
 import { BOT_STAGE_HTML, setBotMood, setBotSkin, pokeBot, startBotEyeTracking, stopBotEyeTracking, startVoiceVisualizer, stopVoiceVisualizer } from './voice-bot.js';
 import { applyBotSettings } from './bot-roam.js';
 import {
@@ -362,7 +363,8 @@ function bindChatStreamEvents() {
       saveChatMessages(voice.messages);
       renderChatStream();
       audioFx.playSuccess();
-      showToast(res.appliedCount > 0 ? `Застосовано змін: ${res.appliedCount}` : 'Ціль не знайдено', res.appliedCount > 0 ? 'success' : 'error');
+      const undoOpts = buildAiUndoToastOpts(res, msg, voice.ctx, () => { saveChatMessages(voice.messages); renderChatStream(); });
+      showToast(res.appliedCount > 0 ? `Застосовано змін: ${res.appliedCount}` : 'Ціль не знайдено', res.appliedCount > 0 ? 'success' : 'error', undoOpts);
     },
     onDraftChange: () => { audioFx.playClick(); renderChatStream(); }
   });

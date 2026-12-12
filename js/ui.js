@@ -78,7 +78,8 @@ export function showToast(message, kind = '', actionOpts = null) {
   }
 
   stack.appendChild(item);
-  timer = setTimeout(dismiss, actionOpts ? 4200 : 3200);
+  const delay = Number(actionOpts?.durationMs) > 0 ? Number(actionOpts.durationMs) : (actionOpts ? 4200 : 3200);
+  timer = setTimeout(dismiss, delay);
 }
 
 export function openModal(id) {

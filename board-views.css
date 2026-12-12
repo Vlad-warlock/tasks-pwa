@@ -108,7 +108,7 @@ progress.tm-progress::-webkit-progress-value { background: var(--amber); border-
 .dash-progress.is-large { height: 8px; }
 
 .card-tags-row { display: flex; flex-wrap: wrap; gap: 5px; }
-.tag-chip-wrap { display: inline-flex; align-items: center; background: rgba(56, 189, 248, 0.09); border: 1px solid rgba(56, 189, 248, 0.28); border-radius: 4px; }
+.tag-chip-wrap { display: inline-flex; align-items: center; background: rgba(56, 189, 248, 0.1); border: 1px solid transparent; border-radius: 4px; }
 .tag-chip, .tag-inline {
   border: none;
   background: transparent;
@@ -197,7 +197,7 @@ progress.tm-progress::-webkit-progress-value { background: var(--amber); border-
   min-height: 96px;
   padding: 6px;
   background: var(--bg-panel);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius);
   display: flex;
   flex-direction: column;
@@ -243,7 +243,7 @@ progress.tm-progress::-webkit-progress-value { background: var(--amber); border-
 .dash-card {
   padding: 14px 16px;
   background: var(--bg-panel);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius);
   display: flex;
   flex-direction: column;
@@ -291,19 +291,6 @@ progress.tm-progress::-webkit-progress-value { background: var(--amber); border-
 /* Адаптивність мобільна та десктопна */
 @media (max-width: 720px) {
   .is-desktop-only { display: none !important; }
-  .topbar-row { flex-wrap: wrap; row-gap: 7px; }
-  .brand-group { display: contents; }
-  .brand { order: 1; }
-  .header-actions { order: 2; margin-left: auto; }
-  .view-switcher { order: 3; width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .view-tab { padding: 0 4px; font-size: 11.5px; }
-  .stats-strip { order: 4; width: 100%; justify-content: space-between; }
-  .stat-pill { flex: 1; justify-content: center; padding: 4px 5px; font-size: 11px; }
-  .sheet-link-text { display: none; }
-  .right-filters { width: 100%; }
-  .prio-filter-select { flex: 0 0 auto; white-space: nowrap; height: 34px; font-size: 13px; }
-  .search-wrap { flex: 1; min-width: 140px; }
-  .search-input { height: 34px; font-size: 16px; }
   .field-grid-3, .dash-spheres-grid, .dash-bottom-grid { grid-template-columns: 1fr; }
   .dash-kpis { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dash-kpi { min-width: 0; }
@@ -325,9 +312,9 @@ progress.tm-progress::-webkit-progress-value { background: var(--amber); border-
   .board[data-view-mode="board"] .column {
     display: flex;
     background: var(--bg-panel);
-    border: 1px solid var(--border-color);
+    border: 1px solid var(--border-subtle);
     border-radius: var(--radius);
-    padding: 10px;
+    padding: 11px;
     min-height: 280px;
     min-width: 0;
   }
@@ -359,9 +346,9 @@ progress.tm-progress::-webkit-progress-value { background: var(--amber); border-
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 2px 4px 7px;
-    border-bottom: 1px solid var(--border-color);
-    margin-bottom: 2px;
+    padding: 2px 4px 8px;
+    border-bottom: 1px solid var(--border-subtle);
+    margin-bottom: 4px;
   }
   .column-title { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; font-weight: 700; }
 }

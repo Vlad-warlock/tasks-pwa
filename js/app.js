@@ -11,10 +11,11 @@ import {
   apiListTasks, hasValidConfig, loadPendingQueue, enqueueOfflineOrSend, flushQueue
 } from './api.js';
 import {
-  setSyncIndicator, updateLastSyncText, updatePendingBadge,
+  setSyncIndicator, updateLastSyncText,
   showToast, openModal, closeModal, renderAll
 } from './ui.js';
 import { initMobileUx, clearFilterKey } from './mobile-ux.js';
+import { initPwaTools, updateOfflineIndicator } from './pwa-tools.js';
 import { initVoice, openAiAssistant, closeVoiceModal } from './voice.js';
 import { setBotSkin } from './voice-bot.js';
 import { initBotRoam } from './bot-roam.js';
@@ -96,7 +97,7 @@ function updateStoredSheetUrl(nextSheetUrl) {
 const syncCallbacks = {
   onSyncIndicator: setSyncIndicator,
   onToast: (msg, kind) => showToast(msg, kind),
-  onQueueChange: () => updatePendingBadge(state.pendingQueue.length, state.queueBlocked),
+  onQueueChange: () => updateOfflineIndicator(state),
   onSheetUrl: (url) => updateStoredSheetUrl(url),
   onOfflineQueued: () => {
     setSyncIndicator('error', `Офлайн: у черзі ${state.pendingQueue.length}`);
@@ -401,7 +402,9 @@ function bindEvents() {
   document.querySelector('.brand')?.addEventListener('click', () => { if (window.innerWidth <= 720) refreshFromServer(false); });
   $('btnSettings').addEventListener('click', () => openSettingsModal(appCtx));
   initMobileUx({
-    state, render, dayCtrl, openModal, closeModal,
+    state, render, dayCtrl, openModal, closeModal, closeVoiceModal,
+    onResetTask: () => resetDeleteConfirm(state),
+    onResetSettings: () => resetLogoutConfirm(state),
     onSortChange: (v) => { state.prefs.sortBy = v; saveJson(STORAGE_PREFS, state.prefs); }
   });
 
@@ -436,6 +439,7 @@ function init() {
   state.sortBy = state.prefs.sortBy || 'default';
   initTactile3D(() => state.prefs.fx3d !== false);
   initTimersDock({ onNotify: showToast });
+  initPwaTools(appCtx);
   initModals(appCtx);
   initVoice(appCtx);
   setBotSkin(state.prefs.botSkin || 'svg');

@@ -6,7 +6,7 @@
 
 const SHEET_NAME = 'Задачі';
 const ARCHIVE_SHEET_NAME = 'Архів';
-const FALLBACK_SECRET_PIN = '1234';
+const FALLBACK_SECRET_PIN = '';
 const PROP_PIN_KEY = 'SECRET_PIN';
 const RATE_LIMIT_KEY = 'AUTH_FAIL_COUNT';
 const RATE_LIMIT_MAX = 10;
@@ -736,8 +736,9 @@ function checkAuthorization_(pin) {
   const failCount = Number(cache.get(RATE_LIMIT_KEY) || 0);
   if (failCount >= RATE_LIMIT_MAX) return { ok: false, error: 'Забагато невдалих спроб входу. Зачекайте 5 хвилин.' };
   const expected = getConfiguredPin_();
+  if (!expected) return { ok: false, error: 'SECRET_PIN не налаштовано в Script Properties' };
   const actual = String(pin || '');
-  let diff = (!expected || actual.length !== expected.length) ? 1 : 0;
+  let diff = actual.length !== expected.length ? 1 : 0;
   if (diff === 0) {
     for (let i = 0; i < actual.length; i++) diff |= actual.charCodeAt(i) ^ expected.charCodeAt(i);
   }

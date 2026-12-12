@@ -1,13 +1,13 @@
-const CACHE_NAME = 'tasks-pwa-v32';
+const CACHE_NAME = 'tasks-pwa-v34';
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css?v=32',
-  './board-views.css?v=32',
-  './day-view.css?v=32',
-  './mobile.css?v=32',
-  './ai-companion.css?v=32',
-  './responsive.css?v=32',
+  './styles.css?v=34',
+  './board-views.css?v=34',
+  './day-view.css?v=34',
+  './mobile.css?v=34',
+  './ai-companion.css?v=34',
+  './responsive.css?v=34',
   './js/utils.js',
   './js/notes-meta.js',
   './js/fx.js',
@@ -18,10 +18,12 @@ const APP_SHELL = [
   './js/analytics.js',
   './js/views.js',
   './js/mobile-ux.js',
+  './js/pwa-tools.js',
   './js/ai-companion.js',
   './js/ai-chat-ui.js',
   './js/bot-roam.js',
   './js/voice-bot.js',
+  './js/ai-undo.js',
   './js/ai-actions.js',
   './js/voice.js',
   './js/telegram-ui.js',
@@ -29,7 +31,7 @@ const APP_SHELL = [
   './js/ui.js',
   './js/modals.js',
   './js/reorder.js',
-  './js/app.js?v=31',
+  './js/app.js?v=34',
   './manifest.json',
   './icons/favicon.svg',
   './icons/icon-192.png',
@@ -82,14 +84,14 @@ self.addEventListener('fetch', (event) => {
           return res;
         })
         .catch(() =>
-          caches.match(req).then((c) => c || (req.mode === 'navigate' ? caches.match('./index.html') : undefined))
+          caches.match(req, { ignoreSearch: true }).then((c) => c || (req.mode === 'navigate' ? caches.match('./index.html', { ignoreSearch: true }) : undefined))
         )
     );
     return;
   }
 
   event.respondWith(
-    caches.match(req).then((cached) => {
+    caches.match(req, { ignoreSearch: true }).then((cached) => {
       const networkFetch = fetch(req)
         .then((res) => {
           if (res && res.status === 200 && res.type === 'basic') {

@@ -1,5 +1,13 @@
 // Нативний звуковий рушій (Web Audio API) + тактильний 3D-відгук карток (адаптовано з cex-copilot)
 
+export function haptic(pattern = 10) {
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(pattern);
+    }
+  } catch (_) {}
+}
+
 class SoundEngine {
   constructor() {
     this.ctx = null;
@@ -22,10 +30,11 @@ class SoundEngine {
   }
 
   playClick() {
-    if (!this.enabled) return;
     const nowMs = performance.now();
     if (nowMs - this._lastClick < 90) return;
     this._lastClick = nowMs;
+    haptic(8);
+    if (!this.enabled) return;
 
     this._init();
     if (!this.ctx) return;
@@ -46,6 +55,7 @@ class SoundEngine {
   }
 
   playSuccess() {
+    haptic([10, 28, 14]);
     if (!this.enabled) return;
     this._init();
     if (!this.ctx) return;
@@ -69,6 +79,7 @@ class SoundEngine {
   }
 
   playAlert() {
+    haptic([16, 22, 16]);
     if (!this.enabled) return;
     this._init();
     if (!this.ctx) return;

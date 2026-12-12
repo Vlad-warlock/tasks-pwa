@@ -359,11 +359,15 @@ export function buildApiHistory(history) {
   return out;
 }
 
-const MIME_CANDIDATES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/ogg'];
+const MIME_CANDIDATES_DEFAULT = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/ogg'];
+const MIME_CANDIDATES_APPLE = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
 
 export function pickAudioMime() {
   if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') return '';
-  return MIME_CANDIDATES.find((m) => MediaRecorder.isTypeSupported(m)) || '';
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+  const isAppleSafari = /iPad|iPhone|iPod/.test(ua) || (/safari/i.test(ua) && !/chrome|chromium|android/i.test(ua));
+  const candidates = isAppleSafari ? MIME_CANDIDATES_APPLE : MIME_CANDIDATES_DEFAULT;
+  return candidates.find((m) => MediaRecorder.isTypeSupported(m)) || '';
 }
 
 export function blobToBase64(blob) {
@@ -437,7 +441,8 @@ export function createAudioRecorderController({ maxMs = 60000, onStart, onTick, 
       startedAt = Date.now();
       onStart?.(stream);
       onTick?.('00:00');
-      recorder.start(500);
+      if (activeMime.startsWith('audio/mp4')) recorder.start();
+      else recorder.start(500);
       timerId = setInterval(() => {
         const sec = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
         onTick?.(`${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`);

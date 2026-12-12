@@ -37,6 +37,18 @@ function sanitizeTgToken_(raw) {
   return m ? m[0] : '';
 }
 
+function maskTgToken_(text) {
+  return String(text || '').replace(/bot\d+:[A-Za-z0-9_-]+/g, 'bot***');
+}
+
+function tgFetch_(url, opts) {
+  try {
+    return UrlFetchApp.fetch(url, opts);
+  } catch (err) {
+    throw new Error(maskTgToken_(err && err.message ? err.message : String(err)));
+  }
+}
+
 function escapeTgHtml_(str) {
   return String(str || '')
     .replace(/&/g, '&amp;')
@@ -134,7 +146,7 @@ function setTelegramMenuButton_(token) {
   const cleanToken = sanitizeTgToken_(token);
   if (!cleanToken) return;
   const url = 'https://api.telegram.org/bot' + cleanToken + '/setChatMenuButton';
-  UrlFetchApp.fetch(url, {
+  tgFetch_(url, {
     method: 'post',
     contentType: 'application/json',
     payload: JSON.stringify({
@@ -160,7 +172,7 @@ function sendTelegramHtml_(token, chatId, htmlText, replyMarkupOpt) {
   };
   if (replyMarkupOpt) body.reply_markup = replyMarkupOpt;
 
-  const resp = UrlFetchApp.fetch(url, {
+  const resp = tgFetch_(url, {
     method: 'post',
     contentType: 'application/json',
     payload: JSON.stringify(body),
@@ -171,7 +183,7 @@ function sendTelegramHtml_(token, chatId, htmlText, replyMarkupOpt) {
   try { parsed = JSON.parse(resp.getContentText()); } catch (_) {}
   if (code < 200 || code >= 300 || !parsed || !parsed.ok) {
     const desc = (parsed && parsed.description) || ('HTTP ' + code);
-    throw new Error('Telegram: ' + desc);
+    throw new Error('Telegram: ' + maskTgToken_(desc));
   }
   return parsed.result;
 }
@@ -180,12 +192,12 @@ function detectTelegramChatId_(token) {
   const cleanToken = sanitizeTgToken_(token);
   if (!cleanToken) throw new Error('Некоректний формат токена Telegram-бота');
   const url = 'https://api.telegram.org/bot' + cleanToken + '/getUpdates?limit=25';
-  const resp = UrlFetchApp.fetch(url, { method: 'get', muteHttpExceptions: true });
+  const resp = tgFetch_(url, { method: 'get', muteHttpExceptions: true });
   let parsed = null;
   try { parsed = JSON.parse(resp.getContentText()); } catch (_) {}
   if (!parsed || !parsed.ok) {
     const desc = (parsed && parsed.description) || ('HTTP ' + resp.getResponseCode());
-    throw new Error('Telegram: ' + desc);
+    throw new Error('Telegram: ' + maskTgToken_(desc));
   }
   const updates = Array.isArray(parsed.result) ? parsed.result : [];
   for (let i = updates.length - 1; i >= 0; i--) {

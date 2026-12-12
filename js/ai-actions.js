@@ -19,6 +19,7 @@ import {
   toggleHabitActive
 } from './journal-store.js';
 import { enqueueOfflineOrSend, apiPost } from './api.js';
+import { captureAiBatchSnapshot, finalizeAiSnapshot } from './ai-undo.js';
 
 function findHabitByAction(habits, action) {
   const list = Array.isArray(habits) ? habits : [];
@@ -260,6 +261,7 @@ function mergeTaskNotes(existingNotes, a) {
 export function applyAiActions(actions, ctx) {
   const { state, saveCache, render, syncCallbacks, nextTempRow } = ctx;
   const list = Array.isArray(actions) ? actions : [];
+  const undoSnapshot = captureAiBatchSnapshot(list, state);
   const updatesAndDone = list.filter((a) => a.type === 'task_update' || a.type === 'task_done');
   const deletes = list.filter((a) => a.type === 'task_delete').sort((a, b) => Number(b.row) - Number(a.row));
   const creates = list.filter((a) => a.type === 'task_create' && String(a.task || '').trim());
@@ -349,6 +351,7 @@ export function applyAiActions(actions, ctx) {
       inCalendar: false
     };
     state.tasks.push(newTask);
+    undoSnapshot.createdTasks.push({ row: newTask.row, task: newTask.task });
     createdCount++;
     enqueueOfflineOrSend(state, {
       action: 'create',
@@ -476,6 +479,7 @@ export function applyAiActions(actions, ctx) {
   saveJson(STORAGE_JOURNAL, state.journal);
   render();
 
+  finalizeAiSnapshot(undoSnapshot, state);
   return {
     appliedCount: createdCount + updatedCount + deletedCount + journalCount + noteCount + memoryCount,
     createdCount,
@@ -483,6 +487,7 @@ export function applyAiActions(actions, ctx) {
     deletedCount,
     journalCount,
     noteCount,
-    memoryCount
+    memoryCount,
+    undoSnapshot
   };
 }

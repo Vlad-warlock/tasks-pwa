@@ -30,20 +30,43 @@ export function resolveRowNumber(targetRow, expectedTask, serverTasks) {
   return byName ? byName.row : targetRow;
 }
 
-export async function apiPost(config, payload) {
+const DEFAULT_TIMEOUT_MS = 18000;
+const HEAVY_TIMEOUT_MS = 45000;
+const HEAVY_ACTIONS = new Set(['voiceCommand', 'transcribeAudio', 'migrateObsidian']);
+
+export async function apiPost(config, payload, opts = {}) {
   const endpoint = safeApiUrl(config && config.url);
   if (!endpoint) throw new Error('Вкажіть коректний URL Google Apps Script (script.google.com)');
 
-  const res = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ ...payload, pin: config.pin }),
-    redirect: 'follow',
-    cache: 'no-store'
-  });
+  const fallbackTimeout = HEAVY_ACTIONS.has(payload?.action) ? HEAVY_TIMEOUT_MS : DEFAULT_TIMEOUT_MS;
+  const timeoutMs = Number(opts?.timeoutMs) > 0 ? Number(opts.timeoutMs) : fallbackTimeout;
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timerId = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
 
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const data = await res.json();
+  let data;
+  try {
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ ...payload, pin: config.pin }),
+      redirect: 'follow',
+      cache: 'no-store',
+      signal: controller ? controller.signal : undefined
+    });
+
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    data = await res.json();
+  } catch (err) {
+    if (err?.name === 'AbortError') {
+      const timeoutErr = new Error('Час очікування відповіді вичерпано (таймаут)');
+      timeoutErr.isTimeout = true;
+      throw timeoutErr;
+    }
+    throw err;
+  } finally {
+    if (timerId) clearTimeout(timerId);
+  }
+
   if (!data || !data.ok) {
     const msg = data && data.error === 'Unauthorized'
       ? 'Невірний PIN-код'

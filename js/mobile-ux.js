@@ -1,5 +1,5 @@
 import { STATUS_COLUMNS, SPHERES, SORT_LABELS, META_FILTER_LABELS, escapeHtml, safeSheetUrl } from './utils.js';
-import { audioFx } from './fx.js';
+import { audioFx, haptic } from './fx.js';
 
 const $ = (id) => document.getElementById(id);
 let lastScrolledStatus = null;
@@ -146,7 +146,7 @@ export function clearFilterKey(state, key, onSortChange) {
   }
 }
 
-export function initMobileUx({ state, render, dayCtrl, openModal, closeModal, onSortChange }) {
+export function initMobileUx({ state, render, dayCtrl, openModal, closeModal, closeVoiceModal, onResetTask, onResetSettings, onSortChange }) {
   $('mobileTabBar')?.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-view]');
     if (!btn || state.activeView === btn.dataset.view) return;
@@ -272,5 +272,75 @@ export function initMobileUx({ state, render, dayCtrl, openModal, closeModal, on
     state.mobileDayOpen[det.dataset.daySection] = det.open;
   }, true);
 
+  initSheetSwipeClose({ closeModal, closeVoiceModal, onResetTask, onResetSettings });
+
   window.matchMedia('(max-width: 720px)').addEventListener('change', () => render());
+}
+
+function initSheetSwipeClose({ closeModal, closeVoiceModal, onResetTask, onResetSettings }) {
+  const configs = [
+    { id: 'taskModal', close: () => closeModal('taskModal', onResetTask) },
+    { id: 'filterModal', close: () => closeModal('filterModal') },
+    { id: 'settingsModal', close: () => closeModal('settingsModal', onResetSettings) },
+    { id: 'voiceModal', close: () => (closeVoiceModal ? closeVoiceModal() : closeModal('voiceModal')) }
+  ];
+
+  for (const cfg of configs) {
+    const backdrop = $(cfg.id);
+    const sheet = backdrop?.querySelector('.modal-sheet');
+    if (!sheet) continue;
+
+    let start = null;
+    let dragging = false;
+
+    const resetStyle = () => {
+      sheet.style.transform = '';
+      sheet.style.transition = '';
+      start = null;
+      dragging = false;
+    };
+
+    sheet.addEventListener('touchstart', (e) => {
+      if (!isMobileViewport() || e.touches.length !== 1) return resetStyle();
+      if (e.target.closest('input, textarea, select')) return resetStyle();
+      const inHead = Boolean(e.target.closest('.modal-head'));
+      const scroller = e.target.closest('.ai-chat-stream, .modal-body') || sheet;
+      if (!inHead && scroller.scrollTop > 0) return resetStyle();
+      const t = e.touches[0];
+      start = { x: t.clientX, y: t.clientY, time: Date.now(), inHead, scroller };
+      dragging = false;
+    }, { passive: true });
+
+    sheet.addEventListener('touchmove', (e) => {
+      if (!start || e.touches.length !== 1) return;
+      const t = e.touches[0];
+      const dx = t.clientX - start.x;
+      const dy = t.clientY - start.y;
+      if (!dragging) {
+        if (dy < 8) return;
+        if (!start.inHead && start.scroller.scrollTop > 0) return resetStyle();
+        if (dy <= Math.abs(dx) * 1.2) return resetStyle();
+        dragging = true;
+        sheet.style.transition = 'none';
+      }
+      if (e.cancelable) e.preventDefault();
+      sheet.style.transform = `translateY(${Math.min(Math.max(0, dy), 320)}px)`;
+    }, { passive: false });
+
+    const finishSwipe = (e) => {
+      if (!start) return;
+      const wasDragging = dragging;
+      const t = e.changedTouches?.[0];
+      const dy = t ? t.clientY - start.y : 0;
+      const dt = Date.now() - start.time;
+      resetStyle();
+      if (wasDragging && (dy > 95 || (dy > 55 && dt < 260))) {
+        haptic(12);
+        cfg.close();
+      }
+    };
+
+    sheet.addEventListener('touchend', finishSwipe, { passive: true });
+    sheet.addEventListener('touchcancel', resetStyle, { passive: true });
+  }
 }

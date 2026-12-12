@@ -149,9 +149,7 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 4px;
     padding: 6px calc(var(--safe-right) + 8px) calc(var(--safe-bottom) + 6px) calc(var(--safe-left) + 8px);
-    background: rgba(15, 22, 33, 0.96);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    background: #0f1621;
     border-top: 1px solid var(--border-color);
   }
   .mobile-tab-btn {
@@ -359,12 +357,30 @@
   }
 
   /* 6. Bottom Sheets: модалка задачі та панель фільтрів */
+  .modal-backdrop {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
   .modal-sheet {
+    position: relative;
     display: flex;
     flex-direction: column;
     max-height: 90dvh;
-    padding: 14px 14px 0;
+    padding: 18px 14px 0;
     overflow: hidden;
+  }
+  .modal-sheet::before {
+    content: "";
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    width: 36px;
+    height: 4px;
+    transform: translateX(-50%);
+    border-radius: 999px;
+    background: var(--border-strong);
+    opacity: 0.8;
+    pointer-events: none;
   }
   .modal-body {
     flex: 1 1 auto;

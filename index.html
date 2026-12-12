@@ -15,12 +15,12 @@
   <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./styles.css?v=32">
-  <link rel="stylesheet" href="./board-views.css?v=32">
-  <link rel="stylesheet" href="./day-view.css?v=32">
-  <link rel="stylesheet" href="./mobile.css?v=32">
-  <link rel="stylesheet" href="./ai-companion.css?v=32">
-  <link rel="stylesheet" href="./responsive.css?v=32">
+  <link rel="stylesheet" href="./styles.css?v=34">
+  <link rel="stylesheet" href="./board-views.css?v=34">
+  <link rel="stylesheet" href="./day-view.css?v=34">
+  <link rel="stylesheet" href="./mobile.css?v=34">
+  <link rel="stylesheet" href="./ai-companion.css?v=34">
+  <link rel="stylesheet" href="./responsive.css?v=34">
 </head>
 <body>
   <header class="topbar">
@@ -66,8 +66,6 @@
             </button>
             <div class="timers-dock" id="timersDock" hidden></div>
           </div>
-
-          <button type="button" class="pill-btn is-desktop-only is-active" id="btnFxMode" title="Перемкнути тактильний 3D-відгук (FX 3D / Eco)">FX 3D</button>
 
           <a class="pill-btn sheet-link-btn" id="btnOpenSheet" href="#" target="_blank" rel="noopener noreferrer" title="Відкрити Google Таблицю «Трекер задач»" hidden>
             <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -183,6 +181,11 @@
       </nav>
     </div>
   </header>
+
+  <div class="offline-banner" id="offlineBanner" role="status" aria-live="polite" hidden>
+    <span class="offline-banner-dot" aria-hidden="true"></span>
+    <span id="offlineBannerText">Офлайн-режим: зміни зберігаються локально</span>
+  </div>
 
   <main class="board-wrap">
     <div class="focus-banner-slot" id="focusBannerSlot" hidden></div>
@@ -438,6 +441,11 @@
           <span>Акордовий звуковий відгук (SoundEngine)</span>
         </label>
 
+        <div class="settings-pref-row is-desktop-only">
+          <span>Тактильний 3D-відгук карток (ПК)</span>
+          <button type="button" class="pill-btn is-active" id="btnFxMode" title="Перемкнути тактильний 3D-відгук (FX 3D / Eco)">FX 3D</button>
+        </div>
+
         <div class="field-grid-2">
           <div class="field">
             <label for="fieldBotSkin">Скін ШІ-бота</label>
@@ -529,6 +537,15 @@
           <a class="btn btn-secondary btn-full mobile-only-flex" id="btnOpenSheetMobile" href="#" target="_blank" rel="noopener noreferrer" hidden>
             Відкрити Google Таблицю
           </a>
+          <button type="button" class="btn btn-secondary btn-full" id="btnInstallPwa" hidden>
+            Встановити як додаток
+          </button>
+          <p class="pwa-ios-hint" id="pwaIosHint" hidden>Натисніть <strong>Поділитися</strong> у Safari та оберіть <strong>На початковий екран</strong>.</p>
+          <div class="settings-transfer-row">
+            <button type="button" class="btn btn-secondary" id="btnExportConfig">Експорт JSON</button>
+            <button type="button" class="btn btn-secondary" id="btnImportConfig">Імпорт JSON</button>
+            <input type="file" id="fieldImportConfigFile" accept="application/json,.json" hidden>
+          </div>
           <button type="button" class="btn btn-secondary btn-full" id="btnSyncAllCalendar">
             Синхронізувати всі активні з Календарем
           </button>
@@ -767,6 +784,6 @@
 
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js?v=31"></script>
+  <script type="module" src="./js/app.js?v=34"></script>
 </body>
 </html>
