@@ -29,6 +29,9 @@ import {
   resetLogoutConfirm
 } from './modals.js';
 import { initBoardDragDrop, initModalOrderControls } from './reorder.js';
+import { parseQuickTaskInput } from './quick-parser.js';
+import { initCommandPalette, isCommandPaletteOpen, closeCommandPalette } from './command-palette.js';
+import { rescheduleOverdueToToday } from './day-timeline.js';
 
 const $ = (id) => document.getElementById(id);
 const nowInit = new Date();
@@ -242,21 +245,24 @@ function quickChangeStatus(row, newStatus) {
 
 function handleInlineQuickCreate(status, rawTitle) {
   if (!ensureConfigured()) return;
-  const taskTitle = String(rawTitle || '').trim();
+  const parsed = parseQuickTaskInput(rawTitle, getTodayLocal().date);
+  const taskTitle = parsed.task;
   if (!taskTitle) return;
 
-  const sphere = state.activeSphere !== 'Усі' ? state.activeSphere : 'Життя';
-  const priority = state.activePriority !== 'Усі' ? state.activePriority : 'Середній';
-  const notes = state.activeTag || '';
-  const deadline = state.quickFilter === 'today' ? getOffsetDateStr(0) : '';
+  const sphere = parsed.sphere || (state.activeSphere !== 'Усі' ? state.activeSphere : 'Життя');
+  const priority = parsed.priority || (state.activePriority !== 'Усі' ? state.activePriority : 'Середній');
+  const extraTag = state.activeTag && !parsed.tags.includes(state.activeTag) ? state.activeTag : '';
+  const notes = [parsed.notes, extraTag].filter(Boolean).join(' ').trim();
+  const deadline = parsed.deadline || (state.quickFilter === 'today' ? getOffsetDateStr(0) : '');
+  const time = parsed.time || '';
 
-  state.tasks.push({ row: tempRowSeq--, done: false, sphere, task: taskTitle, status, priority, deadline, time: '', notes, inCalendar: false });
+  state.tasks.push({ row: tempRowSeq--, done: false, sphere, task: taskTitle, status, priority, deadline, time, notes, inCalendar: false });
   saveCache(); render(); audioFx.playClick();
   document.querySelector(`.inline-add-form[data-inline-status="${CSS.escape(status)}"] .inline-add-input`)?.focus();
 
   enqueueOfflineOrSend(state, {
     action: 'create',
-    fields: { sphere, task: taskTitle, status, priority, deadline, time: '', notes, addToCalendar: false },
+    fields: { sphere, task: taskTitle, status, priority, deadline, time, notes, addToCalendar: false },
     successText: 'Картку додано'
   }, syncCallbacks);
 }
@@ -367,6 +373,8 @@ function bindEvents() {
       else if (act === 'quick-delete') deleteTaskWithUndo(appCtx, Number(actEl.dataset.row));
       else if (act === 'open-task') openTaskModal(appCtx, findTaskByRow(Number(actEl.dataset.row)));
       else if (act === 'add-on-date') openTaskModal(appCtx, null, { defaultDate: actEl.dataset.date });
+      else if (act === 'add-on-slot') { openTaskModal(appCtx, null, { defaultDate: actEl.dataset.date }); const ft = $('fieldTime'); if (ft) ft.value = actEl.dataset.time || ''; }
+      else if (act === 'carry-overdue-today') rescheduleOverdueToToday({ state, saveCache, render, syncCallbacks, showToast });
       else if (act === 'cal-select-day') { state.calSelectedDate = actEl.dataset.date; audioFx.playClick(); render(); }
       else if (act === 'cal-prev' || act === 'cal-next') {
         if (act === 'cal-prev') { if (--state.calMonth < 0) { state.calMonth = 11; state.calYear--; } }
@@ -410,6 +418,7 @@ function bindEvents() {
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      if (isCommandPaletteOpen()) return closeCommandPalette();
       if (!$('voiceModal').hidden) return closeVoiceModal();
       if (!$('filterModal').hidden) return closeModal('filterModal');
       if (!$('taskModal').hidden) return closeModal('taskModal', () => resetDeleteConfirm(state));
@@ -419,7 +428,7 @@ function bindEvents() {
     }
     const tag = document.activeElement?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (!$('taskModal').hidden || !$('settingsModal').hidden || !$('voiceModal').hidden) return;
+    if (!$('taskModal').hidden || !$('settingsModal').hidden || !$('voiceModal').hidden || isCommandPaletteOpen()) return;
     if (e.key === '/') { e.preventDefault(); $('fieldSearch').focus(); }
     else if (e.code === 'KeyN') { e.preventDefault(); openTaskModal(appCtx, null); }
     else if (e.code === 'KeyV') { e.preventDefault(); openAiAssistant(); }
@@ -441,6 +450,16 @@ function init() {
   initTimersDock({ onNotify: showToast });
   initPwaTools(appCtx);
   initModals(appCtx);
+  initCommandPalette({
+    state,
+    showToast,
+    createQuickTask: (status, raw) => handleInlineQuickCreate(status, raw),
+    openTask: (task) => openTaskModal(appCtx, task),
+    openSettings: () => openSettingsModal(appCtx),
+    openAiAssistant,
+    refreshFromServer,
+    switchView: (view) => { dayCtrlRef?.flush(); state.activeView = view; render(); }
+  });
   initVoice(appCtx);
   setBotSkin(state.prefs.botSkin || 'svg');
   initBotRoam(appCtx);

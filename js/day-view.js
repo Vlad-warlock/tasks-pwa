@@ -1,6 +1,7 @@
 import { MONTHS_SHORT, MONTHS_FULL, STORAGE_JOURNAL, escapeHtml, saveJson, getTodayLocal, shiftDateStr } from './utils.js';
 import { hasValidConfig, enqueueOfflineOrSend } from './api.js';
 import { audioFx } from './fx.js';
+import { renderRitualCarryBtn, renderDayTimelineCard } from './day-timeline.js';
 import {
   DEFAULT_HABITS,
   createDefaultJournal,
@@ -235,13 +236,15 @@ export function renderDayView(state, nowInfo) {
         <section class="day-card day-focus-today-card">
           <div class="day-card-head">
             <h3 class="day-card-title">Фокус дня</h3>
-            <span class="day-hint">2–3 хвилини на день</span>
+            ${renderRitualCarryBtn(state, dateStr, nowInfo) || '<span class="day-hint">2–3 хвилини на день</span>'}
           </div>
           <div class="field">
             <input type="text" id="dayFocusInput" data-day-field="focus" value="${escapeHtml(entry.focus)}" placeholder="Найголовніший результат на сьогодні..." autocomplete="off">
           </div>
         </section>
       </div>
+
+      ${renderDayTimelineCard(state, dateStr, nowInfo)}
 
       <div class="day-columns-grid">
         <section class="day-card day-habits-card">

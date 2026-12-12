@@ -15,12 +15,12 @@
   <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./styles.css?v=34">
-  <link rel="stylesheet" href="./board-views.css?v=34">
-  <link rel="stylesheet" href="./day-view.css?v=34">
-  <link rel="stylesheet" href="./mobile.css?v=34">
-  <link rel="stylesheet" href="./ai-companion.css?v=34">
-  <link rel="stylesheet" href="./responsive.css?v=34">
+  <link rel="stylesheet" href="./styles.css?v=35">
+  <link rel="stylesheet" href="./board-views.css?v=35">
+  <link rel="stylesheet" href="./day-view.css?v=35">
+  <link rel="stylesheet" href="./mobile.css?v=35">
+  <link rel="stylesheet" href="./ai-companion.css?v=35">
+  <link rel="stylesheet" href="./responsive.css?v=35">
 </head>
 <body>
   <header class="topbar">
@@ -57,6 +57,7 @@
         </div>
 
         <div class="header-actions">
+          <button type="button" class="pill-btn is-desktop-only cmdk-trigger-btn" id="btnCmdPalette" title="Командна палітра та швидкий парсер (Ctrl+K)">⌘K</button>
           <div class="timers-anchor">
             <button type="button" class="pill-btn" id="btnTimers" title="Фокус-таймери">
               <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
@@ -782,8 +783,23 @@
     </div>
   </div>
 
+  <!-- Командна палітра Ctrl+K -->
+  <div class="modal-backdrop cmdk-backdrop" id="cmdkModal" hidden>
+    <div class="cmdk-sheet" role="dialog" aria-modal="true" aria-label="Командна палітра">
+      <div class="cmdk-input-row">
+        <span class="cmdk-logo" aria-hidden="true">⌘K</span>
+        <input type="text" id="cmdkInput" class="cmdk-input" placeholder="Задача (напр. Bybit завтра 18:00 !в #крипта) або команда..." autocomplete="off">
+        <span class="cmdk-kbd">Esc</span>
+      </div>
+      <div class="cmdk-preview" id="cmdkPreview" hidden>
+        <div class="cmdk-parsed-chips" id="cmdkParsedChips"></div>
+      </div>
+      <div class="cmdk-list" id="cmdkList"></div>
+    </div>
+  </div>
+
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js?v=34"></script>
+  <script type="module" src="./js/app.js?v=35"></script>
 </body>
 </html>
