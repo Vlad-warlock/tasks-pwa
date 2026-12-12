@@ -15,18 +15,109 @@
   <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./styles.css?v=35">
-  <link rel="stylesheet" href="./board-views.css?v=35">
-  <link rel="stylesheet" href="./day-view.css?v=35">
-  <link rel="stylesheet" href="./mobile.css?v=35">
-  <link rel="stylesheet" href="./ai-companion.css?v=35">
-  <link rel="stylesheet" href="./responsive.css?v=35">
+  <link rel="stylesheet" href="./styles.css?v=36">
+  <link rel="stylesheet" href="./board-views.css?v=36">
+  <link rel="stylesheet" href="./day-view.css?v=36">
+  <link rel="stylesheet" href="./mobile.css?v=36">
+  <link rel="stylesheet" href="./ai-companion.css?v=36">
+  <link rel="stylesheet" href="./responsive.css?v=36">
+  <link rel="stylesheet" href="./stealth-sidebar.css?v=36">
 </head>
 <body>
+  <aside class="stealth-sidebar" id="stealthSidebar" aria-label="Бокова навігація">
+    <div class="sb-head">
+      <div class="sb-brand">
+        <span class="sb-mark" aria-hidden="true">T</span>
+        <div class="sb-hide">
+          <div class="sb-brand-title">Задачі PRO</div>
+          <div class="sb-brand-sub" id="sbSyncSub">Stealth Cockpit</div>
+        </div>
+      </div>
+      <button type="button" class="sb-collapse-btn" id="btnSbCollapse" aria-label="Згорнути бокову панель" title="Згорнути / розгорнути сайдбар">«</button>
+    </div>
+
+    <div class="sb-quick-actions">
+      <button type="button" class="sb-voice-btn" id="btnSbVoice" title="Голосовий запис та ШІ-асистент (Alt+V)">
+        <span class="sb-item-left">
+          <span class="sb-mic-dot" aria-hidden="true"></span>
+          <span class="sb-hide">Голосовий запис</span>
+        </span>
+        <span class="sb-kbd sb-hide">Alt V</span>
+      </button>
+      <button type="button" class="sb-cmdk-btn" id="btnSbCmdk" title="Командна палітра та швидкий парсер (Ctrl+K)">
+        <span class="sb-item-left">
+          <span class="sb-ico" aria-hidden="true">⌘</span>
+          <span class="sb-hide">Пошук / задача…</span>
+        </span>
+        <span class="sb-kbd sb-hide">Ctrl K</span>
+      </button>
+    </div>
+
+    <div class="sb-group">
+      <div class="sb-label sb-hide"><span>Робочий простір</span></div>
+      <button type="button" class="sb-item is-active" data-sb-view="board" title="Дошка">
+        <span class="sb-item-left"><span class="sb-ico" aria-hidden="true">▦</span><span class="sb-hide">Дошка</span></span>
+        <span class="sb-count sb-hide" id="sbCountBoard">0</span>
+      </button>
+      <button type="button" class="sb-item" data-sb-view="day" title="День і Щоденник">
+        <span class="sb-item-left"><span class="sb-ico" aria-hidden="true">☀</span><span class="sb-hide">День і Щоденник</span></span>
+      </button>
+      <button type="button" class="sb-item" data-sb-view="calendar" title="Календар">
+        <span class="sb-item-left"><span class="sb-ico" aria-hidden="true">◷</span><span class="sb-hide">Календар</span></span>
+      </button>
+      <button type="button" class="sb-item" data-sb-view="dashboard" title="Дашборд">
+        <span class="sb-item-left"><span class="sb-ico" aria-hidden="true">◔</span><span class="sb-hide">Дашборд</span></span>
+      </button>
+    </div>
+
+    <div class="sb-group">
+      <div class="sb-label sb-hide"><span>Сфери</span><span>фільтр</span></div>
+      <button type="button" class="sb-item is-active" data-sb-sphere="Усі" title="Усі сфери">
+        <span class="sb-item-left"><span class="sb-dot" style="background:var(--text-secondary)"></span><span class="sb-hide">Усі сфери</span></span>
+        <span class="sb-count sb-hide" data-sb-sphere-count="Усі">0</span>
+      </button>
+      <button type="button" class="sb-item" data-sb-sphere="Крипта" title="Крипта">
+        <span class="sb-item-left"><span class="sb-dot" style="background:#22c55e"></span><span class="sb-hide">Крипта</span></span>
+        <span class="sb-count sb-hide" data-sb-sphere-count="Крипта">0</span>
+      </button>
+      <button type="button" class="sb-item" data-sb-sphere="Навчання" title="Навчання">
+        <span class="sb-item-left"><span class="sb-dot" style="background:#60a5fa"></span><span class="sb-hide">Навчання</span></span>
+        <span class="sb-count sb-hide" data-sb-sphere-count="Навчання">0</span>
+      </button>
+      <button type="button" class="sb-item" data-sb-sphere="Життя" title="Життя">
+        <span class="sb-item-left"><span class="sb-dot" style="background:#f59e0b"></span><span class="sb-hide">Життя</span></span>
+        <span class="sb-count sb-hide" data-sb-sphere-count="Життя">0</span>
+      </button>
+    </div>
+
+    <button type="button" class="sb-obs-btn" id="btnSbObsidian" title="Obsidian PKM: швидка нотатка в Inbox">
+      <span class="sb-item-left">
+        <span class="sb-dot" id="sbObsDot" style="background:#a855f7;box-shadow:0 0 8px rgba(168,85,247,0.8)"></span>
+        <span class="sb-hide">
+          <div class="sb-obs-title">Obsidian PKM</div>
+          <div class="sb-obs-sub" id="sbObsSub">Inbox · + Нотатка</div>
+        </span>
+      </span>
+      <span class="sb-hide" style="color:#d8b4fe;font-weight:700;">+</span>
+    </button>
+
+    <button type="button" class="sb-timer-card" id="btnSbTimer" title="Відкрити Фокус-таймери">
+      <div class="sb-timer-top sb-hide"><span>Фокус-таймер</span><span>⏱</span></div>
+      <div class="sb-timer-val" id="sbTimerVal">Таймер</div>
+    </button>
+
+    <div class="sb-foot">
+      <button type="button" class="sb-item" id="btnSbSettings" title="Налаштування">
+        <span class="sb-item-left"><span class="sb-ico" aria-hidden="true">⚙</span><span class="sb-hide">Налаштування</span></span>
+      </button>
+    </div>
+  </aside>
+
   <header class="topbar">
     <div class="topbar-inner">
       <div class="topbar-row">
         <div class="brand-group">
+          <span class="stealth-page-title" id="stealthPageTitle">Дошка · Усі сфери</span>
           <div class="brand">
             <span class="sync-dot" id="syncDot" title="Стан підключення"></span>
             <h1 class="brand-title">Задачі</h1>
@@ -206,6 +297,11 @@
       </svg>
       <span>Дошка</span>
       <span class="tabbar-overdue-dot" id="tabbarOverdueDot" hidden></span>
+    </button>
+    <button type="button" class="mobile-voice-center-btn" id="btnMobileVoiceCenter" aria-label="Голосовий запис та ШІ" title="Голосовий запис">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>
+      </svg>
     </button>
     <button type="button" class="mobile-tab-btn" data-view="calendar">
       <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -445,6 +541,14 @@
         <div class="settings-pref-row is-desktop-only">
           <span>Тактильний 3D-відгук карток (ПК)</span>
           <button type="button" class="pill-btn is-active" id="btnFxMode" title="Перемкнути тактильний 3D-відгук (FX 3D / Eco)">FX 3D</button>
+        </div>
+
+        <div class="field">
+          <label for="fieldThemeMode">Візуальний стиль (тема)</label>
+          <select id="fieldThemeMode">
+            <option value="stealth">Linear Stealth (базовий)</option>
+            <option value="oled">Concept A (OLED Terminal)</option>
+          </select>
         </div>
 
         <div class="field-grid-2">
@@ -745,6 +849,12 @@
         <div class="ai-chat-stream" id="aiChatStream"></div>
 
         <div class="ai-composer" id="aiComposer">
+          <div class="ai-target-bar" id="aiTargetBar" role="group" aria-label="Куди зберегти">
+            <button type="button" class="ai-target-btn is-active" data-ai-target="auto">✦ Авто</button>
+            <button type="button" class="ai-target-btn" data-ai-target="task">▦ Задача</button>
+            <button type="button" class="ai-target-btn" data-ai-target="journal">☀ Щоденник</button>
+            <button type="button" class="ai-target-btn" data-ai-target="obsidian">◆ Obsidian</button>
+          </div>
           <div class="ai-quick-bar" id="aiQuickBar"></div>
           <div class="voice-rec-bar" id="voiceRecBar" hidden>
             <div class="voice-rec-top">
@@ -800,6 +910,6 @@
 
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js?v=35"></script>
+  <script type="module" src="./js/app.js?v=36"></script>
 </body>
 </html>

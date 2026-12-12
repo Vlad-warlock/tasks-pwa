@@ -200,6 +200,72 @@ export function renderDayView(state, nowInfo) {
   const mobile = window.innerWidth <= 720;
   const openMap = state.mobileDayOpen || {};
   const isSectionOpen = (key) => !mobile || Boolean(openMap[key]);
+  const subTab = state.daySubTab === 'journal' ? 'journal' : 'plan';
+
+  const planSectionHtml = `
+      <section class="day-card day-focus-today-card">
+        <div class="day-card-head">
+          <h3 class="day-card-title">Фокус дня</h3>
+          ${renderRitualCarryBtn(state, dateStr, nowInfo) || '<span class="day-hint">2–3 хвилини на день</span>'}
+        </div>
+        <div class="field">
+          <input type="text" id="dayFocusInput" data-day-field="focus" value="${escapeHtml(entry.focus)}" placeholder="Найголовніший результат на сьогодні..." autocomplete="off">
+        </div>
+      </section>
+
+      ${renderDayTimelineCard(state, dateStr, nowInfo)}
+
+      <section class="day-card day-habits-card">
+        <div class="day-card-head">
+          <h3 class="day-card-title">Трекер звичок <span class="tab-badge">${doneCount}/${activeHabits.length}</span></h3>
+          <button type="button" class="pill-btn${state.dayEditHabits ? ' is-active' : ''}" data-action="toggle-habit-editor">
+            ${state.dayEditHabits ? 'Готово' : 'Налаштувати'}
+          </button>
+        </div>
+        ${editorHtml}
+        <div class="habits-list">${habitsListHtml}</div>
+      </section>`;
+
+  const journalSectionHtml = `
+      <div class="day-columns-grid">
+        <section class="day-card day-review-card">
+          <div class="day-card-head">
+            <h3 class="day-card-title">Вечірній підсумок дня</h3>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button type="button" class="pill-btn day-dictate-btn" data-action="day-dictate" title="Надиктувати запис у Щоденник">🎙 Надиктувати</button>
+              ${entry.rating ? `<span class="day-rating-pill" data-tone="${ratingTone(entry.rating)}">${entry.rating}/10</span>` : '<span class="day-hint">1–10</span>'}
+            </div>
+          </div>
+          <div class="rating-grid" role="group" aria-label="Оцінка дня від 1 до 10">${ratingButtonsHtml}</div>
+          <div class="field">
+            <label for="dayWinsInput">Що вдалося</label>
+            <textarea id="dayWinsInput" rows="2" data-day-field="wins" placeholder="1–2 головні перемоги або виконані кроки...">${escapeHtml(entry.wins)}</textarea>
+          </div>
+          <div class="field">
+            <label for="dayBlockersInput">Що заважало</label>
+            <textarea id="dayBlockersInput" rows="2" data-day-field="blockers" placeholder="Де злився фокус або що варто змінити завтра...">${escapeHtml(entry.blockers)}</textarea>
+          </div>
+        </section>
+
+        <details class="day-card day-collapsible day-month-card" data-day-section="month" open>
+          <summary class="day-card-head day-collapse-summary">
+            <h3 class="day-card-title">Фокус місяця (${escapeHtml(monthTitle)})</h3>
+            <span class="day-collapse-right">
+              <span class="day-collapse-chevron" aria-hidden="true">▾</span>
+            </span>
+          </summary>
+          <div class="field">
+            <textarea id="dayMonthFocusInput" rows="3" data-day-field="monthFocus" data-ym="${ymKey}" placeholder="3–5 головних цілей місяця з нового рядка...">${escapeHtml(monthFocusVal)}</textarea>
+          </div>
+          <details class="month-review-details"${monthReviewVal ? ' open' : ''}>
+            <summary>Висновки місяця (${escapeHtml(monthTitle)})</summary>
+            <textarea id="dayMonthReviewInput" rows="2" data-day-field="monthReview" data-ym="${ymKey}" placeholder="Підсумки та інсайти за місяць...">${escapeHtml(monthReviewVal)}</textarea>
+          </details>
+        </details>
+      </div>
+
+      ${renderHabitMatrix(journal, dateStr, nowInfo.date, isSectionOpen('matrix'))}
+      ${renderJournalHistory(journal, dateStr, nowInfo.date, isSectionOpen('history'))}`;
 
   return `
     <div class="day-view">
@@ -216,67 +282,12 @@ export function renderDayView(state, nowInfo) {
         </div>
       </div>
 
-      <div class="day-top-focus-grid">
-        <details class="day-card day-collapsible day-month-card" data-day-section="month"${isSectionOpen('month') ? ' open' : ''}>
-          <summary class="day-card-head day-collapse-summary">
-            <h3 class="day-card-title">Фокус місяця (${escapeHtml(monthTitle)})</h3>
-            <span class="day-collapse-right">
-              <span class="day-collapse-chevron" aria-hidden="true">▾</span>
-            </span>
-          </summary>
-          <div class="field">
-            <textarea id="dayMonthFocusInput" rows="3" data-day-field="monthFocus" data-ym="${ymKey}" placeholder="3–5 головних цілей місяця з нового рядка...">${escapeHtml(monthFocusVal)}</textarea>
-          </div>
-          <details class="month-review-details"${monthReviewVal ? ' open' : ''}>
-            <summary>Висновки місяця (${escapeHtml(monthTitle)})</summary>
-            <textarea id="dayMonthReviewInput" rows="2" data-day-field="monthReview" data-ym="${ymKey}" placeholder="Підсумки та інсайти за місяць...">${escapeHtml(monthReviewVal)}</textarea>
-          </details>
-        </details>
-
-        <section class="day-card day-focus-today-card">
-          <div class="day-card-head">
-            <h3 class="day-card-title">Фокус дня</h3>
-            ${renderRitualCarryBtn(state, dateStr, nowInfo) || '<span class="day-hint">2–3 хвилини на день</span>'}
-          </div>
-          <div class="field">
-            <input type="text" id="dayFocusInput" data-day-field="focus" value="${escapeHtml(entry.focus)}" placeholder="Найголовніший результат на сьогодні..." autocomplete="off">
-          </div>
-        </section>
+      <div class="day-subtabs" role="tablist" aria-label="Підрежими дня">
+        <button type="button" class="day-subtab-btn${subTab === 'plan' ? ' is-active' : ''}" data-action="day-subtab" data-sub="plan">План і тайм-блокінг</button>
+        <button type="button" class="day-subtab-btn${subTab === 'journal' ? ' is-active' : ''}" data-action="day-subtab" data-sub="journal">Щоденник та історія</button>
       </div>
 
-      ${renderDayTimelineCard(state, dateStr, nowInfo)}
-
-      <div class="day-columns-grid">
-        <section class="day-card day-habits-card">
-          <div class="day-card-head">
-            <h3 class="day-card-title">Трекер звичок <span class="tab-badge">${doneCount}/${activeHabits.length}</span></h3>
-            <button type="button" class="pill-btn${state.dayEditHabits ? ' is-active' : ''}" data-action="toggle-habit-editor">
-              ${state.dayEditHabits ? 'Готово' : 'Налаштувати'}
-            </button>
-          </div>
-          ${editorHtml}
-          <div class="habits-list">${habitsListHtml}</div>
-        </section>
-
-        <section class="day-card day-review-card">
-          <div class="day-card-head">
-            <h3 class="day-card-title">Вечірній підсумок дня</h3>
-            ${entry.rating ? `<span class="day-rating-pill" data-tone="${ratingTone(entry.rating)}">${entry.rating}/10</span>` : '<span class="day-hint">Оцініть день 1–10</span>'}
-          </div>
-          <div class="rating-grid" role="group" aria-label="Оцінка дня від 1 до 10">${ratingButtonsHtml}</div>
-          <div class="field">
-            <label for="dayWinsInput">Що вдалося</label>
-            <textarea id="dayWinsInput" rows="2" data-day-field="wins" placeholder="1–2 головні перемоги або виконані кроки...">${escapeHtml(entry.wins)}</textarea>
-          </div>
-          <div class="field">
-            <label for="dayBlockersInput">Що заважало</label>
-            <textarea id="dayBlockersInput" rows="2" data-day-field="blockers" placeholder="Де злився фокус або що варто змінити завтра...">${escapeHtml(entry.blockers)}</textarea>
-          </div>
-        </section>
-      </div>
-
-      ${renderHabitMatrix(journal, dateStr, nowInfo.date, isSectionOpen('matrix'))}
-      ${renderJournalHistory(journal, dateStr, nowInfo.date, isSectionOpen('history'))}
+      ${subTab === 'plan' ? planSectionHtml : journalSectionHtml}
     </div>`;
 }
 
@@ -410,6 +421,16 @@ export function createDayEventController(board, appCtx) {
       audioFx.playClick();
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return render();
+    }
+    if (act === 'day-subtab') {
+      state.daySubTab = actEl.dataset.sub === 'journal' ? 'journal' : 'plan';
+      audioFx.playClick();
+      return render();
+    }
+    if (act === 'day-dictate') {
+      audioFx.playClick();
+      window.dispatchEvent(new CustomEvent('stealth-open-voice', { detail: { target: 'journal' } }));
+      return;
     }
     if (act === 'jump-day') { state.activeView = 'day'; state.dayDate = getTodayLocal().date; audioFx.playClick(); return render(); }
   }

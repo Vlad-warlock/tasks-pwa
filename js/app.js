@@ -32,6 +32,7 @@ import { initBoardDragDrop, initModalOrderControls } from './reorder.js';
 import { parseQuickTaskInput } from './quick-parser.js';
 import { initCommandPalette, isCommandPaletteOpen, closeCommandPalette } from './command-palette.js';
 import { rescheduleOverdueToToday } from './day-timeline.js';
+import { initStealthShell, syncStealthShell } from './stealth-shell.js';
 
 const $ = (id) => document.getElementById(id);
 const nowInit = new Date();
@@ -85,7 +86,7 @@ const pendingDeleteTimers = new Map();
 
 const saveCache = () => saveJson(STORAGE_CACHE, { tasks: state.tasks, archivedTasks: state.archivedTasks, lastSyncAt: state.lastSyncAt, hasGeminiKey: state.hasGeminiKey, aiMemories: state.aiMemories, telegram: state.telegram, obsidian: state.obsidian });
 const saveJournalCache = () => saveJson(STORAGE_JOURNAL, state.journal);
-const render = () => { renderAll(state); updateVoiceFabBadge(state); };
+const render = () => { renderAll(state); updateVoiceFabBadge(state); syncStealthShell(state); };
 const isEditingInBoard = () => Boolean(document.activeElement && $('board')?.contains(document.activeElement) && document.activeElement.closest('input, textarea, select, [contenteditable="true"]'));
 const safeBackgroundRender = () => { if (isEditingInBoard()) { deferredRender = true; return; } deferredRender = false; render(); };
 const findTaskByRow = (row) => state.tasks.find((t) => t.row === Number(row));
@@ -464,6 +465,7 @@ function init() {
   setBotSkin(state.prefs.botSkin || 'svg');
   initBotRoam(appCtx);
   initAiStickies();
+  initStealthShell();
 
   const cached = loadJson(STORAGE_CACHE, null);
   if (cached && Array.isArray(cached.tasks)) {
