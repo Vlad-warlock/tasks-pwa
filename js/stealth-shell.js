@@ -66,13 +66,21 @@ function syncAiQuickBarVisibility() {
   qBar.classList.toggle('is-chat-active', hasMessages);
 }
 
+const MOOD_STATUS_LABELS = {
+  compose: 'Готовий',
+  listening: 'Слухаю…',
+  thinking: 'Аналізую…',
+  success: 'Готово',
+  error: 'Помилка',
+  idle: 'Готовий'
+};
+
 function syncVoiceHeadStatus() {
-  const mount = $('voiceBotMount');
+  const stage = $('voiceBotStage');
   const statusEl = $('voiceHeadStatus');
-  if (!mount || !statusEl) return;
-  const speech = mount.querySelector('.bot-speech')?.textContent?.trim();
-  const mood = mount.querySelector('.bot-mood-pill')?.textContent?.trim();
-  statusEl.textContent = speech || mood || 'Готовий';
+  if (!statusEl) return;
+  const mood = stage?.dataset?.mood || 'compose';
+  statusEl.textContent = MOOD_STATUS_LABELS[mood] || 'Готовий';
 }
 
 function openVoiceWithTarget(target) {
@@ -162,7 +170,7 @@ export function initStealthShell() {
   const botMount = $('voiceBotMount');
   if (botMount) {
     syncVoiceHeadStatus();
-    new MutationObserver(syncVoiceHeadStatus).observe(botMount, { childList: true, characterData: true, subtree: true });
+    new MutationObserver(syncVoiceHeadStatus).observe(botMount, { childList: true, attributes: true, attributeFilter: ['data-mood'], subtree: true });
   }
 
   window.addEventListener('stealth-open-voice', (e) => {

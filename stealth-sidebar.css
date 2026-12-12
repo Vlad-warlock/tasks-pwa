@@ -528,38 +528,51 @@ body[data-theme-mode="oled"] {
 }
 
 .voice-bot-mount.is-header-mini {
-  width: 32px;
-  height: 32px;
-  min-height: 32px !important;
+  width: 34px;
+  height: 34px;
+  min-height: 34px !important;
   padding: 0 !important;
   margin: 0 !important;
   border: 0 !important;
   background: transparent !important;
   flex-shrink: 0;
-  overflow: hidden;
+  overflow: visible;
   display: grid;
   place-items: center;
 }
 
-.voice-bot-mount.is-header-mini .bot-stage {
+.voice-bot-mount.is-header-mini .voice-bot-stage {
   padding: 0 !important;
   gap: 0 !important;
   min-height: 0 !important;
   background: transparent !important;
   border: 0 !important;
+  display: grid !important;
+  place-items: center !important;
 }
 
-.voice-bot-mount.is-header-mini .bot-avatar-wrap,
-.voice-bot-mount.is-header-mini .bot-svg-wrap {
-  width: 30px !important;
-  height: 30px !important;
-  transform: scale(0.95);
+.voice-bot-mount.is-header-mini .voice-bot-btn {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  padding: 0 !important;
+  display: grid !important;
+  place-items: center !important;
 }
 
-.voice-bot-mount.is-header-mini .bot-status-col,
-.voice-bot-mount.is-header-mini .bot-speech,
-.voice-bot-mount.is-header-mini .bot-mood-pill,
-.voice-bot-mount.is-header-mini .voice-viz-bars {
+.voice-bot-mount.is-header-mini .voice-bot-svg,
+.voice-bot-mount.is-header-mini .voice-bot-sprite {
+  width: 32px !important;
+  height: 32px !important;
+  object-fit: contain;
+}
+
+.voice-bot-mount.is-header-mini .voice-bot-halo,
+.voice-bot-mount.is-header-mini .voice-bot-bubble-wrap {
+  display: none !important;
+}
+
+#aiQuickBar {
   display: none !important;
 }
 

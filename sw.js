@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tasks-pwa-v37';
+const CACHE_NAME = 'tasks-pwa-v38';
 const APP_SHELL = [
   './',
   './index.html',
@@ -8,7 +8,7 @@ const APP_SHELL = [
   './mobile.css?v=37',
   './ai-companion.css?v=37',
   './responsive.css?v=37',
-  './stealth-sidebar.css?v=37',
+  './stealth-sidebar.css?v=38',
   './js/utils.js',
   './js/notes-meta.js',
   './js/fx.js',
@@ -36,7 +36,7 @@ const APP_SHELL = [
   './js/command-palette.js',
   './js/day-timeline.js',
   './js/stealth-shell.js',
-  './js/app.js?v=37',
+  './js/app.js?v=38',
   './manifest.json',
   './icons/favicon.svg',
   './icons/icon-192.png',
