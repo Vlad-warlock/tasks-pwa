@@ -192,7 +192,10 @@ function sendInteractionRequest_(apiKey, modelName, inputParts, schema) {
     model: modelName,
     store: false,
     input: inputParts,
-    response_format: respFormat
+    response_format: respFormat,
+    generation_config: {
+      thinking_level: modelName.indexOf('lite') !== -1 ? 'minimal' : 'low'
+    }
   };
   const resp = UrlFetchApp.fetch(GEMINI_INTERACTIONS_URL, {
     method: 'post',

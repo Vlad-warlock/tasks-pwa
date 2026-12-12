@@ -31,8 +31,8 @@ export function resolveRowNumber(targetRow, expectedTask, serverTasks) {
 }
 
 const DEFAULT_TIMEOUT_MS = 18000;
-const HEAVY_TIMEOUT_MS = 45000;
-const HEAVY_ACTIONS = new Set(['voiceCommand', 'transcribeAudio', 'migrateObsidian']);
+const HEAVY_TIMEOUT_MS = 60000;
+const HEAVY_ACTIONS = new Set(['aiCommand', 'aiTranscribe', 'voiceCommand', 'transcribeAudio', 'migrateObsidian']);
 
 export async function apiPost(config, payload, opts = {}) {
   const endpoint = safeApiUrl(config && config.url);
