@@ -15,13 +15,13 @@
   <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./styles.css?v=37">
-  <link rel="stylesheet" href="./board-views.css?v=37">
-  <link rel="stylesheet" href="./day-view.css?v=37">
-  <link rel="stylesheet" href="./mobile.css?v=37">
-  <link rel="stylesheet" href="./ai-companion.css?v=37">
-  <link rel="stylesheet" href="./responsive.css?v=37">
-  <link rel="stylesheet" href="./stealth-sidebar.css?v=38">
+  <link rel="stylesheet" href="./styles.css?v=39">
+  <link rel="stylesheet" href="./board-views.css?v=39">
+  <link rel="stylesheet" href="./day-view.css?v=39">
+  <link rel="stylesheet" href="./mobile.css?v=39">
+  <link rel="stylesheet" href="./ai-companion.css?v=39">
+  <link rel="stylesheet" href="./responsive.css?v=39">
+  <link rel="stylesheet" href="./stealth-sidebar.css?v=39">
 </head>
 <body>
   <aside class="stealth-sidebar" id="stealthSidebar" aria-label="Бокова навігація">
@@ -156,7 +156,6 @@
               </svg>
               <span id="timersBtnLabel">Таймер</span>
             </button>
-            <div class="timers-dock" id="timersDock" hidden></div>
           </div>
 
           <a class="pill-btn sheet-link-btn" id="btnOpenSheet" href="#" target="_blank" rel="noopener noreferrer" title="Відкрити Google Таблицю «Трекер задач»" hidden>
@@ -179,6 +178,7 @@
               <path d="M16.5 10a6.5 6.5 0 1 1-1.9-4.6L16.5 7.2"/><path d="M16.5 3.5v3.7h-3.7"/>
             </svg>
           </button>
+          <button type="button" class="btn btn-primary top-add-btn is-desktop-only" id="btnTopAdd" title="Нова задача (N)">+ Задача</button>
           <button type="button" class="icon-btn" id="btnSettings" aria-label="Налаштування" title="Налаштування">
             <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="10" cy="10" r="2.6"/>
@@ -273,6 +273,8 @@
       </nav>
     </div>
   </header>
+
+  <div class="timers-dock" id="timersDock" hidden></div>
 
   <div class="offline-banner" id="offlineBanner" role="status" aria-live="polite" hidden>
     <span class="offline-banner-dot" aria-hidden="true"></span>
@@ -915,6 +917,6 @@
 
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js?v=38"></script>
+  <script type="module" src="./js/app.js?v=39"></script>
 </body>
 </html>

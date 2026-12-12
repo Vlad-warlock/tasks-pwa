@@ -243,7 +243,8 @@ export function initTimersDock({ onNotify }) {
     if (!dockOpen) return;
     const dock = document.getElementById('timersDock');
     const btn = document.getElementById('btnTimers');
-    if (dock && !dock.contains(e.target) && btn && !btn.contains(e.target)) {
+    const sbBtn = document.getElementById('btnSbTimer');
+    if (dock && !dock.contains(e.target) && !btn?.contains(e.target) && !sbBtn?.contains(e.target)) {
       dockOpen = false;
       dock.hidden = true;
     }

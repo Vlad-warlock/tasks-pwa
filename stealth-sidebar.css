@@ -108,25 +108,143 @@ body[data-theme-mode="oled"] {
     transition: margin-left 180ms ease;
   }
 
-  /* Declutter topbar on desktop since nav + spheres + brand live in sidebar */
+  /* Declutter topbar on desktop since nav, spheres, Cmd+K, Timer & Settings live in sidebar */
   body.has-stealth-sidebar .topbar .brand,
   body.has-stealth-sidebar .topbar #viewSwitcher,
-  body.has-stealth-sidebar .topbar #sphereBar {
+  body.has-stealth-sidebar .topbar #sphereBar,
+  body.has-stealth-sidebar .topbar #btnCmdPalette,
+  body.has-stealth-sidebar .topbar #btnTimers,
+  body.has-stealth-sidebar .topbar #btnSettings,
+  body.has-stealth-sidebar .fab-group #btnAdd {
     display: none !important;
   }
 
   body.has-stealth-sidebar .topbar {
-    background: rgba(16, 19, 25, 0.86);
+    background: rgba(16, 19, 25, 0.92);
     backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--border-color);
+    padding: 8px 18px 0;
   }
   body.has-stealth-sidebar .topbar-inner {
-    padding: 8px 18px;
+    max-width: none;
+    padding: 0;
     gap: 6px;
   }
   body.has-stealth-sidebar .controls-row {
     justify-content: flex-end;
-    padding-top: 2px;
+    padding: 6px 0 8px;
+  }
+  body.has-stealth-sidebar .board-wrap {
+    max-width: none;
+    margin-right: 0;
+    padding: 12px 18px 26px;
+  }
+
+  .top-add-btn {
+    height: 30px;
+    padding: 0 12px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: var(--radius);
+  }
+
+  /* Anchor Focus Timers dock right next to the sidebar timer widget */
+  body.has-stealth-sidebar .timers-dock {
+    position: fixed;
+    left: calc(var(--active-sb-w, 232px) + 12px);
+    bottom: 14px;
+    top: auto;
+    right: auto;
+    z-index: 65;
+  }
+
+  /* Equal-height Kanban columns with always-visible sticky headers & internal scroll */
+  body.has-stealth-sidebar .board[data-view-mode="board"] {
+    grid-template-columns: repeat(5, minmax(186px, 1fr));
+    gap: 9px;
+    align-items: stretch;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+  }
+
+  body.has-stealth-sidebar .board[data-view-mode="board"] > .column:not(.column-done-drawer) {
+    height: clamp(360px, calc(100vh - 214px), 760px);
+    min-height: 360px;
+    padding: 9px;
+    gap: 7px;
+  }
+
+  body.has-stealth-sidebar .board[data-view-mode="board"] > .column:not(.column-done-drawer) .column-head {
+    flex-shrink: 0;
+    margin-bottom: 2px;
+  }
+
+  body.has-stealth-sidebar .board[data-view-mode="board"] > .column:not(.column-done-drawer) .task-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 3px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+  }
+
+  body.has-stealth-sidebar .board[data-view-mode="board"] > .column:not(.column-done-drawer) .inline-add-form {
+    flex-shrink: 0;
+    margin-top: 4px;
+  }
+
+  body.has-stealth-sidebar .board[data-view-mode="board"] > .column.column-done-drawer {
+    min-height: 0;
+    height: auto;
+    margin-top: 2px;
+  }
+  body.has-stealth-sidebar .board[data-view-mode="board"] > .column.column-done-drawer .column-head {
+    padding-right: 76px;
+  }
+
+  body.has-stealth-sidebar .task-list::-webkit-scrollbar,
+  body.has-stealth-sidebar .board[data-view-mode="board"]::-webkit-scrollbar {
+    width: 5px;
+    height: 6px;
+  }
+  body.has-stealth-sidebar .task-list::-webkit-scrollbar-thumb,
+  body.has-stealth-sidebar .board[data-view-mode="board"]::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 99px;
+  }
+  body.has-stealth-sidebar .task-list::-webkit-scrollbar-track,
+  body.has-stealth-sidebar .board[data-view-mode="board"]::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  /* Tighter, cleaner desktop cards */
+  body.has-stealth-sidebar .task-card {
+    padding: 9px 10px 9px 12px;
+    gap: 8px;
+  }
+  body.has-stealth-sidebar .task-title {
+    font-size: 13px;
+    line-height: 1.38;
+  }
+  body.has-stealth-sidebar .cal-btn,
+  body.has-stealth-sidebar .status-quick {
+    opacity: 0.78;
+    transition: opacity 140ms ease, border-color 140ms ease, color 140ms ease;
+  }
+  body.has-stealth-sidebar .task-card:hover .cal-btn,
+  body.has-stealth-sidebar .task-card:hover .status-quick {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 959px) {
+  .timers-dock {
+    position: fixed;
+    top: calc(var(--safe-top) + 52px);
+    right: 12px;
+    left: auto;
   }
 }
 

@@ -135,7 +135,11 @@ export function initStealthShell() {
 
   $('btnSbCmdk')?.addEventListener('click', () => $('btnCmdPalette')?.click());
   $('btnSbSettings')?.addEventListener('click', () => $('btnSettings')?.click());
-  $('btnSbTimer')?.addEventListener('click', () => $('btnTimers')?.click());
+  $('btnTopAdd')?.addEventListener('click', () => $('btnAdd')?.click());
+  $('btnSbTimer')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    $('btnTimers')?.click();
+  });
   $('btnSbVoice')?.addEventListener('click', () => openVoiceWithTarget('auto'));
   $('btnMobileVoiceCenter')?.addEventListener('click', () => openVoiceWithTarget('auto'));
   $('btnSbObsidian')?.addEventListener('click', () => openVoiceWithTarget('obsidian'));
