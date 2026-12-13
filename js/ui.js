@@ -199,9 +199,12 @@ function renderTaskCard(task, meta, nowInfo) {
   const opts = STATUS_COLUMNS.map(
     (st) => `<option value="${escapeHtml(st)}"${st === task.status ? ' selected' : ''}>${escapeHtml(st)}</option>`
   ).join('');
-  const calCtrl = task.inCalendar
+  const calSyncedHtml = task.inCalendar
     ? `<span class="cal-synced" title="Додано в Google Календар"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg>Календар</span>`
-    : `<button type="button" class="cal-btn" data-action="sync-cal" data-row="${task.row}" title="Додати в Google Календар">+ Календар</button>`;
+    : '';
+  const calBtnHtml = !task.inCalendar
+    ? `<button type="button" class="cal-btn" data-action="sync-cal" data-row="${task.row}" title="Додати в Google Календар">+ Календар</button>`
+    : '';
 
   const notesHtml = meta.cleanNotes ? `<p class="task-notes">${renderRichText(meta.cleanNotes)}</p>` : '';
   const cardStateCls = [
@@ -237,8 +240,9 @@ function renderTaskCard(task, meta, nowInfo) {
           <span class="badge badge-sphere" data-sphere="${escapeHtml(task.sphere)}">${escapeHtml(task.sphere)}</span>
           ${dlHtml}
           ${repHtml}
+          ${calSyncedHtml}
           <div class="card-actions-inline">
-            ${calCtrl}
+            ${calBtnHtml}
             <label class="status-quick" title="Змінити статус">
               <span class="status-quick-label">${escapeHtml(task.status)}<svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 4.5l3 3 3-3"/></svg></span>
               <select data-action="quick-status" data-row="${task.row}" aria-label="Статус задачі">${opts}</select>

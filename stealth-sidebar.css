@@ -158,20 +158,18 @@ body[data-theme-mode="oled"] {
     z-index: 65;
   }
 
-  /* Equal-height Kanban columns with always-visible sticky headers & internal scroll */
+  /* Natural-height Kanban columns without internal scrollbars */
   body.has-stealth-sidebar .board[data-view-mode="board"] {
     grid-template-columns: repeat(5, minmax(168px, 1fr));
     gap: 9px;
-    align-items: stretch;
+    align-items: start;
     overflow-x: auto;
     padding-bottom: 4px;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
   }
 
   body.has-stealth-sidebar .board[data-view-mode="board"] > .column:not(.column-done-drawer) {
-    height: clamp(360px, calc(100vh - 214px), 760px);
-    min-height: 360px;
+    height: auto;
+    min-height: 0;
     padding: 9px;
     gap: 7px;
   }
@@ -181,19 +179,9 @@ body[data-theme-mode="oled"] {
     margin-bottom: 2px;
   }
 
-  body.has-stealth-sidebar .board[data-view-mode="board"] > .column:not(.column-done-drawer) .task-list {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
-    padding-right: 3px;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
-  }
-
   body.has-stealth-sidebar .board[data-view-mode="board"] > .column:not(.column-done-drawer) .inline-add-form {
     flex-shrink: 0;
-    margin-top: auto;
-    padding-top: 4px;
+    margin-top: 2px;
   }
 
   body.has-stealth-sidebar .board[data-view-mode="board"] > .column.column-done-drawer {
@@ -205,22 +193,19 @@ body[data-theme-mode="oled"] {
     padding-right: 104px;
   }
 
-  body.has-stealth-sidebar .task-list::-webkit-scrollbar,
   body.has-stealth-sidebar .board[data-view-mode="board"]::-webkit-scrollbar {
     width: 5px;
     height: 6px;
   }
-  body.has-stealth-sidebar .task-list::-webkit-scrollbar-thumb,
   body.has-stealth-sidebar .board[data-view-mode="board"]::-webkit-scrollbar-thumb {
     background: rgba(255, 255, 255, 0.15);
     border-radius: 99px;
   }
-  body.has-stealth-sidebar .task-list::-webkit-scrollbar-track,
   body.has-stealth-sidebar .board[data-view-mode="board"]::-webkit-scrollbar-track {
     background: transparent;
   }
 
-  /* Tighter, cleaner desktop cards */
+  /* Tighter, cleaner desktop cards with hover-only inline actions (Zero CLS) */
   body.has-stealth-sidebar .task-card {
     padding: 9px 10px 9px 12px;
     gap: 8px;
@@ -229,14 +214,23 @@ body[data-theme-mode="oled"] {
     font-size: 13px;
     line-height: 1.38;
   }
-  body.has-stealth-sidebar .cal-btn,
-  body.has-stealth-sidebar .status-quick {
-    opacity: 0.78;
-    transition: opacity 140ms ease, border-color 140ms ease, color 140ms ease;
+  body.has-stealth-sidebar .task-card .card-actions-inline {
+    position: absolute;
+    right: 8px;
+    bottom: 7px;
+    z-index: 2;
+    padding: 2px 0 2px 8px;
+    background: var(--bg-card-hover);
+    border-radius: 4px;
+    box-shadow: -8px 0 10px var(--bg-card-hover);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 140ms ease;
   }
-  body.has-stealth-sidebar .task-card:hover .cal-btn,
-  body.has-stealth-sidebar .task-card:hover .status-quick {
+  body.has-stealth-sidebar .task-card:hover .card-actions-inline,
+  body.has-stealth-sidebar .task-card:focus-within .card-actions-inline {
     opacity: 1;
+    pointer-events: auto;
   }
 }
 
