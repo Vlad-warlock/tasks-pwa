@@ -203,11 +203,19 @@ export function getDeadlineInfo(task, nowInfo) {
   }
   if (!targetTs) return { label: baseLabel, countdown: '', overdue: false, urgent: false, isToday: task.deadline === nowInfo.date };
 
+  const [ny, nm, nd] = nowInfo.date.split('-').map(Number);
+  const todayMid = new Date(ny, nm - 1, nd).getTime();
+  const targetMid = new Date(p[0], p[1] - 1, p[2]).getTime();
+  const daysDiff = Math.round((targetMid - todayMid) / 86400000);
+
   const hrsLeft = (targetTs - nowInfo.ts) / 3600000;
   const urgent = hrsLeft > 0 && hrsLeft <= 24;
-  const countdown = hrsLeft <= 24
-    ? `${Math.max(1, Math.ceil(hrsLeft))}г`
-    : `${Math.ceil(hrsLeft / 24)}д`;
+  let countdown = '';
+  if (hrsLeft <= 24) {
+    countdown = `${Math.max(1, Math.ceil(hrsLeft))}г`;
+  } else if (daysDiff >= 2) {
+    countdown = `${daysDiff}д`;
+  }
 
   return { label: baseLabel, countdown, overdue: false, urgent, isToday: task.deadline === nowInfo.date };
 }

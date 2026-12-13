@@ -137,7 +137,7 @@ body[data-theme-mode="oled"] {
   body.has-stealth-sidebar .board-wrap {
     max-width: none;
     margin-right: 0;
-    padding: 12px 18px 26px;
+    padding: 12px 14px 26px;
   }
 
   .top-add-btn {
@@ -160,7 +160,7 @@ body[data-theme-mode="oled"] {
 
   /* Equal-height Kanban columns with always-visible sticky headers & internal scroll */
   body.has-stealth-sidebar .board[data-view-mode="board"] {
-    grid-template-columns: repeat(5, minmax(186px, 1fr));
+    grid-template-columns: repeat(5, minmax(168px, 1fr));
     gap: 9px;
     align-items: stretch;
     overflow-x: auto;
@@ -192,7 +192,8 @@ body[data-theme-mode="oled"] {
 
   body.has-stealth-sidebar .board[data-view-mode="board"] > .column:not(.column-done-drawer) .inline-add-form {
     flex-shrink: 0;
-    margin-top: 4px;
+    margin-top: auto;
+    padding-top: 4px;
   }
 
   body.has-stealth-sidebar .board[data-view-mode="board"] > .column.column-done-drawer {
@@ -201,7 +202,7 @@ body[data-theme-mode="oled"] {
     margin-top: 2px;
   }
   body.has-stealth-sidebar .board[data-view-mode="board"] > .column.column-done-drawer .column-head {
-    padding-right: 76px;
+    padding-right: 104px;
   }
 
   body.has-stealth-sidebar .task-list::-webkit-scrollbar,
