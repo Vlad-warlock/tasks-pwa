@@ -15,13 +15,14 @@
   <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./styles.css?v=42">
-  <link rel="stylesheet" href="./board-views.css?v=42">
-  <link rel="stylesheet" href="./day-view.css?v=42">
-  <link rel="stylesheet" href="./mobile.css?v=42">
-  <link rel="stylesheet" href="./ai-companion.css?v=42">
-  <link rel="stylesheet" href="./responsive.css?v=42">
-  <link rel="stylesheet" href="./stealth-sidebar.css?v=42">
+  <link rel="stylesheet" href="./styles.css?v=43">
+  <link rel="stylesheet" href="./board-views.css?v=43">
+  <link rel="stylesheet" href="./day-view.css?v=43">
+  <link rel="stylesheet" href="./rules-view.css?v=43">
+  <link rel="stylesheet" href="./mobile.css?v=43">
+  <link rel="stylesheet" href="./ai-companion.css?v=43">
+  <link rel="stylesheet" href="./responsive.css?v=43">
+  <link rel="stylesheet" href="./stealth-sidebar.css?v=43">
 </head>
 <body>
   <aside class="stealth-sidebar" id="stealthSidebar" aria-label="Бокова навігація">
@@ -61,6 +62,9 @@
       </button>
       <button type="button" class="sb-item" data-sb-view="day" title="День і Щоденник">
         <span class="sb-item-left"><span class="sb-ico" aria-hidden="true">☀</span><span class="sb-hide">День і Щоденник</span></span>
+      </button>
+      <button type="button" class="sb-item" data-sb-view="rules" title="Правила життя і звички">
+        <span class="sb-item-left"><span class="sb-ico" aria-hidden="true">✦</span><span class="sb-hide">Правила</span></span>
       </button>
       <button type="button" class="sb-item" data-sb-view="calendar" title="Календар">
         <span class="sb-item-left"><span class="sb-ico" aria-hidden="true">◷</span><span class="sb-hide">Календар</span></span>
@@ -127,6 +131,7 @@
           <nav class="view-switcher" id="viewSwitcher" aria-label="Режим відображення">
             <button type="button" class="view-tab" data-view="day">День</button>
             <button type="button" class="view-tab is-active" data-view="board">Дошка</button>
+            <button type="button" class="view-tab" data-view="rules">Правила</button>
             <button type="button" class="view-tab" data-view="calendar">Календар</button>
             <button type="button" class="view-tab" data-view="dashboard">Дашборд</button>
           </nav>
@@ -299,6 +304,12 @@
       </svg>
       <span>Дошка</span>
       <span class="tabbar-overdue-dot" id="tabbarOverdueDot" hidden></span>
+    </button>
+    <button type="button" class="mobile-tab-btn" data-view="rules">
+      <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M10 3l2.2 4.5L17 8.2l-3.5 3.4.8 4.8L10 14l-4.3 2.4.8-4.8L3 8.2l4.8-.7L10 3Z"/>
+      </svg>
+      <span>Правила</span>
     </button>
     <button type="button" class="mobile-voice-center-btn" id="btnMobileVoiceCenter" aria-label="Голосовий запис та ШІ" title="Голосовий запис">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -915,8 +926,74 @@
     </div>
   </div>
 
+  <!-- Модальне вікно правила / звички -->
+  <div class="modal-backdrop" id="ruleModal" hidden>
+    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="ruleModalTitle">
+      <div class="modal-head">
+        <h2 class="modal-title" id="ruleModalTitle">Нове правило</h2>
+        <button type="button" class="icon-btn" id="btnCloseRuleModal" aria-label="Закрити">&times;</button>
+      </div>
+      <form id="ruleForm" class="modal-body">
+        <label class="field">
+          <span>Правило або звичка</span>
+          <input type="text" id="fieldRuleTitle" maxlength="140" placeholder="Напр.: Спати 7 год 30 хв" required autocomplete="off">
+        </label>
+        <div class="field-grid-2">
+          <label class="field">
+            <span>Категорія</span>
+            <select id="fieldRuleCategory"></select>
+          </label>
+          <label class="field">
+            <span>Тип</span>
+            <select id="fieldRuleType">
+              <option value="Звичка">Звичка (щодня у «День»)</option>
+              <option value="Принцип">Принцип (кодекс)</option>
+            </select>
+          </label>
+        </div>
+        <label class="field" id="ruleCustomCatWrap" hidden>
+          <span>Назва нової категорії</span>
+          <input type="text" id="fieldRuleCustomCat" maxlength="40" placeholder="Напр.: Фінанси" autocomplete="off">
+        </label>
+        <div class="field-grid-2">
+          <label class="field">
+            <span>Статус</span>
+            <select id="fieldRuleStatus">
+              <option value="Нове">Нове (на тесті)</option>
+              <option value="База">База (закріплено)</option>
+              <option value="Пауза">Пауза</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Час нагадування</span>
+            <input type="time" id="fieldRuleTime">
+          </label>
+        </div>
+        <label class="field">
+          <span>Тригер / коли діє</span>
+          <input type="text" id="fieldRuleTrigger" maxlength="80" placeholder="Напр.: Одразу після підйому" autocomplete="off">
+        </label>
+        <label class="rule-remind-check">
+          <input type="checkbox" id="fieldRuleRemind">
+          <span>Нагадувати щодня в Google Календарі («Правила»)</span>
+        </label>
+        <label class="field">
+          <span>Нотатка (опційно)</span>
+          <textarea id="fieldRuleNote" rows="2" maxlength="500" placeholder="Уточнення, межа або мотивація..."></textarea>
+        </label>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-danger" id="btnDeleteRule" hidden>Видалити</button>
+          <div class="modal-foot-right">
+            <button type="button" class="btn btn-ghost" id="btnCancelRule">Скасувати</button>
+            <button type="submit" class="btn btn-primary">Зберегти</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js?v=42"></script>
+  <script type="module" src="./js/app.js?v=43"></script>
 </body>
 </html>

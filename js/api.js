@@ -4,6 +4,7 @@ let mutationChain = Promise.resolve();
 let lastServerSnapshot = null;
 let lastJournalSnapshot = null;
 let lastArchivedSnapshot = null;
+let lastRulesSnapshot = null;
 
 export function setLastServerSnapshot(tasks) {
   lastServerSnapshot = Array.isArray(tasks) ? tasks : null;
@@ -92,7 +93,8 @@ export async function apiListTasks(config) {
     aiMemories: Array.isArray(data.aiMemories) ? data.aiMemories : [],
     telegram: data.telegram || null,
     obsidian: data.obsidian || null,
-    journal: data.journal || null
+    journal: data.journal || null,
+    rules: data.rules || null
   };
 }
 
@@ -102,6 +104,8 @@ function buildItemPayload(item) {
     item.action === 'archiveDone' ||
     item.action === 'saveJournalDay' ||
     item.action === 'saveJournalMeta' ||
+    item.action === 'saveRules' ||
+    item.action === 'syncRulesCalendar' ||
     item.action === 'createObsidianNote' ||
     (item.action === 'syncCalendar' && item.targetRow == null)
   ) {
@@ -128,11 +132,11 @@ export function enqueueOfflineOrSend(state, item, callbacks) {
   // Дедуплікація черги для частих автозбережень щоденника
   const startIdx = state.inFlightCount > 0 ? 1 : 0;
   let merged = false;
-  if (queueItem.action === 'saveJournalDay' || queueItem.action === 'saveJournalMeta') {
+  if (queueItem.action === 'saveJournalDay' || queueItem.action === 'saveJournalMeta' || queueItem.action === 'saveRules') {
     for (let i = startIdx; i < state.pendingQueue.length; i++) {
       const existing = state.pendingQueue[i];
       if (existing.action !== queueItem.action) continue;
-      if (queueItem.action === 'saveJournalMeta' || existing.fields?.date === queueItem.fields?.date) {
+      if (queueItem.action !== 'saveJournalDay' || existing.fields?.date === queueItem.fields?.date) {
         existing.fields = queueItem.fields;
         existing.successText = queueItem.successText;
         merged = true;
@@ -184,6 +188,7 @@ export function flushQueue(state, callbacks) {
         }
         if (Array.isArray(data.archivedTasks)) lastArchivedSnapshot = data.archivedTasks;
         if (data.journal) lastJournalSnapshot = data.journal;
+        if (data.rules) lastRulesSnapshot = data.rules;
         if (data.sheetUrl && callbacks.onSheetUrl) callbacks.onSheetUrl(data.sheetUrl);
 
         state.pendingQueue.shift();
@@ -197,6 +202,8 @@ export function flushQueue(state, callbacks) {
           callbacks.onToast(`Нотатку збережено в Obsidian: ${data.path}`, 'success');
         } else if (current.action === 'archiveDone' && data.archived !== undefined) {
           callbacks.onToast(`Перенесено в аркуш «Архів»: ${data.archived}`, 'success');
+        } else if (current.action === 'syncRulesCalendar' && data.synced !== undefined) {
+          callbacks.onToast(`Календар «${data.calendarName || 'Правила'}»: синхронізовано ${data.synced}`, 'success');
         } else if (current.successText) {
           const msg = current.action === 'syncCalendar' && current.targetRow == null && data.synced !== undefined
             ? `Додано подій у Календар: ${data.synced}`
@@ -238,6 +245,10 @@ export function flushQueue(state, callbacks) {
       if (lastJournalSnapshot && callbacks.onJournalUpdated) {
         callbacks.onJournalUpdated(lastJournalSnapshot);
         lastJournalSnapshot = null;
+      }
+      if (lastRulesSnapshot && callbacks.onRulesUpdated) {
+        callbacks.onRulesUpdated(lastRulesSnapshot);
+        lastRulesSnapshot = null;
       }
       if (lastArchivedSnapshot && callbacks.onArchivedUpdated) {
         callbacks.onArchivedUpdated(lastArchivedSnapshot);

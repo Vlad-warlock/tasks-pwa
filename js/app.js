@@ -4,30 +4,20 @@ import {
   getOffsetDateStr, normalizeStatus, reconcileClientDoneStatus
 } from './utils.js';
 import { normalizeJournal, createDayEventController } from './day-view.js';
+import { STORAGE_RULES, normalizeRules, syncRulesToJournalHabits } from './rules-store.js';
+import { createRulesController } from './rules-view.js';
 import { parseTaskMeta, serializeTaskMeta } from './notes-meta.js';
 import { audioFx, initTactile3D } from './fx.js';
 import { initTimersDock } from './timers-dock.js';
-import {
-  apiListTasks, hasValidConfig, loadPendingQueue, enqueueOfflineOrSend, flushQueue
-} from './api.js';
-import {
-  setSyncIndicator, updateLastSyncText,
-  showToast, openModal, closeModal, renderAll
-} from './ui.js';
+import { apiListTasks, hasValidConfig, loadPendingQueue, enqueueOfflineOrSend, flushQueue } from './api.js';
+import { setSyncIndicator, updateLastSyncText, showToast, openModal, closeModal, renderAll } from './ui.js';
 import { initMobileUx, clearFilterKey } from './mobile-ux.js';
 import { initPwaTools, updateOfflineIndicator } from './pwa-tools.js';
 import { initVoice, openAiAssistant, closeVoiceModal } from './voice.js';
 import { setBotSkin } from './voice-bot.js';
 import { initBotRoam } from './bot-roam.js';
 import { initAiStickies, updateVoiceFabBadge } from './ai-companion.js';
-import {
-  initModals,
-  openTaskModal,
-  openSettingsModal,
-  deleteTaskWithUndo,
-  resetDeleteConfirm,
-  resetLogoutConfirm
-} from './modals.js';
+import { initModals, openTaskModal, openSettingsModal, deleteTaskWithUndo, resetDeleteConfirm, resetLogoutConfirm } from './modals.js';
 import { initBoardDragDrop, initModalOrderControls } from './reorder.js';
 import { parseQuickTaskInput } from './quick-parser.js';
 import { initCommandPalette, isCommandPaletteOpen, closeCommandPalette } from './command-palette.js';
@@ -50,7 +40,7 @@ const state = {
   telegram: { hasToken: false, chatId: '', enabled: false },
   obsidian: null,
   isInitialLoading: false,
-  activeView: ['day', 'board', 'calendar', 'dashboard'].includes(initViewParam) ? initViewParam : 'board',
+  activeView: ['day', 'board', 'rules', 'calendar', 'dashboard'].includes(initViewParam) ? initViewParam : 'board',
   activeSphere: 'Усі',
   activePriority: 'Усі',
   activeMetaFilter: 'all',
@@ -63,6 +53,8 @@ const state = {
   calMonth: nowInit.getMonth(),
   calSelectedDate: getTodayLocal().date,
   journal: normalizeJournal(loadJson(STORAGE_JOURNAL, null)),
+  rules: normalizeRules(loadJson(STORAGE_RULES, null)),
+  rulesCategory: 'Усі', rulesType: 'Усі', rulesStatus: 'active', rulesAddingCat: false,
   dayDate: getTodayLocal().date,
   dayEditHabits: false,
   mobileDayOpen: { month: false, matrix: false, history: false },
@@ -86,6 +78,7 @@ const pendingDeleteTimers = new Map();
 
 const saveCache = () => saveJson(STORAGE_CACHE, { tasks: state.tasks, archivedTasks: state.archivedTasks, lastSyncAt: state.lastSyncAt, hasGeminiKey: state.hasGeminiKey, aiMemories: state.aiMemories, telegram: state.telegram, obsidian: state.obsidian });
 const saveJournalCache = () => saveJson(STORAGE_JOURNAL, state.journal);
+const saveRulesCache = () => saveJson(STORAGE_RULES, state.rules);
 const render = () => { renderAll(state); updateVoiceFabBadge(state); syncStealthShell(state); };
 const isEditingInBoard = () => Boolean(document.activeElement && $('board')?.contains(document.activeElement) && document.activeElement.closest('input, textarea, select, [contenteditable="true"]'));
 const safeBackgroundRender = () => { if (isEditingInBoard()) { deferredRender = true; return; } deferredRender = false; render(); };
@@ -121,6 +114,9 @@ const syncCallbacks = {
   },
   onArchivedUpdated: (archived) => {
     if (Array.isArray(archived)) { state.archivedTasks = archived; saveCache(); safeBackgroundRender(); }
+  },
+  onRulesUpdated: (rules) => {
+    if (rules) { state.rules = normalizeRules(rules); syncRulesToJournalHabits(state.rules, state.journal); saveRulesCache(); saveJournalCache(); safeBackgroundRender(); }
   }
 };
 
@@ -157,7 +153,7 @@ async function refreshFromServer(silent = false) {
   if (state.pendingQueue.length > 0) await flushQueue(state, syncCallbacks);
   setSyncIndicator('syncing', 'Оновлення даних...');
   try {
-    const { tasks: fresh, archived, sheetUrl, hasGeminiKey, aiMemories, telegram, obsidian, journal } = await apiListTasks(state.config);
+    const { tasks: fresh, archived, sheetUrl, hasGeminiKey, aiMemories, telegram, obsidian, journal, rules } = await apiListTasks(state.config);
     if (sheetUrl) updateStoredSheetUrl(sheetUrl);
     state.hasGeminiKey = Boolean(hasGeminiKey);
     if (Array.isArray(aiMemories)) state.aiMemories = aiMemories;
@@ -168,6 +164,7 @@ async function refreshFromServer(silent = false) {
       state.tasks = fresh;
       if (Array.isArray(archived)) state.archivedTasks = archived;
       if (journal && !busy) { state.journal = normalizeJournal(journal); saveJournalCache(); }
+      if (rules && rules.items?.length) { state.rules = normalizeRules(rules); syncRulesToJournalHabits(state.rules, state.journal); saveRulesCache(); saveJournalCache(); }
       state.lastSyncAt = Date.now();
       saveCache();
       safeBackgroundRender();
@@ -302,6 +299,7 @@ function syncCardToCalendar(row) {
 function bindEvents() {
   const board = $('board');
   const dayCtrl = (dayCtrlRef = createDayEventController(board, { state, render, syncCallbacks, onToast: showToast }));
+  const rulesCtrl = createRulesController({ state, render, saveRulesCache, saveJournalCache, enqueueAction: (item) => enqueueOfflineOrSend(state, item, syncCallbacks), showToast, openModal, closeModal, ensureConfigured, audioFx });
   board.addEventListener('focusout', () => { if (deferredRender) setTimeout(() => { if (deferredRender && !isEditingInBoard()) { deferredRender = false; render(); } }, 0); });
 
   $('viewSwitcher').addEventListener('click', (e) => {
@@ -348,6 +346,7 @@ function bindEvents() {
   $('btnClearSearch').addEventListener('click', () => { $('fieldSearch').value = ''; state.searchQuery = ''; render(); $('fieldSearch').focus(); });
 
   board.addEventListener('submit', (e) => {
+    if (rulesCtrl.handleBoardSubmit(e)) return;
     const form = e.target.closest('.inline-add-form');
     if (!form) return;
     e.preventDefault();
@@ -389,6 +388,7 @@ function bindEvents() {
       else if (act === 'jump-sphere') { state.activeSphere = actEl.dataset.sphere; state.activeView = 'board'; audioFx.playClick(); render(); }
       else if (act === 'jump-tag') { state.activeTag = actEl.dataset.tag || ''; state.activeView = 'board'; audioFx.playClick(); render(); }
       else if (act === 'toggle-done-drawer') { state.showDoneDesktop = !state.showDoneDesktop; audioFx.playClick(); render(); }
+      else if (rulesCtrl.handleAction(act, actEl)) return;
       else dayCtrl.handleAction(act, actEl);
       return;
     }
@@ -423,13 +423,14 @@ function bindEvents() {
       if (!$('voiceModal').hidden) return closeVoiceModal();
       if (!$('filterModal').hidden) return closeModal('filterModal');
       if (!$('taskModal').hidden) return closeModal('taskModal', () => resetDeleteConfirm(state));
+      if (!$('ruleModal')?.hidden) return rulesCtrl.closeRuleModal();
       if (!$('settingsModal').hidden) return closeModal('settingsModal', () => resetLogoutConfirm(state));
       if (state.searchQuery) { $('fieldSearch').value = ''; state.searchQuery = ''; render(); }
       return;
     }
     const tag = document.activeElement?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (!$('taskModal').hidden || !$('settingsModal').hidden || !$('voiceModal').hidden || isCommandPaletteOpen()) return;
+    if (!$('taskModal').hidden || !$('ruleModal')?.hidden || !$('settingsModal').hidden || !$('voiceModal').hidden || isCommandPaletteOpen()) return;
     if (e.key === '/') { e.preventDefault(); $('fieldSearch').focus(); }
     else if (e.code === 'KeyN') { e.preventDefault(); openTaskModal(appCtx, null); }
     else if (e.code === 'KeyV') { e.preventDefault(); openAiAssistant(); }
@@ -477,6 +478,7 @@ function init() {
     if (cached.telegram) state.telegram = cached.telegram; if (cached.obsidian) state.obsidian = cached.obsidian;
   }
   if (hasValidConfig(state.config) && state.tasks.length === 0) state.isInitialLoading = true;
+  syncRulesToJournalHabits(state.rules, state.journal);
   bindEvents(); render();
 
   if ('serviceWorker' in navigator) {

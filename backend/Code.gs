@@ -107,6 +107,7 @@ function doPost(e) {
     try {
       const ss = SpreadsheetApp.getActiveSpreadsheet();
       const journal = readJournalPayload_(ss);
+      const rules = readRulesPayload_(ss);
       const obsidian = getObsidianConfig_();
       obsidian.journalError = attachObsidianJournal_(journal);
       const obsTasks = isObsidianTasksEnabled_();
@@ -122,7 +123,8 @@ function doPost(e) {
         obsidian: obsidian,
         tasks: taskData.tasks,
         archived: taskData.archived,
-        journal: journal
+        journal: journal,
+        rules: rules
       });
     } catch (err) {
       return jsonResponse_({ ok: false, error: err && err.message ? err.message : 'Помилка читання таблиці' });
@@ -325,6 +327,23 @@ function doPost(e) {
       const journal = handleSaveJournalMeta_(ss, payload);
       const obsidianError = attachObsidianJournal_(journal);
       return jsonResponse_({ ok: true, sheetUrl: sheetUrl, journal: journal, obsidianError: obsidianError });
+    }
+
+    if (action === 'saveRules') {
+      const res = handleSaveRules_(ss, payload);
+      return jsonResponse_({ ok: true, sheetUrl: sheetUrl, rules: res.rules, journal: res.journal });
+    }
+
+    if (action === 'syncRulesCalendar') {
+      const res = handleSyncRulesCalendar_(ss);
+      return jsonResponse_({
+        ok: true,
+        sheetUrl: sheetUrl,
+        synced: res.synced,
+        removed: res.removed,
+        calendarName: res.calendarName,
+        rules: res.rules
+      });
     }
 
     return jsonResponse_({ ok: false, error: 'Невідома дія: ' + action });

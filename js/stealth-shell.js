@@ -4,6 +4,7 @@ const STORAGE_THEME_MODE = 'tasks_pwa_theme_mode';
 const VIEW_LABELS = {
   board: 'Дошка',
   day: 'День і Щоденник',
+  rules: 'Правила',
   calendar: 'Календар',
   dashboard: 'Дашборд'
 };
