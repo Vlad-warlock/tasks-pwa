@@ -36,7 +36,7 @@ function renderSkyshipSvg() {
 }
 
 function renderOctagonRadar(kovcheg) {
-  const cx = 170, cy = 148, rMax = 96;
+  const cx = 210, cy = 152, rMax = 96;
   const levels = KOVCHEG_STATS.map((st) => getStatProgress(kovcheg.stats[st.key]?.xp || 0).level);
   const maxLvl = Math.max(5, ...levels);
   const pt = (idx, radius) => {
@@ -66,7 +66,7 @@ function renderOctagonRadar(kovcheg) {
   }).join('');
 
   return `
-    <svg class="kov-radar-svg" viewBox="0 0 340 296" role="img" aria-label="Октагон 8 характеристик Ковчега">
+    <svg class="kov-radar-svg" viewBox="0 0 420 304" role="img" aria-label="Октагон 8 характеристик Ковчега">
       ${rings}${axes}
       <polygon class="kov-radar-area" points="${polyPoints}" />
       ${dots}${labels}

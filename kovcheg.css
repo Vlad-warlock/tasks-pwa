@@ -155,15 +155,20 @@
   left: 3%;
   bottom: 10px;
   width: 190px;
-  animation: kovFloat 5s ease-in-out infinite;
+  animation: kovFloat 7s ease-in-out infinite;
+  will-change: transform;
   pointer-events: none;
 }
 
 .kov-ship-svg { width: 100%; height: auto; display: block; }
 
 @keyframes kovFloat {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-7px); }
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -4px, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kov-ship-wrap { animation: none; }
 }
 
 .kov-island-node {
@@ -366,7 +371,7 @@
   gap: 12px;
 }
 
-.kov-radar-svg { width: 100%; max-width: 340px; height: auto; margin: 0 auto; display: block; }
+.kov-radar-svg { width: 100%; max-width: 390px; height: auto; margin: 0 auto; display: block; }
 .kov-radar-ring { fill: none; stroke: rgba(148, 163, 184, 0.18); stroke-width: 1; }
 .kov-radar-axis { stroke: rgba(148, 163, 184, 0.16); stroke-width: 1; }
 .kov-radar-area { fill: rgba(56, 189, 248, 0.22); stroke: #38bdf8; stroke-width: 2; }
