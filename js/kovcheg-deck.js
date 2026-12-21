@@ -188,24 +188,26 @@ export function renderDeckTab(kov, tasks = [], ui = {}) {
   const deckBodyHtml = deckMode === 'grid'
     ? `<div class="kov-bldg-grid">${models.map((m) => renderBuildingCardBody(m, res)).join('')}</div>`
     : `<div class="kov-deck-stage">
-        <div class="kov-ark-map" role="region" aria-label="Карта палуби Ковчега-Острова">
-          ${renderArkBlueprintSvg()}
-          <div class="kov-ark-hud-tl tabular">Платформа Ковчега · 8 секторів</div>
+        <div class="kov-ark-map" role="region" aria-label="3D-карта палуби Ковчега-Острова">
+          <div class="kov-ark-hud-tl tabular">Платформа Ковчега · 3D-мапа (8 секторів)</div>
           ${readyUpgrades > 0 ? `<div class="kov-ark-hud-tr tabular">Доступно апгрейдів: ${readyUpgrades}</div>` : ''}
-          ${models.map((m) => {
-            const cls = [
-              'kov-ark-pin',
-              m.st.key === selectedModel.st.key ? 'is-selected' : '',
-              m.affordable ? 'is-ready' : ''
-            ].filter(Boolean).join(' ');
-            return `
-              <button type="button" class="${cls}" style="left:${m.pos.x}%;top:${m.pos.y}%;--st-color:${m.st.color}"
-                      data-action="kov-select-stat" data-stat="${m.st.key}" aria-pressed="${m.st.key === selectedModel.st.key}">
-                <span class="kov-pin-beacon"></span>
-                <span class="kov-pin-name">${escapeHtml(m.st.building)}</span>
-                <span class="kov-pin-lvl tabular">Р.${m.bLvl}</span>
-              </button>`;
-          }).join('')}
+          <div class="kov-ark-plane">
+            ${renderArkBlueprintSvg()}
+            ${models.map((m) => {
+              const cls = [
+                'kov-ark-pin',
+                m.st.key === selectedModel.st.key ? 'is-selected' : '',
+                m.affordable ? 'is-ready' : ''
+              ].filter(Boolean).join(' ');
+              return `
+                <button type="button" class="${cls}" style="left:${m.pos.x}%;top:${m.pos.y}%;--st-color:${m.st.color}"
+                        data-action="kov-select-stat" data-stat="${m.st.key}" aria-pressed="${m.st.key === selectedModel.st.key}">
+                  <span class="kov-pin-beacon"></span>
+                  <span class="kov-pin-name">${escapeHtml(m.st.building)}</span>
+                  <span class="kov-pin-lvl tabular">Р.${m.bLvl}</span>
+                </button>`;
+            }).join('')}
+          </div>
         </div>
         <aside class="kov-sector-inspector">
           ${renderBuildingCardBody(selectedModel, res, 'is-inspector')}

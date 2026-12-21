@@ -178,12 +178,7 @@ function renderBridgeTab(state, kov, ark, nowInfo) {
       </div>`;
   })() : '';
 
-  const teleBadge = storm.mode === 'active'
-    ? `<span class="kov-tele-chip is-warn tabular">${escapeHtml(storm.title)}: ${storm.overdueCount} простроч.</span>`
-    : storm.mode === 'shielded'
-      ? `<span class="kov-tele-chip is-ok">Щит Ковчега · Відбито сьогодні</span>`
-      : `<span class="kov-tele-chip is-ok">Попутний вітер · Спокійно</span>`;
-
+  const courseLabel = selected ? `Курс: ${selected.name}` : 'Вільний політ · Оберіть острів';
   const sprintBtnAction = storm.mode === 'active' ? 'kov-repel-storm' : 'kov-sprint-5';
   const sprintBtnLabel = storm.mode === 'active' ? 'Відбити атаку (5 хв)' : 'Повний вперед (5 хв)';
 
@@ -192,9 +187,8 @@ function renderBridgeTab(state, kov, ark, nowInfo) {
       <div class="kov-stars" aria-hidden="true"></div>
       <div class="kov-stage-bar">
         <div class="kov-tele-group">
-          <span class="kov-tele-chip tabular"><strong>Ковчег · Рівень ${ark.level}</strong></span>
-          <span class="kov-tele-chip tabular">${ark.currentXp} / ${ark.nextXp} XP</span>
-          ${teleBadge}
+          <span class="kov-tele-chip tabular">Досвід Ковчега: <strong>${ark.currentXp} / ${ark.nextXp} XP</strong></span>
+          <span class="kov-tele-chip">${escapeHtml(courseLabel)}</span>
         </div>
         <button type="button" class="kov-sprint-btn" data-action="${sprintBtnAction}">
           <span>${sprintBtnLabel}</span>

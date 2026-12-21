@@ -1,26 +1,27 @@
 /* ===== TASKS PWA v4 — LINEAR STEALTH × CONCEPT A + COLLAPSIBLE SIDEBAR ===== */
 
 :root {
-  --bg-app: #0b0d11;
-  --bg-panel: #101319;
-  --bg-card: #151922;
-  --bg-card-hover: #1b202c;
-  --bg-elevated: #1c222e;
-  --border-subtle: rgba(255, 255, 255, 0.055);
-  --border-color: rgba(255, 255, 255, 0.085);
-  --border-strong: rgba(255, 255, 255, 0.15);
-  --text-main: #edf1f8;
-  --text-secondary: #b6c0d2;
-  --text-muted: #7f8a9e;
-  --accent: #5e6ad2;
-  --accent-hover: #4f5bc4;
-  --accent-soft: rgba(94, 106, 210, 0.16);
-  --accent-soft-strong: rgba(94, 106, 210, 0.24);
-  --accent-border: rgba(94, 106, 210, 0.45);
-  --accent-text: #c7d2fe;
-  --accent-glow: rgba(94, 106, 210, 0.35);
-  --obs: #a855f7;
-  --obs-soft: rgba(168, 85, 247, 0.14);
+  --bg-app: #080b10;
+  --bg-panel: #0d1118;
+  --bg-card: #121822;
+  --bg-card-hover: #18202d;
+  --bg-elevated: #1b2433;
+  --border-subtle: rgba(212, 168, 83, 0.09);
+  --border-color: rgba(212, 168, 83, 0.16);
+  --border-strong: rgba(212, 168, 83, 0.30);
+  --text-main: #f1efe9;
+  --text-secondary: #c5c0b4;
+  --text-muted: #8a8f9c;
+  --accent: #d4a853;
+  --accent-hover: #e2b866;
+  --accent-soft: rgba(212, 168, 83, 0.14);
+  --accent-soft-strong: rgba(212, 168, 83, 0.24);
+  --accent-border: rgba(212, 168, 83, 0.50);
+  --accent-text: #fde68a;
+  --accent-glow: rgba(212, 168, 83, 0.32);
+  --accent-ink: #0b0e14;
+  --obs: #38d9c0;
+  --obs-soft: rgba(56, 217, 192, 0.12);
   --font-num: ui-monospace, "Cascadia Code", SFMono-Regular, Menlo, monospace;
   --sidebar-w: 232px;
 }
@@ -42,6 +43,7 @@ body[data-theme-mode="oled"] {
   --accent-border: rgba(0, 229, 160, 0.48);
   --accent-text: #a7f3d0;
   --accent-glow: rgba(0, 229, 160, 0.35);
+  --accent-ink: #04130e;
   --radius: 4px;
 }
 
@@ -162,9 +164,9 @@ body[data-theme-mode="oled"] {
   }
 
   body.has-stealth-sidebar .topbar {
-    background: rgba(16, 19, 25, 0.92);
+    background: rgba(11, 15, 22, 0.94);
     backdrop-filter: blur(12px);
-    border-bottom: 1px solid var(--border-color);
+    border-bottom: 1px solid rgba(212, 168, 83, 0.2);
     padding: 8px 16px;
   }
   body.has-stealth-sidebar .topbar-inner {

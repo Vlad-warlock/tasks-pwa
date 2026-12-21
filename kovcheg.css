@@ -637,14 +637,25 @@
 
 .kov-ark-map {
   position: relative;
-  min-height: 360px;
+  min-height: 370px;
   aspect-ratio: 16 / 9;
   border-radius: var(--radius, 6px);
-  border: 1px solid rgba(212, 168, 83, 0.32);
+  border: 1px solid rgba(212, 168, 83, 0.34);
   background:
-    radial-gradient(circle at 50% 45%, rgba(20, 30, 48, 0.72), rgba(7, 10, 16, 0.96)),
-    #080b11;
+    radial-gradient(ellipse 85% 65% at 50% 42%, rgba(28, 42, 68, 0.58), rgba(7, 10, 16, 0.98)),
+    #070a10;
   overflow: hidden;
+  perspective: 1050px;
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.65);
+}
+
+.kov-ark-plane {
+  position: absolute;
+  inset: 0;
+  transform: rotateX(22deg) scale(0.97) translateY(-2%);
+  transform-origin: 50% 54%;
+  transform-style: preserve-3d;
+  filter: drop-shadow(0 26px 22px rgba(0, 0, 0, 0.72));
 }
 
 .kov-ark-blueprint {
@@ -658,12 +669,12 @@
 .kov-ark-hud-tl, .kov-ark-hud-tr {
   position: absolute;
   top: 9px;
-  z-index: 2;
+  z-index: 6;
   padding: 3px 8px;
   font-size: 11px;
   border-radius: var(--radius, 6px);
-  background: rgba(8, 11, 18, 0.78);
-  border: 1px solid rgba(212, 168, 83, 0.28);
+  background: rgba(8, 11, 18, 0.82);
+  border: 1px solid rgba(212, 168, 83, 0.3);
   color: #cbd5e1;
   pointer-events: none;
 }
@@ -672,37 +683,64 @@
 
 .kov-ark-pin {
   position: absolute;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%) translateZ(26px) rotateX(-22deg);
+  transform-style: preserve-3d;
   z-index: 3;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 5px 9px;
   border-radius: var(--radius, 6px);
-  background: rgba(10, 14, 22, 0.9);
-  border: 1px solid rgba(148, 163, 184, 0.34);
+  background: linear-gradient(180deg, rgba(19, 26, 40, 0.95), rgba(9, 13, 22, 0.95));
+  border: 1px solid rgba(148, 163, 184, 0.36);
   color: #e2e8f0;
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+  box-shadow: 0 12px 18px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+.kov-ark-pin::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 2px;
+  height: 15px;
+  transform: translateX(-50%);
+  background: linear-gradient(to bottom, var(--st-color, #d4a853), transparent);
+  pointer-events: none;
+}
+.kov-ark-pin::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 12px);
+  width: 10px;
+  height: 5px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: var(--st-color, #d4a853);
+  opacity: 0.45;
+  box-shadow: 0 0 10px var(--st-color, #d4a853);
+  pointer-events: none;
 }
 .kov-ark-pin:hover {
   border-color: var(--st-color, #d4a853);
-  transform: translate(-50%, -54%);
+  transform: translate(-50%, -56%) translateZ(38px) rotateX(-22deg);
 }
 .kov-ark-pin.is-selected {
-  background: rgba(18, 25, 38, 0.96);
+  background: linear-gradient(180deg, rgba(28, 36, 54, 0.98), rgba(12, 16, 26, 0.98));
   border-color: var(--st-color, #d4a853);
-  box-shadow: 0 0 0 1px var(--st-color, #d4a853), 0 0 18px rgba(212, 168, 83, 0.22);
+  box-shadow: 0 0 0 1px var(--st-color, #d4a853), 0 14px 24px rgba(0, 0, 0, 0.72), 0 0 20px rgba(212, 168, 83, 0.24);
   color: #ffffff;
-  z-index: 4;
+  transform: translate(-50%, -56%) translateZ(40px) rotateX(-22deg);
+  z-index: 5;
 }
 .kov-ark-pin.is-ready {
-  border-color: rgba(212, 168, 83, 0.85);
-  box-shadow: 0 0 14px rgba(212, 168, 83, 0.28);
+  border-color: rgba(212, 168, 83, 0.9);
+  box-shadow: 0 12px 20px rgba(0, 0, 0, 0.65), 0 0 16px rgba(212, 168, 83, 0.34);
 }
 .kov-pin-beacon {
   width: 8px;
