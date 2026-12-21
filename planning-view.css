@@ -640,7 +640,59 @@
   margin-bottom: 4px;
 }
 
+.plan-composer-collapsed {
+  display: none;
+}
+
 @media (max-width: 720px) {
+  .plan-top-bar {
+    gap: 8px;
+  }
+  .plan-heading {
+    display: none;
+  }
+  .plan-col-pick span {
+    display: none;
+  }
+  .plan-composer:not(.is-expanded) {
+    padding: 8px 10px;
+  }
+  .plan-composer:not(.is-expanded) .plan-composer-collapsed {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .plan-collapsed-trigger {
+    flex: 1;
+    text-align: left;
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 13.5px;
+    padding: 4px 2px;
+    cursor: pointer;
+  }
+  .plan-composer:not(.is-expanded) .plan-composer-input,
+  .plan-composer:not(.is-expanded) .plan-composer-bar {
+    display: none;
+  }
+  .plan-stage-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    width: 100%;
+    padding-bottom: 2px;
+  }
+  .plan-stage-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .plan-stage-tab {
+    flex: 0 0 auto;
+    padding: 5px 9px;
+    font-size: 12.5px;
+  }
   .plan-grid {
     grid-template-columns: 1fr;
   }

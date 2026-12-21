@@ -402,7 +402,7 @@ function bindEvents() {
   initBoardDragDrop(board, appCtx);
   initModalOrderControls(appCtx);
 
-  $('btnAdd').addEventListener('click', () => openTaskModal(appCtx, null));
+  $('btnAdd').addEventListener('click', () => { if (state.activeView === 'planning') { document.querySelector('.plan-composer')?.classList.add('is-expanded'); $('planDraftInput')?.focus(); } else openTaskModal(appCtx, null); });
   $('btnRefresh').addEventListener('click', () => refreshFromServer(false));
   $('btnRefreshMobile')?.addEventListener('click', () => { closeModal('settingsModal', () => resetLogoutConfirm(state)); refreshFromServer(false); });
   document.querySelector('.brand')?.addEventListener('click', () => { if (window.innerWidth <= 720) refreshFromServer(false); });

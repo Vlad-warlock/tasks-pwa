@@ -58,8 +58,14 @@
   .icon-btn { width: 36px; height: 36px; }
   .pill-btn { height: 36px; }
 
-  #btnRefresh { display: none; }
-  #btnTimers:not(.has-running):not(.has-done) { display: none; }
+  #btnRefresh,
+  #btnSettings { display: none; }
+  #btnTimers:not(.has-running):not(.has-done) {
+    width: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+  #btnTimers:not(.has-running):not(.has-done) #timersBtnLabel { display: none; }
 
   .mobile-filter-btn { position: relative; }
   .filter-count-dot {
@@ -510,4 +516,64 @@
   .vd-title-input { font-size: 16px; height: 38px; }
   .vd-selects select { min-height: 36px; font-size: 13.5px; }
   .voice-rec-actions .btn { min-height: 40px; }
+
+  /* iOS-шторка «Ще» (Linear / Things 3) */
+  .mobile-more-body { display: flex; flex-direction: column; gap: 14px; padding-bottom: 18px; }
+  .mobile-more-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .mobile-more-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 12px 6px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border-color);
+    background: var(--bg-card);
+    color: var(--text-main);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .mobile-more-tile.is-active {
+    border-color: var(--accent);
+    background: rgba(59, 130, 246, 0.16);
+    color: #dbeafe;
+  }
+  .mobile-more-ico { font-size: 17px; line-height: 1; }
+  .mobile-more-sec { display: flex; flex-direction: column; gap: 6px; }
+  .mobile-more-label { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+  .mobile-more-spheres { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .mobile-more-sphere {
+    height: 34px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border-color);
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .mobile-more-sphere.is-active {
+    border-color: var(--accent);
+    background: rgba(59, 130, 246, 0.18);
+    color: #ffffff;
+  }
+  .mobile-more-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .mobile-more-action {
+    height: 38px;
+    padding: 0 10px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border-color);
+    background: var(--bg-card);
+    color: var(--text-main);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .mobile-more-action.is-obs {
+    border-color: rgba(168, 85, 247, 0.4);
+    background: rgba(168, 85, 247, 0.14);
+    color: #e9d5ff;
+  }
 }

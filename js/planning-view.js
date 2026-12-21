@@ -148,7 +148,11 @@ export function renderPlanningView(state) {
         </div>
       </div>
 
-      <form class="plan-composer" id="planComposerForm">
+      <form class="plan-composer${ui.draftText || ui.recording || ui.transcribing ? ' is-expanded' : ''}" id="planComposerForm">
+        <div class="plan-composer-collapsed">
+          <button type="button" class="plan-collapsed-trigger" data-action="plan-expand-composer">✎ Записати швидку думку…</button>
+          <button type="button" class="plan-mic-btn${ui.recording ? ' is-recording' : ''}" data-action="plan-voice-toggle"${ui.transcribing ? ' disabled' : ''}>${ui.transcribing ? '…' : (ui.recording ? '■ Стоп' : '🎙 Голос')}</button>
+        </div>
         <textarea id="planDraftInput" class="plan-composer-input" rows="3" placeholder="Запиши або надиктуй будь-яку думку, ідею чи тему на подумати… (Ctrl+Enter — зберегти)">${escapeHtml(ui.draftText || '')}</textarea>
         <div class="plan-composer-bar">
           <div class="plan-sphere-group" role="group" aria-label="Сфера думки">

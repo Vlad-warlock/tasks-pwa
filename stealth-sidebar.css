@@ -537,12 +537,12 @@ body[data-theme-mode="oled"] {
 /* ===== MOBILE CENTER VOICE BUTTON IN TABBAR ===== */
 @media (max-width: 720px) {
   .mobile-tabbar {
-    grid-template-columns: 1fr 1fr 1fr 44px 1fr 1fr 1fr !important;
+    grid-template-columns: 1fr 1fr 54px 1fr 1fr !important;
     align-items: center;
     gap: 2px;
   }
   .mobile-tab-btn {
-    font-size: 10px;
+    font-size: 11px;
   }
   .fab-group .fab-voice {
     display: none !important;

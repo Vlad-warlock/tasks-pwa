@@ -15,15 +15,15 @@
   <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./styles.css?v=45">
-  <link rel="stylesheet" href="./board-views.css?v=45">
-  <link rel="stylesheet" href="./day-view.css?v=45">
-  <link rel="stylesheet" href="./rules-view.css?v=45">
-  <link rel="stylesheet" href="./planning-view.css?v=45">
-  <link rel="stylesheet" href="./mobile.css?v=45">
-  <link rel="stylesheet" href="./ai-companion.css?v=45">
-  <link rel="stylesheet" href="./responsive.css?v=45">
-  <link rel="stylesheet" href="./stealth-sidebar.css?v=45">
+  <link rel="stylesheet" href="./styles.css?v=46">
+  <link rel="stylesheet" href="./board-views.css?v=46">
+  <link rel="stylesheet" href="./day-view.css?v=46">
+  <link rel="stylesheet" href="./rules-view.css?v=46">
+  <link rel="stylesheet" href="./planning-view.css?v=46">
+  <link rel="stylesheet" href="./mobile.css?v=46">
+  <link rel="stylesheet" href="./ai-companion.css?v=46">
+  <link rel="stylesheet" href="./responsive.css?v=46">
+  <link rel="stylesheet" href="./stealth-sidebar.css?v=46">
 </head>
 <body>
   <aside class="stealth-sidebar" id="stealthSidebar" aria-label="Бокова навігація">
@@ -184,6 +184,12 @@
             <span class="overdue-dot" id="mobileOverdueDot" hidden></span>
           </button>
 
+          <button type="button" class="icon-btn mobile-only-flex" id="btnMobileMore" aria-label="Меню та розділи" title="Ще">
+            <svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true">
+              <circle cx="4.5" cy="10" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="15.5" cy="10" r="1.5"/>
+            </svg>
+          </button>
+
           <button type="button" class="icon-btn" id="btnRefresh" aria-label="Оновити список" title="Оновити (R)">
             <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M16.5 10a6.5 6.5 0 1 1-1.9-4.6L16.5 7.2"/><path d="M16.5 3.5v3.7h-3.7"/>
@@ -311,34 +317,22 @@
       <span>Дошка</span>
       <span class="tabbar-overdue-dot" id="tabbarOverdueDot" hidden></span>
     </button>
-    <button type="button" class="mobile-tab-btn" data-view="planning">
-      <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M4 14.5 13.8 4.7a1.7 1.7 0 0 1 2.4 2.4L6.4 16.9 3.2 17.5l.8-3Z"/>
-      </svg>
-      <span>План</span>
-    </button>
     <button type="button" class="mobile-voice-center-btn" id="btnMobileVoiceCenter" aria-label="Голосовий запис та ШІ" title="Голосовий запис">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>
       </svg>
     </button>
-    <button type="button" class="mobile-tab-btn" data-view="rules">
+    <button type="button" class="mobile-tab-btn" data-view="planning">
       <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M10 3l2.2 4.5L17 8.2l-3.5 3.4.8 4.8L10 14l-4.3 2.4.8-4.8L3 8.2l4.8-.7L10 3Z"/>
+        <path d="M4 14.5 13.8 4.7a1.7 1.7 0 0 1 2.4 2.4L6.4 16.9 3.2 17.5l.8-3Z"/>
       </svg>
-      <span>Правила</span>
+      <span>Плани</span>
     </button>
-    <button type="button" class="mobile-tab-btn" data-view="calendar">
+    <button type="button" class="mobile-tab-btn" id="btnMobileMoreTab" aria-label="Усі розділи та дії">
       <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8.5h14M7 2.5v3M13 2.5v3"/>
+        <path d="M3.5 6h13M3.5 10h13M3.5 14h13"/>
       </svg>
-      <span>Календар</span>
-    </button>
-    <button type="button" class="mobile-tab-btn" data-view="dashboard">
-      <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M3.5 15.5V9.5M8.5 15.5V5.5M13.5 15.5v-4M17 15.5V7.5"/>
-      </svg>
-      <span>Дашборд</span>
+      <span>Ще</span>
     </button>
   </nav>
 
@@ -1004,8 +998,51 @@
     </div>
   </div>
 
+  <!-- Мобільна шторка «Ще» (розділи, сфери, дії) -->
+  <div class="modal-backdrop" id="mobileMoreModal" hidden>
+    <div class="modal-sheet mobile-more-sheet" role="dialog" aria-modal="true" aria-labelledby="mobileMoreTitle">
+      <div class="modal-head">
+        <h2 class="modal-title" id="mobileMoreTitle">Розділи та дії</h2>
+        <button type="button" class="icon-btn" data-close="mobileMoreModal" aria-label="Закрити">&times;</button>
+      </div>
+      <div class="modal-body mobile-more-body">
+        <div class="mobile-more-grid">
+          <button type="button" class="mobile-more-tile" data-more-view="calendar">
+            <span class="mobile-more-ico" aria-hidden="true">◷</span>
+            <span>Календар</span>
+          </button>
+          <button type="button" class="mobile-more-tile" data-more-view="dashboard">
+            <span class="mobile-more-ico" aria-hidden="true">◔</span>
+            <span>Статистика</span>
+          </button>
+          <button type="button" class="mobile-more-tile" data-more-view="rules">
+            <span class="mobile-more-ico" aria-hidden="true">✦</span>
+            <span>Правила</span>
+          </button>
+        </div>
+
+        <div class="mobile-more-sec">
+          <div class="mobile-more-label">Сфера</div>
+          <div class="mobile-more-spheres">
+            <button type="button" class="mobile-more-sphere is-active" data-more-sphere="Усі">Усі</button>
+            <button type="button" class="mobile-more-sphere" data-more-sphere="Крипта">Крипта</button>
+            <button type="button" class="mobile-more-sphere" data-more-sphere="Навчання">Навчання</button>
+            <button type="button" class="mobile-more-sphere" data-more-sphere="Життя">Життя</button>
+          </div>
+        </div>
+
+        <div class="mobile-more-actions">
+          <button type="button" class="mobile-more-action is-obs" data-more-action="obsidian">Obsidian Inbox</button>
+          <button type="button" class="mobile-more-action" data-more-action="refresh">Оновити дані</button>
+          <button type="button" class="mobile-more-action" data-more-action="timers">Фокус-таймер</button>
+          <button type="button" class="mobile-more-action" data-more-action="settings">Налаштування</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js?v=45"></script>
+  <script type="module" src="./js/app.js?v=46"></script>
 </body>
 </html>

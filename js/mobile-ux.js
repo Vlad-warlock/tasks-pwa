@@ -3,6 +3,15 @@ import { audioFx, haptic } from './fx.js';
 
 const $ = (id) => document.getElementById(id);
 let lastScrolledStatus = null;
+const MORE_VIEWS = new Set(['calendar', 'dashboard', 'rules']);
+const MOBILE_VIEW_TITLES = {
+  board: 'Дошка',
+  planning: 'Планування',
+  day: 'День',
+  rules: 'Правила',
+  calendar: 'Календар',
+  dashboard: 'Статистика'
+};
 
 export function isMobileViewport() {
   return window.innerWidth <= 720;
@@ -64,9 +73,30 @@ function syncFilterSheet(state, stats) {
 }
 
 export function syncMobileChrome(state, stats) {
+  const isMob = isMobileViewport();
+  const brandTitle = document.querySelector('.brand-title');
+  if (brandTitle) {
+    brandTitle.textContent = isMob ? (MOBILE_VIEW_TITLES[state.activeView] || 'Задачі') : 'Задачі';
+  }
+
   document.querySelectorAll('#mobileTabBar [data-view]').forEach((btn) => {
     btn.classList.toggle('is-active', btn.dataset.view === state.activeView);
   });
+  $('btnMobileMoreTab')?.classList.toggle('is-active', MORE_VIEWS.has(state.activeView));
+
+  document.querySelectorAll('#mobileMoreModal [data-more-view]').forEach((btn) => {
+    btn.classList.toggle('is-active', btn.dataset.moreView === state.activeView);
+  });
+  document.querySelectorAll('#mobileMoreModal [data-more-sphere]').forEach((btn) => {
+    btn.classList.toggle('is-active', btn.dataset.moreSphere === state.activeSphere);
+  });
+
+  const addFab = $('btnAdd');
+  if (addFab) {
+    const showFab = !isMob || state.activeView === 'board' || state.activeView === 'calendar' || state.activeView === 'planning';
+    addFab.hidden = !showFab;
+  }
+
   const tabDot = $('tabbarOverdueDot');
   if (tabDot) tabDot.hidden = stats.overdueCount === 0;
 
@@ -160,6 +190,59 @@ export function initMobileUx({ state, render, dayCtrl, openModal, closeModal, cl
   $('btnMobileFilters')?.addEventListener('click', () => {
     audioFx.playClick();
     openModal('filterModal');
+  });
+
+  const openMoreSheet = () => {
+    audioFx.playClick();
+    openModal('mobileMoreModal');
+  };
+  $('btnMobileMoreTab')?.addEventListener('click', openMoreSheet);
+  $('btnMobileMore')?.addEventListener('click', openMoreSheet);
+
+  $('mobileMoreModal')?.addEventListener('click', (e) => {
+    const viewBtn = e.target.closest('[data-more-view]');
+    if (viewBtn) {
+      dayCtrl.flush();
+      audioFx.playClick();
+      state.activeView = viewBtn.dataset.moreView;
+      closeModal('mobileMoreModal');
+      render();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      return;
+    }
+    const sphereBtn = e.target.closest('[data-more-sphere]');
+    if (sphereBtn) {
+      audioFx.playClick();
+      state.activeSphere = sphereBtn.dataset.moreSphere;
+      closeModal('mobileMoreModal');
+      render();
+      return;
+    }
+    const actBtn = e.target.closest('[data-more-action]');
+    if (actBtn) {
+      audioFx.playClick();
+      closeModal('mobileMoreModal');
+      const act = actBtn.dataset.moreAction;
+      if (act === 'settings') $('btnSettings')?.click();
+      else if (act === 'refresh') $('btnRefresh')?.click();
+      else if (act === 'timers') $('btnTimers')?.click();
+      else if (act === 'obsidian') $('btnSbObsidian')?.click();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && $('mobileMoreModal') && !$('mobileMoreModal').hidden) {
+      closeModal('mobileMoreModal');
+    }
+  });
+
+  $('board')?.addEventListener('click', (e) => {
+    const expandBtn = e.target.closest('[data-action="plan-expand-composer"]');
+    if (!expandBtn) return;
+    e.stopPropagation();
+    const form = expandBtn.closest('.plan-composer');
+    form?.classList.add('is-expanded');
+    $('planDraftInput')?.focus();
   });
 
   $('mobileActiveFilters')?.addEventListener('click', (e) => {
@@ -281,6 +364,7 @@ function initSheetSwipeClose({ closeModal, closeVoiceModal, onResetTask, onReset
   const configs = [
     { id: 'taskModal', close: () => closeModal('taskModal', onResetTask) },
     { id: 'filterModal', close: () => closeModal('filterModal') },
+    { id: 'mobileMoreModal', close: () => closeModal('mobileMoreModal') },
     { id: 'settingsModal', close: () => closeModal('settingsModal', onResetSettings) },
     { id: 'voiceModal', close: () => (closeVoiceModal ? closeVoiceModal() : closeModal('voiceModal')) }
   ];
