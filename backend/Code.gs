@@ -31,6 +31,8 @@ function onOpen() {
     .addItem('Встановити / змінити секретний PIN', 'promptSetSecretPin')
     .addItem('Встановити Gemini API ключ (голос)', 'promptSetGeminiKey')
     .addItem('Увімкнути тригери Telegram', 'setupTelegramTriggers')
+    .addItem('Увімкнути 24/7 Автопілот (Архів + Календар + Obsidian)', 'setupAutopilotTriggers')
+    .addItem('Запустити Автопілот зараз', 'runAutopilotFromSheet')
     .addItem('Скинути блокування невдалих входів', 'resetRateLimitFromSheet')
     .addToUi();
 }
@@ -288,6 +290,31 @@ function doPost(e) {
       return jsonResponse_({ ok: true, kovcheg: handleSaveKovcheg_(payload) });
     } catch (err) {
       return jsonResponse_({ ok: false, error: err && err.message ? err.message : 'Не вдалося зберегти Ковчег' });
+    }
+  }
+
+  if (action === 'getAutopilotStatus') {
+    try {
+      return jsonResponse_({ ok: true, autopilot: getAutopilotStatus_() });
+    } catch (err) {
+      return jsonResponse_({ ok: false, error: err && err.message ? err.message : 'Помилка статусу автопілота' });
+    }
+  }
+
+  if (action === 'saveAutopilotConfig') {
+    try {
+      return jsonResponse_({ ok: true, autopilot: handleSaveAutopilotConfig_(payload) });
+    } catch (err) {
+      return jsonResponse_({ ok: false, error: err && err.message ? err.message : 'Не вдалося налаштувати автопілот' });
+    }
+  }
+
+  if (action === 'runAutopilotNow') {
+    try {
+      const apRes = nightlyAutopilot();
+      return jsonResponse_({ ok: Boolean(apRes && apRes.ok), report: apRes && apRes.report, error: apRes && apRes.error });
+    } catch (err) {
+      return jsonResponse_({ ok: false, error: err && err.message ? err.message : 'Помилка запуску автопілота' });
     }
   }
 

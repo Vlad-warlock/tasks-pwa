@@ -224,6 +224,63 @@ function setupTelegramTriggers() {
   ScriptApp.newTrigger('tgCheckDeadlines').timeBased().everyMinutes(15).create();
 }
 
+function readKovchegSafe_() {
+  try {
+    return typeof readKovchegState_ === 'function' ? readKovchegState_() : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function buildKovchegBriefingBlock_(tasks, overdueCount) {
+  const kov = readKovchegSafe_();
+  if (!kov) return '';
+  let totalXp = 0;
+  const stats = kov.stats || {};
+  const keys = Object.keys(stats);
+  for (let i = 0; i < keys.length; i++) {
+    totalXp += Math.max(0, Number((stats[keys[i]] && stats[keys[i]].xp) || 0));
+  }
+  const arkLvl = Math.floor(totalXp / 180) + 1;
+  const res = kov.resources || {};
+  const islands = Array.isArray(kov.islands) ? kov.islands : [];
+  let activeIsl = null;
+  for (let j = 0; j < islands.length; j++) {
+    if (islands[j].id === kov.activeIslandId && islands[j].status !== 'done') {
+      activeIsl = islands[j];
+      break;
+    }
+  }
+  if (!activeIsl) {
+    for (let k = 0; k < islands.length; k++) {
+      if (islands[k].status !== 'done') { activeIsl = islands[k]; break; }
+    }
+  }
+
+  let islandPart = 'курс не задано';
+  if (activeIsl) {
+    const tagLow = String(activeIsl.tag || '').toLowerCase();
+    let islTotal = 0;
+    let islDone = 0;
+    for (let t = 0; t < tasks.length; t++) {
+      const hay = (String(tasks[t].notes || '') + ' ' + String(tasks[t].task || '')).toLowerCase();
+      if (tagLow && hay.indexOf(tagLow) !== -1) {
+        islTotal++;
+        if (tasks[t].done) islDone++;
+      }
+    }
+    const pct = islTotal > 0 ? Math.round((islDone / islTotal) * 100) : 0;
+    islandPart = '🏝 <b>' + escapeTgHtml_(activeIsl.name) + '</b> (' + pct + '%)';
+  }
+
+  const stormPart = overdueCount > 0
+    ? '⚡ Шторм (' + overdueCount + ' простр.)'
+    : '🛡 Чисте небо';
+  const resPart = '🪵' + (res.wood || 0) + ' · ✨' + (res.essence || 0) + ' · 💎' + (res.crystals || 0);
+  return '⛵ <b>Ковчег · Рів. ' + arkLvl + '</b> · ' + stormPart + '\n' +
+    '<blockquote>' + islandPart + '\nРесурси: ' + resPart + '</blockquote>';
+}
+
 function readJournalSafe_(ss) {
   try {
     return readJournalPayload_(ss);
@@ -288,7 +345,7 @@ function handleSaveTelegramConfig_(payload) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const welcomeMsg = buildWelcomeMessage_(ss);
   const welcomeMarkup = buildWebAppMarkup_(chatId, [
-    [{ text: '🚀 Відкрити Задачі PRO', view: 'board' }],
+    [{ text: '⛵ Небесний Ковчег', view: 'kovcheg' }, { text: '🚀 Дошка', view: 'board' }],
     [{ text: '🎯 Вкладка «День»', view: 'day' }, { text: '📊 Дашборд', view: 'dashboard' }]
   ]);
 
@@ -341,10 +398,13 @@ function buildMorningMessage_(ss) {
   const activeHabits = (journal.habits || []).filter(function(h) { return h && h.active !== false; });
 
   const lines = [
-    '☀️ <b>Ранковий брифінг · ' + todayLabel + '</b>',
+    '🧭 <b>Ранковий брифінг Штурмана · ' + todayLabel + '</b>',
     '',
     '<blockquote>🔥 Прострочені: <b>' + overdue.length + '</b>  |  📅 Сьогодні: <b>' + todayTasks.length + '</b>  |  ⚡ Фокус: <b>' + focusTasks.length + '</b></blockquote>'
   ];
+
+  const kovBlock = buildKovchegBriefingBlock_(tasks, overdue.length);
+  if (kovBlock) lines.push('\n' + kovBlock);
 
   if (entry && entry.focus) {
     lines.push('\n🎯 <b>Фокус дня</b>\n<blockquote>' + escapeTgHtml_(entry.focus) + '</blockquote>');
@@ -386,7 +446,7 @@ function handleTestTelegram_() {
   try { setTelegramMenuButton_(cfg.token); } catch (_) {}
   const msg = buildMorningMessage_(SpreadsheetApp.getActiveSpreadsheet());
   const markup = buildWebAppMarkup_(cfg.chatId, [
-    [{ text: '🚀 Відкрити дошку', view: 'board' }, { text: '🎯 План дня', view: 'day' }]
+    [{ text: '⛵ Ковчег', view: 'kovcheg' }, { text: '🚀 Дошка', view: 'board' }, { text: '🎯 День', view: 'day' }]
   ]);
   sendTelegramHtml_(cfg.token, cfg.chatId, msg, markup);
   return { sent: true };
@@ -397,7 +457,7 @@ function tgMorningDigest() {
   if (!cfg.enabled || !cfg.token || !cfg.chatId) return;
   const msg = buildMorningMessage_(SpreadsheetApp.getActiveSpreadsheet());
   const markup = buildWebAppMarkup_(cfg.chatId, [
-    [{ text: '🚀 Відкрити дошку', view: 'board' }, { text: '🎯 План дня', view: 'day' }]
+    [{ text: '⛵ Ковчег', view: 'kovcheg' }, { text: '🚀 Дошка', view: 'board' }, { text: '🎯 День', view: 'day' }]
   ]);
   sendTelegramHtml_(cfg.token, cfg.chatId, msg, markup);
 }
@@ -422,13 +482,17 @@ function tgEveningDigest() {
   const doneHabits = entry && Array.isArray(entry.doneHabits) ? entry.doneHabits.length : 0;
   const ratingText = entry && entry.rating ? '<b>' + entry.rating + '/10</b>' : '<i>ще не виставлено</i>';
 
+  const overdueCount = tasks.filter(function(t) { return !t.done && t.deadline && t.deadline < today; }).length;
+  const kovEvening = buildKovchegBriefingBlock_(tasks, overdueCount);
+
   const lines = [
-    '🌙 <b>Вечірній підсумок · ' + todayLabel + '</b>',
+    '🌙 <b>Вечірній підсумок вахти · ' + todayLabel + '</b>',
     '',
     '📊 <b>Загальний прогрес</b>\n' + tgProgressBar_(doneCount, tasks.length),
     '',
     '<blockquote>🌿 <b>Чекін дня:</b> звички <b>' + doneHabits + '/' + activeHabits.length + '</b> · оцінка ' + ratingText + '</blockquote>'
   ];
+  if (kovEvening) lines.push('\n' + kovEvening);
 
   if (remaining.length) {
     const remList = remaining.slice(0, 6).map(function(t) { return formatRichTaskLine_(t, t.deadline !== today); }).join('\n');
@@ -440,7 +504,7 @@ function tgEveningDigest() {
 
   lines.push('\n✍️ <i>Зафіксуй перемоги дня та постав оцінку перед сном.</i>');
   const markup = buildWebAppMarkup_(cfg.chatId, [
-    [{ text: '🌙 Підсумувати день', view: 'day' }, { text: '🚀 Дошка', view: 'board' }]
+    [{ text: '⛵ Ковчег', view: 'kovcheg' }, { text: '🌙 День', view: 'day' }, { text: '🚀 Дошка', view: 'board' }]
   ]);
   sendTelegramHtml_(cfg.token, cfg.chatId, lines.join('\n'), markup);
 }
