@@ -411,3 +411,69 @@
   .kov-nav-form { flex-direction: column; }
   .kov-bldg-grid { grid-template-columns: 1fr; }
 }
+
+/* Phase 2: Deck Upgrades, Companion Evolution & Victory Garden */
+.kov-deck-summary { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.kov-bldg-badges { display: inline-flex; align-items: center; gap: 5px; }
+.kov-bonus-pill {
+  padding: 2px 6px;
+  font-size: 10.5px;
+  font-weight: 600;
+  border-radius: var(--radius, 6px);
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.36);
+  color: #6ee7b7;
+}
+
+.kov-companion-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  margin-top: 2px;
+  border-radius: var(--radius, 6px);
+  background: rgba(10, 14, 22, 0.55);
+  border: 1px solid var(--border-color);
+}
+.kov-crest-svg { width: 32px; height: 32px; flex-shrink: 0; }
+.kov-companion-info { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; }
+.kov-evo-pips { display: inline-flex; gap: 3px; flex-shrink: 0; }
+.kov-evo-pip { width: 6px; height: 6px; border-radius: 50%; background: rgba(148, 163, 184, 0.25); }
+.kov-evo-pip.is-on { background: var(--st-color, #38bdf8); box-shadow: 0 0 6px var(--st-color, #38bdf8); }
+.kov-evo-hint { font-size: 10.5px; color: var(--text-muted); opacity: 0.85; }
+
+.kov-upg-foot {
+  margin-top: auto;
+  padding-top: 6px;
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.kov-cost-row { display: flex; gap: 4px; flex-wrap: wrap; }
+.kov-cost-pill {
+  padding: 2px 6px;
+  font-size: 11px;
+  border-radius: var(--radius, 6px);
+  background: rgba(16, 22, 33, 0.75);
+  border: 1px solid var(--border-color);
+  color: var(--text-main);
+}
+.kov-cost-pill.is-lack { border-color: rgba(244, 63, 94, 0.35); color: #fda4af; opacity: 0.85; }
+.kov-upg-btn { padding: 4px 10px; font-size: 11.5px; }
+.kov-upg-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.kov-tree-svg { width: 38px; height: 42px; flex-shrink: 0; }
+.kov-tree-ready {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 9px 11px;
+  border-radius: var(--radius, 6px);
+  background: rgba(56, 189, 248, 0.1);
+  border: 1px solid rgba(56, 189, 248, 0.36);
+}

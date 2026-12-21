@@ -4,10 +4,11 @@ import { addCustomHabit } from './journal-store.js';
 import { apiPost, hasValidConfig } from './api.js';
 import { startFocusTimer } from './timers-dock.js';
 import {
-  KOVCHEG_STATS, STAT_MAP, getStatProgress, getArkOverview, getCompanionStage,
+  KOVCHEG_STATS, STAT_MAP, getStatProgress, getArkOverview,
   mapTaskToStats, mapHabitToStats, mapTimerToStats, awardKovchegXp,
-  computeIslandProgress, buildFallbackIslandPlan, addIslandFromPlan
+  upgradeBuilding, computeIslandProgress, buildFallbackIslandPlan, addIslandFromPlan
 } from './kovcheg-store.js';
+import { renderDeckTab } from './kovcheg-deck.js';
 
 const PRESET_GOALS = ['Скинути 10 кг', 'Запустити власний IT-проєкт', 'Системне вивчення англійської'];
 
@@ -215,68 +216,6 @@ function renderBridgeTab(state, kov, ark, nowInfo) {
     </section>`;
 }
 
-function renderDeckTab(kov) {
-  const doneIslands = (kov.islands || []).filter((i) => i.status === 'done');
-  const buildingsHtml = KOVCHEG_STATS.map((st) => {
-    const raw = kov.stats[st.key] || { xp: 0, buildingLvl: 1 };
-    const prog = getStatProgress(raw.xp);
-    return `
-      <div class="kov-bldg-card" style="--st-color:${st.color}">
-        <div class="kov-bldg-top">
-          <strong>${escapeHtml(st.building)}</strong>
-          <span class="kov-lvl-badge tabular">Рів. ${prog.level}</span>
-        </div>
-        <div class="kov-bldg-sub">${escapeHtml(st.name)}</div>
-        <div class="kov-companion-row">
-          <span>${escapeHtml(st.companion)}</span>
-          <span class="kov-muted">${escapeHtml(getCompanionStage(prog.level))}</span>
-        </div>
-        <div class="kov-prog-track"><div class="kov-prog-fill" style="width:${prog.pct}%;background:${st.color}"></div></div>
-        <div class="kov-bldg-xp tabular">${prog.currentXp} / ${prog.nextXp} XP</div>
-      </div>`;
-  }).join('');
-
-  const gardenHtml = doneIslands.length
-    ? `<div class="kov-garden-grid">${doneIslands.map((isl) => `
-        <div class="kov-tree-card">
-          <span class="kov-tree-ico" aria-hidden="true">✦</span>
-          <div>
-            <strong>${escapeHtml(isl.name)}</strong>
-            <div class="kov-muted">${escapeHtml(STAT_MAP[isl.statKey]?.name || '')} · ${escapeHtml(isl.tag)}</div>
-          </div>
-        </div>`).join('')}</div>`
-    : '<p class="kov-muted">Завершуйте Острови-Цілі на Містку — кожна велика перемога садить дерево в Саду перемог.</p>';
-
-  const logHtml = (kov.log || []).length
-    ? `<div class="kov-log-list">${kov.log.slice(0, 8).map((item) => `
-        <div class="kov-log-row">
-          <span class="kov-log-label">${escapeHtml(item.label)}</span>
-          <span class="kov-log-xp tabular">+${item.xp} XP · ${item.stats.map((k) => escapeHtml(STAT_MAP[k]?.short || k)).join(' + ')}</span>
-        </div>`).join('')}</div>`
-    : '<p class="kov-muted">Закрийте задачу, завершіть Фокус-таймер або відмітьте звичку — досвід нарахується автоматично.</p>';
-
-  return `
-    <section class="kov-card">
-      <div class="kov-card-head">
-        <div>
-          <h3 class="kov-card-title">Палуба: 8 будівель та супутники</h3>
-          <div class="kov-card-sub">Будівлі не руйнуються і прогрес не згорає — кожна дія підсилює Ковчег</div>
-        </div>
-      </div>
-      <div class="kov-bldg-grid">${buildingsHtml}</div>
-    </section>
-    <section class="kov-bento">
-      <article class="kov-card">
-        <h3 class="kov-card-title">Сад перемог (${doneIslands.length})</h3>
-        ${gardenHtml}
-      </article>
-      <article class="kov-card">
-        <h3 class="kov-card-title">Бортовий журнал XP</h3>
-        ${logHtml}
-      </article>
-    </section>`;
-}
-
 function renderStatsTab(kov, ark) {
   const rowsHtml = KOVCHEG_STATS.map((st) => {
     const prog = getStatProgress(kov.stats[st.key]?.xp || 0);
@@ -321,7 +260,7 @@ export function renderKovchegView(state, nowInfo = getTodayLocal()) {
   const sub = state.kovchegUi?.subtab || 'bridge';
 
   const body = sub === 'deck'
-    ? renderDeckTab(kov)
+    ? renderDeckTab(kov, state.tasks)
     : sub === 'stats'
       ? renderStatsTab(kov, ark)
       : renderBridgeTab(state, kov, ark, nowInfo);
@@ -366,9 +305,19 @@ export function createKovchegController({ state, render, saveCache, saveKovchegC
 
   function onTaskCompleted(task) {
     if (!task) return;
-    const stats = mapTaskToStats(task, state.kovcheg.islands);
+    const islands = state.kovcheg.islands || [];
+    const txt = `${task.task || ''} ${task.notes || ''}`.toLowerCase();
+    const matchedIsland = islands.find((isl) => isl.status === 'active' && isl.tag && txt.includes(isl.tag.toLowerCase())) || null;
+    const stats = mapTaskToStats(task, islands);
     const xp = task.priority === 'Високий' ? 35 : task.priority === 'Низький' ? 15 : 25;
-    applyAward({ stats, xp, label: task.task || 'Задача', resources: { wood: 3, essence: 2 } }, '');
+    const crystals = (task.priority === 'Високий' || matchedIsland) ? 1 : 0;
+    applyAward({ stats, xp, label: task.task || 'Задача', resources: { wood: 3, essence: 2, crystals } }, '');
+    if (matchedIsland) {
+      const prog = computeIslandProgress(matchedIsland, state.tasks);
+      if (prog.total > 0 && prog.done === prog.total) {
+        showToast(`Острів «${matchedIsland.name}» на 100%! Завершіть його, щоб посадити дерево в Саду перемог`, 'success');
+      }
+    }
   }
 
   function onTimerCompleted({ label, minutes }) {
@@ -455,6 +404,18 @@ export function createKovchegController({ state, render, saveCache, saveKovchegC
     if (act === 'kov-clear-draft') { state.kovchegUi.draftPlan = null; audioFx.playClick(); render(); return true; }
     if (act === 'kov-commit-plan') { commitDraftPlan(); return true; }
     if (act === 'kov-open-tag') { state.activeTag = actEl.dataset.tag || ''; state.activeView = 'board'; audioFx.playClick(); render(); return true; }
+    if (act === 'kov-upgrade-building') {
+      const res = upgradeBuilding(state.kovcheg, actEl.dataset.stat);
+      if (!res.ok) {
+        showToast(res.reason === 'max' ? 'Будівля вже максимального рівня' : 'Недостатньо ресурсів для покращення', 'error');
+        return true;
+      }
+      syncKovcheg();
+      audioFx.playSuccess();
+      showToast(`«${res.building}» покращено до рівня ${res.newLevel} (+${res.bonusPct}% XP · ${res.statName})`, 'success');
+      render();
+      return true;
+    }
     if (act === 'kov-complete-island') {
       const isl = (state.kovcheg.islands || []).find((i) => i.id === actEl.dataset.id);
       if (isl && isl.status !== 'done') {

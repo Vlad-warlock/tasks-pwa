@@ -201,11 +201,38 @@ export function getArkOverview(kovcheg) {
   };
 }
 
+export const MAX_BUILDING_LVL = 20;
+
+export function getBuildingXpBonusPct(buildingLvl) {
+  return Math.max(0, (Math.min(MAX_BUILDING_LVL, Number(buildingLvl) || 1) - 1) * 5);
+}
+
+export function getBuildingUpgradeCost(buildingLvl) {
+  const lvl = Math.max(1, Math.min(MAX_BUILDING_LVL, Number(buildingLvl) || 1));
+  return {
+    wood: 6 + (lvl - 1) * 5,
+    essence: 4 + (lvl - 1) * 4,
+    crystals: lvl >= 3 ? (lvl - 2) * 2 : 0
+  };
+}
+
+export function canAffordUpgrade(resources, cost) {
+  const r = resources || {};
+  return (r.wood || 0) >= (cost.wood || 0)
+    && (r.essence || 0) >= (cost.essence || 0)
+    && (r.crystals || 0) >= (cost.crystals || 0);
+}
+
+export function getCompanionMeta(statLevel, buildingLvl = 1) {
+  const power = Math.max(1, (Number(statLevel) || 1) + Math.floor(Math.max(0, (Number(buildingLvl) || 1) - 1) / 2));
+  if (power >= 10) return { stageIndex: 4, stageName: 'Легендарна форма', power, nextPower: null };
+  if (power >= 6) return { stageIndex: 3, stageName: 'Зрілий супутник', power, nextPower: 10 };
+  if (power >= 3) return { stageIndex: 2, stageName: 'Пробуджений', power, nextPower: 6 };
+  return { stageIndex: 1, stageName: 'Іскра', power, nextPower: 3 };
+}
+
 export function getCompanionStage(statLevel) {
-  if (statLevel >= 10) return 'Легендарна форма';
-  if (statLevel >= 6) return 'Зрілий супутник';
-  if (statLevel >= 3) return 'Пробуджений';
-  return 'Іскра (стадія 1)';
+  return getCompanionMeta(statLevel, 1).stageName;
 }
 
 /* ======================== Авто-мапінг на 8 характеристик ======================== */
@@ -280,10 +307,14 @@ export function awardKovchegXp(kovcheg, { stats, xp, label, resources = null, is
   if (!cleanStats.length) cleanStats.push('discipline');
   const amount = Math.max(5, Math.round(Number(xp) || 15));
   const beforeArk = getArkOverview(kovcheg).level;
+  let maxGained = 0;
 
   for (const key of cleanStats) {
     if (!kovcheg.stats[key]) kovcheg.stats[key] = { xp: 0, buildingLvl: 1 };
-    kovcheg.stats[key].xp += amount;
+    const bLvl = kovcheg.stats[key].buildingLvl || 1;
+    const gained = Math.round(amount * (1 + getBuildingXpBonusPct(bLvl) / 100));
+    kovcheg.stats[key].xp += gained;
+    if (gained > maxGained) maxGained = gained;
   }
 
   if (resources) {
@@ -293,8 +324,9 @@ export function awardKovchegXp(kovcheg, { stats, xp, label, resources = null, is
   }
   if (isSprint) kovcheg.sprintsDone = (kovcheg.sprintsDone || 0) + 1;
 
+  const shownXp = maxGained || amount;
   kovcheg.log = [
-    { at: Date.now(), xp: amount, stats: cleanStats, label: String(label || 'Дія').trim().slice(0, 70) },
+    { at: Date.now(), xp: shownXp, stats: cleanStats, label: String(label || 'Дія').trim().slice(0, 70) },
     ...(Array.isArray(kovcheg.log) ? kovcheg.log : [])
   ].slice(0, 18);
   kovcheg.updatedAt = Date.now();
@@ -304,8 +336,39 @@ export function awardKovchegXp(kovcheg, { stats, xp, label, resources = null, is
     leveledUp: afterArk > beforeArk,
     newArkLevel: afterArk,
     stats: cleanStats,
-    xp: amount,
+    xp: shownXp,
     resources
+  };
+}
+
+export function upgradeBuilding(kovcheg, statKey) {
+  const stMeta = STAT_MAP[statKey];
+  if (!stMeta) return { ok: false, reason: 'invalid' };
+  if (!kovcheg.stats[statKey]) kovcheg.stats[statKey] = { xp: 0, buildingLvl: 1 };
+  const curLvl = Math.max(1, Math.round(Number(kovcheg.stats[statKey].buildingLvl) || 1));
+  if (curLvl >= MAX_BUILDING_LVL) return { ok: false, reason: 'max' };
+
+  const cost = getBuildingUpgradeCost(curLvl);
+  if (!canAffordUpgrade(kovcheg.resources, cost)) return { ok: false, reason: 'resources', cost };
+
+  kovcheg.resources.wood -= cost.wood;
+  kovcheg.resources.essence -= cost.essence;
+  kovcheg.resources.crystals -= cost.crystals;
+  const nextLvl = curLvl + 1;
+  kovcheg.stats[statKey].buildingLvl = nextLvl;
+  kovcheg.log = [
+    { at: Date.now(), xp: 0, stats: [statKey], label: `Апгрейд: ${stMeta.building} → Рів. ${nextLvl}` },
+    ...(Array.isArray(kovcheg.log) ? kovcheg.log : [])
+  ].slice(0, 18);
+  kovcheg.updatedAt = Date.now();
+
+  return {
+    ok: true,
+    newLevel: nextLvl,
+    bonusPct: getBuildingXpBonusPct(nextLvl),
+    cost,
+    building: stMeta.building,
+    statName: stMeta.name
   };
 }
 
