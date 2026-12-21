@@ -1,5 +1,5 @@
 const STORAGE_SB_COLLAPSED = 'tasks_pwa_sb_collapsed';
-const STORAGE_THEME_MODE = 'tasks_pwa_theme_mode';
+const STORAGE_THEME_MODE = 'tasks_pwa_theme_mode_v2';
 
 const VIEW_LABELS = {
   board: 'Дошка',
@@ -36,7 +36,7 @@ function applyCollapsed(collapsed) {
 }
 
 function applyThemeMode(mode) {
-  const clean = mode === 'oled' ? 'oled' : 'stealth';
+  const clean = mode === 'oled' ? 'oled' : mode === 'stealth' ? 'stealth' : 'atlas';
   document.body.dataset.themeMode = clean;
   const sel = $('fieldThemeMode');
   if (sel && sel.value !== clean) sel.value = clean;
@@ -105,10 +105,10 @@ export function initStealthShell() {
   document.body.classList.add('has-stealth-sidebar');
 
   let savedCollapsed = false;
-  let savedTheme = 'stealth';
+  let savedTheme = 'atlas';
   try {
     savedCollapsed = localStorage.getItem(STORAGE_SB_COLLAPSED) === '1';
-    savedTheme = localStorage.getItem(STORAGE_THEME_MODE) || 'stealth';
+    savedTheme = localStorage.getItem(STORAGE_THEME_MODE) || 'atlas';
   } catch (_) {}
 
   applyCollapsed(savedCollapsed);

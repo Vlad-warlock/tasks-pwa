@@ -1,0 +1,313 @@
+/* ===== CAPTAIN ATLAS THEME: FORGED BRASS, DARK MAHOGANY & NAUTICAL PARCHMENT ===== */
+
+body[data-theme-mode="atlas"] {
+  --bg-app: #140f0b;
+  --bg-panel: #1e1610;
+  --bg-card: #271d15;
+  --bg-card-hover: #31241a;
+  --bg-elevated: #2e2218;
+  --border-subtle: rgba(196, 156, 92, 0.16);
+  --border-color: rgba(196, 156, 92, 0.30);
+  --border-strong: rgba(218, 178, 108, 0.52);
+  --text-main: #f4ead6;
+  --text-secondary: #d5c3a4;
+  --text-muted: #a69173;
+  --text-dim: #7b6950;
+  --accent: #d8af60;
+  --accent-hover: #e7c278;
+  --accent-soft: rgba(216, 175, 96, 0.16);
+  --accent-soft-strong: rgba(216, 175, 96, 0.26);
+  --accent-border: rgba(216, 175, 96, 0.56);
+  --accent-text: #fae3b0;
+  --accent-glow: rgba(216, 175, 96, 0.32);
+  --accent-ink: #22150a;
+  --obs: #38d9c0;
+  --obs-soft: rgba(56, 217, 192, 0.12);
+
+  --atlas-brass: #9b743e;
+  --atlas-brass-hi: #dfbc74;
+  --atlas-parch-1: #e5d6b7;
+  --atlas-parch-2: #d2be96;
+  --atlas-ink: #26190e;
+  --atlas-ink-muted: #5a432b;
+
+  background-color: #120d09;
+  background-image:
+    radial-gradient(ellipse 90% 420px at 50% -100px, rgba(196, 146, 72, 0.14), transparent 70%),
+    radial-gradient(circle at 12% 85%, rgba(120, 82, 40, 0.10), transparent 55%),
+    linear-gradient(180deg, #1b140e 0%, #120d09 100%);
+}
+
+/* Ornate Bronze Topbar */
+body[data-theme-mode="atlas"] .topbar {
+  background: linear-gradient(180deg, #2d2117 0%, #1c140e 100%);
+  border-bottom: 2px solid var(--atlas-brass);
+  box-shadow: inset 0 1px 0 rgba(242, 212, 148, 0.22), 0 4px 16px rgba(0, 0, 0, 0.5);
+}
+
+body[data-theme-mode="atlas"] .stat-pill,
+body[data-theme-mode="atlas"] .pill-btn {
+  background: linear-gradient(180deg, #2b2016, #1b130d);
+  border-color: rgba(186, 146, 84, 0.38);
+  box-shadow: inset 0 1px 0 rgba(242, 212, 148, 0.12);
+}
+
+body[data-theme-mode="atlas"] .btn-primary,
+body[data-theme-mode="atlas"] .fab {
+  background: linear-gradient(180deg, #e7c57c 0%, #bd8d3f 100%);
+  border: 1px solid #f0d79a;
+  color: #211408;
+  box-shadow: inset 0 1px 0 rgba(255, 250, 232, 0.45), 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+body[data-theme-mode="atlas"] .btn-primary:hover,
+body[data-theme-mode="atlas"] .fab:hover {
+  filter: brightness(1.06);
+}
+
+/* Sidebar: Forged Bronze Frame + Antique Parchment Navigation Scroll */
+body[data-theme-mode="atlas"] .stealth-sidebar {
+  background: linear-gradient(180deg, #291e14 0%, #1a120c 100%);
+  border-right: 2px solid var(--atlas-brass);
+  box-shadow: inset -1px 0 0 rgba(242, 212, 148, 0.18), 4px 0 18px rgba(0, 0, 0, 0.5);
+}
+
+body[data-theme-mode="atlas"] .sb-brand-title { color: #f6e7c8; }
+body[data-theme-mode="atlas"] .sb-brand-sub { color: #c7a978; }
+body[data-theme-mode="atlas"] .sb-mark {
+  background: linear-gradient(180deg, #4b351f, #2a1d11);
+  border: 1px solid #b88c4a;
+  color: #f4d694;
+}
+
+body[data-theme-mode="atlas"] .sb-voice-btn,
+body[data-theme-mode="atlas"] .sb-cmdk-btn {
+  background: linear-gradient(180deg, #322418, #20160f);
+  border: 1px solid rgba(190, 148, 84, 0.42);
+  color: #f3e6cc;
+}
+
+body[data-theme-mode="atlas"] .sb-group {
+  background: linear-gradient(180deg, var(--atlas-parch-1) 0%, var(--atlas-parch-2) 100%);
+  border: 1px solid #8f6b39;
+  border-radius: var(--radius, 6px);
+  padding: 6px;
+  box-shadow: inset 0 0 18px rgba(96, 65, 28, 0.26), 0 2px 8px rgba(0, 0, 0, 0.32);
+}
+
+body[data-theme-mode="atlas"] .sb-group .sb-label {
+  color: var(--atlas-ink-muted);
+}
+
+body[data-theme-mode="atlas"] .sb-group .sb-item {
+  color: var(--atlas-ink);
+  border-bottom: 1px solid rgba(92, 64, 32, 0.14);
+  border-radius: 4px;
+}
+body[data-theme-mode="atlas"] .sb-group .sb-item:last-child { border-bottom-color: transparent; }
+body[data-theme-mode="atlas"] .sb-group .sb-item:hover {
+  background: rgba(96, 65, 28, 0.12);
+  color: #1a1007;
+}
+body[data-theme-mode="atlas"] .sb-group .sb-item .sb-count { color: #5f472d; }
+
+body[data-theme-mode="atlas"] .sb-group .sb-item.is-active {
+  background: linear-gradient(180deg, #744f28 0%, #4b3117 100%);
+  border: 1px solid #d7b16a;
+  color: #fff6e0;
+  box-shadow: inset 0 1px 0 rgba(255, 232, 180, 0.3), 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+body[data-theme-mode="atlas"] .sb-group .sb-item.is-active .sb-count { color: #fde6b0; }
+
+body[data-theme-mode="atlas"] .sb-foot .sb-item {
+  color: #e5d5b6;
+}
+body[data-theme-mode="atlas"] .sb-foot .sb-item:hover {
+  background: rgba(216, 175, 96, 0.14);
+  color: #fff6e0;
+}
+
+body[data-theme-mode="atlas"] .sb-obs-btn {
+  background: linear-gradient(180deg, #d8c6a2, #c4ae84);
+  border: 1px solid #8c6838;
+  color: var(--atlas-ink);
+}
+body[data-theme-mode="atlas"] .sb-obs-sub { color: var(--atlas-ink-muted); }
+
+body[data-theme-mode="atlas"] .sb-timer-card {
+  background: linear-gradient(180deg, #1d3b2f 0%, #12261e 100%);
+  border: 1px solid #8c6838;
+  box-shadow: inset 0 1px 0 rgba(167, 243, 208, 0.14);
+}
+
+/* Captain HUD Bar (Ornate Bronze Instrument Strip) */
+body[data-theme-mode="atlas"] .kov-header {
+  background: linear-gradient(180deg, #312317 0%, #1f160f 100%);
+  border: 2px solid var(--atlas-brass);
+  box-shadow: inset 0 1px 0 rgba(242, 212, 148, 0.24), 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+body[data-theme-mode="atlas"] .kov-subtabs {
+  background: #17100b;
+  border: 1px solid #8c6838;
+}
+body[data-theme-mode="atlas"] .kov-tab { color: #cbb692; }
+body[data-theme-mode="atlas"] .kov-tab.is-active {
+  background: linear-gradient(180deg, #8b6232 0%, #583b1c 100%);
+  border-color: #dfbc74;
+  color: #fff7e2;
+  box-shadow: inset 0 1px 0 rgba(255, 235, 188, 0.35);
+}
+
+body[data-theme-mode="atlas"] .kov-res-pill {
+  background: linear-gradient(180deg, #2a1f15, #19110b);
+  border-color: rgba(186, 146, 84, 0.45);
+  color: #d6c29f;
+}
+body[data-theme-mode="atlas"] .kov-res-pill strong { color: #fff6e0; }
+
+/* Bridge Sky Viewport + Nautical Compass Rose Overlay */
+body[data-theme-mode="atlas"] .kov-stage {
+  border: 2px solid var(--atlas-brass);
+  box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.62), 0 8px 22px rgba(0, 0, 0, 0.48);
+}
+
+.kov-compass-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.36;
+}
+body[data-theme-mode="atlas"] .kov-compass-svg { opacity: 0.52; }
+
+body[data-theme-mode="atlas"] .kov-sprint-btn {
+  background: linear-gradient(180deg, #f0d391 0%, #c69646 100%);
+  border: 1px solid #f7e4b4;
+  color: #231509;
+  box-shadow: inset 0 1px 0 rgba(255, 250, 232, 0.55), 0 3px 10px rgba(0, 0, 0, 0.45);
+}
+
+body[data-theme-mode="atlas"] .kov-storm-banner.is-shielded {
+  background: linear-gradient(180deg, #1f3c30 0%, #142820 100%);
+  border: 2px solid #7d6237;
+  box-shadow: inset 0 1px 0 rgba(167, 243, 208, 0.16);
+}
+body[data-theme-mode="atlas"] .kov-storm-banner.is-active {
+  background: linear-gradient(180deg, #421d1a 0%, #2a1210 100%);
+  border: 2px solid #b86c43;
+}
+
+/* Parchment Scroll Cards inside Kovcheg */
+body[data-theme-mode="atlas"] .kov-card {
+  background: linear-gradient(180deg, var(--atlas-parch-1) 0%, var(--atlas-parch-2) 100%);
+  border: 2px solid var(--atlas-brass);
+  color: var(--atlas-ink);
+  box-shadow: inset 0 0 28px rgba(96, 65, 28, 0.28), 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+body[data-theme-mode="atlas"] .kov-card-title { color: #24170c; }
+body[data-theme-mode="atlas"] .kov-card-sub,
+body[data-theme-mode="atlas"] .kov-muted,
+body[data-theme-mode="atlas"] .kov-stat-src { color: var(--atlas-ink-muted); }
+
+body[data-theme-mode="atlas"] .kov-chip,
+body[data-theme-mode="atlas"] .kov-tag-pill,
+body[data-theme-mode="atlas"] .kov-stat-tag,
+body[data-theme-mode="atlas"] .kov-stage-item,
+body[data-theme-mode="atlas"] .kov-draft-stage,
+body[data-theme-mode="atlas"] .kov-log-row,
+body[data-theme-mode="atlas"] .kov-res-box {
+  background: rgba(255, 248, 232, 0.52);
+  border-color: rgba(114, 80, 38, 0.36);
+  color: var(--atlas-ink);
+}
+body[data-theme-mode="atlas"] .kov-chip:hover,
+body[data-theme-mode="atlas"] .kov-chip.is-active {
+  background: rgba(116, 79, 40, 0.16);
+  border-color: #7c562c;
+  color: #1c1108;
+}
+body[data-theme-mode="atlas"] .kov-log-xp,
+body[data-theme-mode="atlas"] .kov-res-box strong { color: #3d2814; }
+
+body[data-theme-mode="atlas"] .kov-input {
+  background: rgba(255, 250, 238, 0.72);
+  border: 1px solid rgba(114, 80, 38, 0.48);
+  color: #22150a;
+  color-scheme: light;
+}
+body[data-theme-mode="atlas"] .kov-input::placeholder { color: #755b3f; }
+
+body[data-theme-mode="atlas"] .kov-card .btn-primary {
+  background: linear-gradient(180deg, #6b4926 0%, #442d16 100%);
+  border: 1px solid #c69b54;
+  color: #fff6e0;
+  box-shadow: inset 0 1px 0 rgba(255, 232, 180, 0.28);
+}
+body[data-theme-mode="atlas"] .kov-card .btn-secondary,
+body[data-theme-mode="atlas"] .kov-card .btn-ghost {
+  background: rgba(96, 65, 28, 0.12);
+  border-color: rgba(114, 80, 38, 0.42);
+  color: #2b1d10;
+}
+
+/* Keep 3D Deck Map, Sector Inspector & Radar crisp dark-framed inside Parchment */
+body[data-theme-mode="atlas"] .kov-ark-map {
+  border: 2px solid #6e4e26;
+  box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.72), 0 4px 14px rgba(48, 30, 12, 0.35);
+}
+body[data-theme-mode="atlas"] .kov-bldg-card,
+body[data-theme-mode="atlas"] .kov-boss-box,
+body[data-theme-mode="atlas"] .kov-draft-box {
+  background: linear-gradient(180deg, #251b13 0%, #17110c 100%);
+  border-color: #8c6838;
+  color: #f3e7cf;
+}
+body[data-theme-mode="atlas"] .kov-bldg-card .kov-muted,
+body[data-theme-mode="atlas"] .kov-bldg-card .kov-bldg-sub,
+body[data-theme-mode="atlas"] .kov-bldg-card .kov-bldg-xp,
+body[data-theme-mode="atlas"] .kov-boss-box .kov-muted { color: #bba685; }
+body[data-theme-mode="atlas"] .kov-bldg-card .btn-primary {
+  background: linear-gradient(180deg, #e7c57c 0%, #bd8d3f 100%);
+  color: #211408;
+}
+body[data-theme-mode="atlas"] .kov-radar-card {
+  background: linear-gradient(180deg, #221912 0%, #150f0b 100%);
+  color: #f3e7cf;
+}
+body[data-theme-mode="atlas"] .kov-radar-card .kov-card-title { color: #f6e7c8; }
+body[data-theme-mode="atlas"] .kov-radar-card .kov-card-sub { color: #bba685; }
+body[data-theme-mode="atlas"] .kov-radar-card .kov-res-box {
+  background: rgba(15, 11, 8, 0.72);
+  border-color: rgba(186, 146, 84, 0.32);
+  color: #cbb692;
+}
+body[data-theme-mode="atlas"] .kov-radar-card .kov-res-box strong { color: #fff6e0; }
+body[data-theme-mode="atlas"] .kov-radar-area {
+  fill: rgba(216, 175, 96, 0.24);
+  stroke: #e2b866;
+}
+body[data-theme-mode="atlas"] .kov-tree-card {
+  background: rgba(28, 72, 52, 0.14);
+  border-color: rgba(45, 108, 78, 0.42);
+}
+body[data-theme-mode="atlas"] .kov-prog-track { background: rgba(74, 52, 26, 0.22); }
+body[data-theme-mode="atlas"] .kov-bldg-card .kov-prog-track { background: rgba(255, 255, 255, 0.12); }
+body[data-theme-mode="atlas"] .kov-deck-summary .kov-tele-chip {
+  background: rgba(45, 31, 18, 0.88);
+  border-color: #8c6838;
+  color: #f3e7cf;
+}
+body[data-theme-mode="atlas"] .kov-mode-toggle {
+  background: #231810;
+  border-color: #8c6838;
+}
+body[data-theme-mode="atlas"] .kov-sector-chip {
+  background: #221811;
+  border-color: rgba(186, 146, 84, 0.35);
+  color: #d6c29f;
+}
+body[data-theme-mode="atlas"] .kov-sector-chip.is-active {
+  background: rgba(216, 175, 96, 0.22);
+  color: #fff6e0;
+}

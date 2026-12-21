@@ -195,6 +195,14 @@ function renderBridgeTab(state, kov, ark, nowInfo) {
         </button>
       </div>
       <div class="kov-viewport">
+        <svg class="kov-compass-svg" viewBox="0 0 900 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <g stroke="#d8af60" fill="none" stroke-width="0.9" opacity="0.55">
+            <circle cx="155" cy="96" r="56" stroke-dasharray="3 4"/><circle cx="155" cy="96" r="36"/>
+            <path d="M155 24 L163 88 L227 96 L163 104 L155 168 L147 104 L83 96 L147 88 Z" fill="rgba(216,175,96,0.16)"/>
+            <path d="M60 210 Q 450 110 840 205" stroke-dasharray="2 6"/><path d="M90 18 Q 460 120 860 26" stroke-dasharray="2 6"/>
+            <circle cx="520" cy="112" r="140" stroke-dasharray="2 8" opacity="0.45"/>
+          </g>
+        </svg>
         <svg class="kov-routes-svg" viewBox="0 0 900 220" preserveAspectRatio="none" aria-hidden="true">
           <path class="kov-route-line" d="M 190 155 Q 340 95 470 72" />
           <path class="kov-route-line" d="M 470 72 Q 610 115 745 84" />
