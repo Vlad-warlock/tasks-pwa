@@ -1,6 +1,12 @@
 /* Вкладка «Небесний Ковчег» — Pilot Cockpit Dark Theme */
 
 .kov-wrap {
+  --kov-obsidian: #090d14;
+  --kov-panel: rgba(13, 18, 28, 0.94);
+  --kov-brass: #d4a853;
+  --kov-brass-soft: rgba(212, 168, 83, 0.34);
+  --kov-teal: #38d9c0;
+  --kov-crimson: #e05263;
   width: 100%;
   max-width: 1280px;
   margin: 0 auto;
@@ -16,19 +22,59 @@
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
+  padding: 8px 12px;
+  border-radius: var(--radius, 6px);
+  background: linear-gradient(180deg, rgba(16, 22, 34, 0.96), rgba(10, 14, 22, 0.96));
+  border: 1px solid var(--kov-brass-soft);
+  box-shadow: inset 0 1px 0 rgba(212, 168, 83, 0.14);
 }
+
+.kov-captain-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--kov-brass);
+}
+
+.kov-helm-ico {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 6px rgba(212, 168, 83, 0.35));
+}
+
+.kov-captain-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: #f8fafc;
+}
+
+.kov-course-pill {
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: var(--radius, 6px);
+  border: 1px solid rgba(56, 217, 192, 0.36);
+  background: rgba(56, 217, 192, 0.1);
+  color: #99f6e4;
+}
+.kov-course-pill.is-storm { border-color: rgba(224, 82, 99, 0.55); background: rgba(224, 82, 99, 0.16); color: #fda4af; }
+.kov-course-pill.is-shield { border-color: rgba(212, 168, 83, 0.55); background: rgba(212, 168, 83, 0.16); color: #fde68a; }
 
 .kov-subtabs {
   display: inline-flex;
   gap: 4px;
   padding: 3px;
-  background: var(--bg-panel, #101621);
-  border: 1px solid var(--border-color);
+  background: rgba(8, 11, 18, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.22);
   border-radius: var(--radius, 6px);
 }
 
 .kov-tab {
-  padding: 6px 14px;
+  padding: 5px 14px;
   border: 1px solid transparent;
   border-radius: calc(var(--radius, 6px) - 2px);
   background: transparent;
@@ -41,9 +87,9 @@
 .kov-tab:hover { color: var(--text-main); }
 
 .kov-tab.is-active {
-  background: rgba(56, 189, 248, 0.16);
-  border-color: rgba(56, 189, 248, 0.42);
-  color: #e0f2fe;
+  background: rgba(212, 168, 83, 0.15);
+  border-color: rgba(212, 168, 83, 0.52);
+  color: #fef3c7;
 }
 
 .kov-res-strip {
@@ -53,15 +99,22 @@
 }
 
 .kov-res-pill {
-  padding: 5px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
   font-size: 12px;
   color: var(--text-muted);
-  background: var(--bg-panel, #101621);
+  background: rgba(8, 11, 18, 0.82);
   border: 1px solid var(--border-color);
   border-radius: var(--radius, 6px);
 }
 
-.kov-res-pill strong { color: var(--text-main); margin-left: 4px; }
+.kov-res-ico { width: 13px; height: 13px; flex-shrink: 0; }
+.kov-res-pill.is-wood .kov-res-ico { color: #f59e0b; }
+.kov-res-pill.is-essence .kov-res-ico { color: #38d9c0; }
+.kov-res-pill.is-crystals .kov-res-ico { color: #c084fc; }
+.kov-res-pill strong { color: var(--text-main); margin-left: 2px; }
 
 /* Sky Stage */
 .kov-stage {
@@ -208,13 +261,22 @@
 }
 
 .kov-card {
-  background: var(--bg-panel, #101621);
-  border: 1px solid var(--border-color);
+  position: relative;
+  background: var(--kov-panel, #101621);
+  border: 1px solid rgba(148, 163, 184, 0.2);
   border-radius: var(--radius, 6px);
   padding: 14px;
   display: flex;
   flex-direction: column;
   gap: 10px;
+  background-image:
+    linear-gradient(to right, rgba(212, 168, 83, 0.45) 10px, transparent 10px),
+    linear-gradient(to bottom, rgba(212, 168, 83, 0.45) 10px, transparent 10px),
+    linear-gradient(to left, rgba(212, 168, 83, 0.45) 10px, transparent 10px),
+    linear-gradient(to bottom, rgba(212, 168, 83, 0.45) 10px, transparent 10px);
+  background-size: 10px 1px, 1px 10px, 10px 1px, 1px 10px;
+  background-position: top left, top left, top right, top right;
+  background-repeat: no-repeat;
 }
 
 .kov-card-head {
@@ -540,3 +602,178 @@
 .kov-boss-hp-fill { height: 100%; border-radius: var(--radius, 6px); transition: width 0.3s ease; }
 .kov-boss-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 11.5px; }
 .kov-res-wide { grid-column: 1 / -1; }
+
+/* Black Ark Interactive Deck Map & Sector Inspector */
+.kov-mode-toggle {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  background: rgba(8, 11, 18, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: var(--radius, 6px);
+}
+.kov-mode-btn {
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid transparent;
+  border-radius: calc(var(--radius, 6px) - 2px);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.kov-mode-btn.is-active {
+  background: rgba(212, 168, 83, 0.16);
+  border-color: rgba(212, 168, 83, 0.5);
+  color: #fef3c7;
+}
+
+.kov-deck-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(290px, 345px);
+  gap: 12px;
+  align-items: stretch;
+}
+
+.kov-ark-map {
+  position: relative;
+  min-height: 360px;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius, 6px);
+  border: 1px solid rgba(212, 168, 83, 0.32);
+  background:
+    radial-gradient(circle at 50% 45%, rgba(20, 30, 48, 0.72), rgba(7, 10, 16, 0.96)),
+    #080b11;
+  overflow: hidden;
+}
+
+.kov-ark-blueprint {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.kov-ark-hud-tl, .kov-ark-hud-tr {
+  position: absolute;
+  top: 9px;
+  z-index: 2;
+  padding: 3px 8px;
+  font-size: 11px;
+  border-radius: var(--radius, 6px);
+  background: rgba(8, 11, 18, 0.78);
+  border: 1px solid rgba(212, 168, 83, 0.28);
+  color: #cbd5e1;
+  pointer-events: none;
+}
+.kov-ark-hud-tl { left: 10px; }
+.kov-ark-hud-tr { right: 10px; color: #fde68a; border-color: rgba(212, 168, 83, 0.55); }
+
+.kov-ark-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: var(--radius, 6px);
+  background: rgba(10, 14, 22, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.34);
+  color: #e2e8f0;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+.kov-ark-pin:hover {
+  border-color: var(--st-color, #d4a853);
+  transform: translate(-50%, -54%);
+}
+.kov-ark-pin.is-selected {
+  background: rgba(18, 25, 38, 0.96);
+  border-color: var(--st-color, #d4a853);
+  box-shadow: 0 0 0 1px var(--st-color, #d4a853), 0 0 18px rgba(212, 168, 83, 0.22);
+  color: #ffffff;
+  z-index: 4;
+}
+.kov-ark-pin.is-ready {
+  border-color: rgba(212, 168, 83, 0.85);
+  box-shadow: 0 0 14px rgba(212, 168, 83, 0.28);
+}
+.kov-pin-beacon {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--st-color, #38d9c0);
+  box-shadow: 0 0 8px var(--st-color, #38d9c0);
+  flex-shrink: 0;
+}
+.kov-pin-lvl {
+  font-size: 10.5px;
+  color: #fde68a;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(212, 168, 83, 0.14);
+}
+
+.kov-sector-inspector {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.kov-bldg-card.is-inspector {
+  flex: 1;
+  background: rgba(11, 16, 26, 0.95);
+  border-color: rgba(212, 168, 83, 0.3);
+}
+.kov-sector-zone {
+  font-size: 11px;
+  color: var(--kov-brass, #d4a853);
+  margin-top: 1px;
+}
+
+.kov-sector-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+.kov-sector-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+  background: rgba(10, 14, 22, 0.86);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius, 6px);
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kov-sector-chip.is-active {
+  color: #f8fafc;
+  border-color: var(--st-color, #d4a853);
+  background: rgba(212, 168, 83, 0.12);
+}
+.kov-sector-chip.is-ready {
+  border-color: rgba(212, 168, 83, 0.65);
+}
+
+@media (max-width: 980px) {
+  .kov-deck-stage { grid-template-columns: 1fr; }
+  .kov-ark-map { min-height: 290px; }
+}
+
+@media (max-width: 640px) {
+  .kov-ark-map { min-height: 245px; aspect-ratio: 4 / 3; }
+  .kov-ark-pin { padding: 3px 6px; font-size: 10.5px; gap: 4px; }
+  .kov-pin-name { max-width: 72px; overflow: hidden; text-overflow: ellipsis; }
+  .kov-sector-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
