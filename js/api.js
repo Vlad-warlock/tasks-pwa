@@ -5,6 +5,7 @@ let lastServerSnapshot = null;
 let lastJournalSnapshot = null;
 let lastArchivedSnapshot = null;
 let lastRulesSnapshot = null;
+let lastKovchegSnapshot = null;
 
 export function setLastServerSnapshot(tasks) {
   lastServerSnapshot = Array.isArray(tasks) ? tasks : null;
@@ -33,7 +34,7 @@ export function resolveRowNumber(targetRow, expectedTask, serverTasks) {
 
 const DEFAULT_TIMEOUT_MS = 18000;
 const HEAVY_TIMEOUT_MS = 60000;
-const HEAVY_ACTIONS = new Set(['aiCommand', 'aiTranscribe', 'voiceCommand', 'transcribeAudio', 'migrateObsidian', 'listPlanning', 'savePlanningNote', 'deletePlanningNote', 'aiAnalyzePlanning', 'aiReviewPlanning']);
+const HEAVY_ACTIONS = new Set(['aiCommand', 'aiTranscribe', 'voiceCommand', 'transcribeAudio', 'migrateObsidian', 'listPlanning', 'savePlanningNote', 'deletePlanningNote', 'aiAnalyzePlanning', 'aiReviewPlanning', 'aiKovchegPlan']);
 
 export async function apiPost(config, payload, opts = {}) {
   const endpoint = safeApiUrl(config && config.url);
@@ -94,7 +95,8 @@ export async function apiListTasks(config) {
     telegram: data.telegram || null,
     obsidian: data.obsidian || null,
     journal: data.journal || null,
-    rules: data.rules || null
+    rules: data.rules || null,
+    kovcheg: data.kovcheg || null
   };
 }
 
@@ -105,6 +107,7 @@ function buildItemPayload(item) {
     item.action === 'saveJournalDay' ||
     item.action === 'saveJournalMeta' ||
     item.action === 'saveRules' ||
+    item.action === 'saveKovcheg' ||
     item.action === 'syncRulesCalendar' ||
     item.action === 'createObsidianNote' ||
     (item.action === 'syncCalendar' && item.targetRow == null)
@@ -132,7 +135,7 @@ export function enqueueOfflineOrSend(state, item, callbacks) {
   // Дедуплікація черги для частих автозбережень щоденника
   const startIdx = state.inFlightCount > 0 ? 1 : 0;
   let merged = false;
-  if (queueItem.action === 'saveJournalDay' || queueItem.action === 'saveJournalMeta' || queueItem.action === 'saveRules') {
+  if (queueItem.action === 'saveJournalDay' || queueItem.action === 'saveJournalMeta' || queueItem.action === 'saveRules' || queueItem.action === 'saveKovcheg') {
     for (let i = startIdx; i < state.pendingQueue.length; i++) {
       const existing = state.pendingQueue[i];
       if (existing.action !== queueItem.action) continue;
@@ -189,6 +192,7 @@ export function flushQueue(state, callbacks) {
         if (Array.isArray(data.archivedTasks)) lastArchivedSnapshot = data.archivedTasks;
         if (data.journal) lastJournalSnapshot = data.journal;
         if (data.rules) lastRulesSnapshot = data.rules;
+        if (data.kovcheg) lastKovchegSnapshot = data.kovcheg;
         if (data.sheetUrl && callbacks.onSheetUrl) callbacks.onSheetUrl(data.sheetUrl);
 
         state.pendingQueue.shift();
@@ -249,6 +253,10 @@ export function flushQueue(state, callbacks) {
       if (lastRulesSnapshot && callbacks.onRulesUpdated) {
         callbacks.onRulesUpdated(lastRulesSnapshot);
         lastRulesSnapshot = null;
+      }
+      if (lastKovchegSnapshot && callbacks.onKovchegUpdated) {
+        callbacks.onKovchegUpdated(lastKovchegSnapshot);
+        lastKovchegSnapshot = null;
       }
       if (lastArchivedSnapshot && callbacks.onArchivedUpdated) {
         callbacks.onArchivedUpdated(lastArchivedSnapshot);

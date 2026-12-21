@@ -18,6 +18,7 @@ function buildCommands(ctx) {
     { id: 'cmd-view-planning', icon: '✎', label: 'Перейти в «Планування» (думки, ідеї, ШІ-розбір)', hint: 'План', run: () => ctx.switchView('planning') },
     { id: 'cmd-view-calendar', icon: '📅', label: 'Перейти в «Календар»', hint: 'Календар', run: () => ctx.switchView('calendar') },
     { id: 'cmd-view-dashboard', icon: '📊', label: 'Перейти в «Дашборд» (аналітика)', hint: 'Дашборд', run: () => ctx.switchView('dashboard') },
+    { id: 'cmd-view-kovcheg', icon: '⛵', label: 'Перейти в «Ковчег» (Октагон, Острови, ШІ-Штурман)', hint: 'Ковчег', run: () => ctx.switchView('kovcheg') },
     { id: 'cmd-ai', icon: '🤖', label: 'Відкрити ШІ-асистента (голос / скріншоти)', hint: 'Ctrl+J', run: () => ctx.openAiAssistant() },
     { id: 'cmd-refresh', icon: '↻', label: 'Оновити дані з Google Таблиці', hint: 'R', run: () => ctx.refreshFromServer(false) },
     { id: 'cmd-settings', icon: '⚙', label: 'Відкрити налаштування', hint: 'Налаштування', run: () => ctx.openSettings() }

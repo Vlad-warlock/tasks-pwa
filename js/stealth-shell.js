@@ -7,7 +7,8 @@ const VIEW_LABELS = {
   day: 'День і Щоденник',
   rules: 'Правила',
   calendar: 'Календар',
-  dashboard: 'Дашборд'
+  dashboard: 'Дашборд',
+  kovcheg: 'Небесний Ковчег'
 };
 
 const TARGET_PLACEHOLDERS = {

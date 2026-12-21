@@ -19,6 +19,7 @@ import { renderCalendarView, renderDashboardView } from './views.js';
 import { renderDayView, renderFocusBanner } from './day-view.js';
 import { renderRulesView } from './rules-view.js';
 import { renderPlanningView } from './planning-view.js';
+import { renderKovchegView } from './kovcheg-view.js';
 import { syncMobileChrome } from './mobile-ux.js';
 
 const $ = (id) => document.getElementById(id);
@@ -335,7 +336,7 @@ export function renderAll(state) {
   const filtered = bySphere.filter((t) => matchesSearchAndFilters(t, metaMap.get(t.row), state, nowInfo, weekEnd));
 
   // Мобільні вкладки статусу та панель фільтрів
-  document.querySelector('.controls-row')?.classList.toggle('is-view-hidden', state.activeView === 'day' || state.activeView === 'rules' || state.activeView === 'planning');
+  document.querySelector('.controls-row')?.classList.toggle('is-view-hidden', state.activeView === 'day' || state.activeView === 'rules' || state.activeView === 'planning' || state.activeView === 'kovcheg');
   $('statusTabs').classList.toggle('is-view-hidden', state.activeView !== 'board');
   document.querySelectorAll('#statusTabs .status-tab').forEach((tab) => {
     const st = tab.dataset.status;
@@ -381,6 +382,10 @@ export function renderAll(state) {
   }
   if (state.activeView === 'dashboard') {
     board.innerHTML = renderDashboardView(normalizedTasks, state, nowInfo);
+    return;
+  }
+  if (state.activeView === 'kovcheg') {
+    board.innerHTML = renderKovchegView(state, nowInfo);
     return;
   }
 

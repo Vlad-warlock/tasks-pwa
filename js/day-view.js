@@ -304,7 +304,7 @@ export function setDaySaveHint(text, mode = '') {
 }
 
 export function createDayEventController(board, appCtx) {
-  const { state, render, syncCallbacks, onToast } = appCtx;
+  const { state, render, syncCallbacks, onToast, onHabitToggled } = appCtx;
   const saveJournal = () => saveJson(STORAGE_JOURNAL, state.journal);
   let dayTimer = null;
   let metaTimer = null;
@@ -399,8 +399,15 @@ export function createDayEventController(board, appCtx) {
     }
     if (act === 'toggle-habit' || act === 'toggle-habit-cell') {
       const targetDate = actEl.dataset.date || state.dayDate;
-      toggleHabitForDate(state.journal, targetDate, actEl.dataset.habitId);
+      const hid = actEl.dataset.habitId;
+      const before = getOrCreateDayEntry(state.journal, targetDate).doneHabits.includes(hid);
+      toggleHabitForDate(state.journal, targetDate, hid);
+      const after = getOrCreateDayEntry(state.journal, targetDate).doneHabits.includes(hid);
       saveJournal(); audioFx.playClick(); render();
+      if (!before && after && onHabitToggled) {
+        const habitObj = (state.journal.habits || []).find((h) => h.id === hid);
+        if (habitObj) onHabitToggled(habitObj.label || habitObj.title || hid);
+      }
       return sendDay(targetDate);
     }
     if (act === 'set-day-rating') {

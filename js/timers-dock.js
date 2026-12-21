@@ -10,6 +10,7 @@ let dockOpen = false;
 let pipWin = null;
 let tickInterval = null;
 let notifyFn = null;
+let completeFn = null;
 
 function fmtMs(ms) {
   const totalSec = Math.max(0, Math.ceil(ms / 1000));
@@ -209,6 +210,7 @@ function tick() {
       stateChanged = true;
       audioFx.playTimerDone();
       if (notifyFn) notifyFn(`Таймер завершено: ${t.label}`, 'success');
+      if (completeFn) completeFn({ label: t.label, minutes: Math.max(1, Math.round((t.durationMs || 0) / 60000)) });
     }
     const pct = t.durationMs > 0 ? Math.min(100, Math.round(((t.durationMs - rem) / t.durationMs) * 100)) : 100;
     for (const doc of [document, pipWin && !pipWin.closed ? pipWin.document : null]) {
@@ -227,8 +229,9 @@ function tick() {
   updateTopbarTimerBtn();
 }
 
-export function initTimersDock({ onNotify }) {
+export function initTimersDock({ onNotify, onComplete }) {
   notifyFn = onNotify;
+  completeFn = typeof onComplete === 'function' ? onComplete : null;
   const saved = loadJson(TIMERS_KEY, []);
   timers = Array.isArray(saved) ? saved : [];
 

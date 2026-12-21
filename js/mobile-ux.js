@@ -3,14 +3,15 @@ import { audioFx, haptic } from './fx.js';
 
 const $ = (id) => document.getElementById(id);
 let lastScrolledStatus = null;
-const MORE_VIEWS = new Set(['calendar', 'dashboard', 'rules']);
+const MORE_VIEWS = new Set(['calendar', 'dashboard', 'rules', 'kovcheg']);
 const MOBILE_VIEW_TITLES = {
   board: 'Дошка',
   planning: 'Планування',
   day: 'День',
   rules: 'Правила',
   calendar: 'Календар',
-  dashboard: 'Статистика'
+  dashboard: 'Статистика',
+  kovcheg: 'Ковчег'
 };
 
 export function isMobileViewport() {

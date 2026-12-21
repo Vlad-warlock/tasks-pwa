@@ -8,6 +8,8 @@ import { STORAGE_RULES, normalizeRules, syncRulesToJournalHabits } from './rules
 import { createRulesController } from './rules-view.js';
 import { STORAGE_PLANNING, normalizePlanningState } from './planning-store.js';
 import { createPlanningController } from './planning-view.js';
+import { STORAGE_KOVCHEG, normalizeKovchegState, mergeKovchegState } from './kovcheg-store.js';
+import { createKovchegController } from './kovcheg-view.js';
 import { parseTaskMeta, serializeTaskMeta } from './notes-meta.js';
 import { audioFx, initTactile3D } from './fx.js';
 import { initTimersDock } from './timers-dock.js';
@@ -42,7 +44,7 @@ const state = {
   telegram: { hasToken: false, chatId: '', enabled: false },
   obsidian: null,
   isInitialLoading: false,
-  activeView: ['day', 'board', 'planning', 'rules', 'calendar', 'dashboard'].includes(initViewParam) ? initViewParam : 'board',
+  activeView: ['day', 'board', 'planning', 'rules', 'calendar', 'dashboard', 'kovcheg'].includes(initViewParam) ? initViewParam : 'board',
   activeSphere: 'Усі',
   activePriority: 'Усі',
   activeMetaFilter: 'all',
@@ -58,30 +60,22 @@ const state = {
   rules: normalizeRules(loadJson(STORAGE_RULES, null)),
   planning: normalizePlanningState(loadJson(STORAGE_PLANNING, null)),
   planningUi: { stage: 'active', sphere: 'Усі', query: '', draftText: '', draftSphere: '', promoteCol: 'Sort', loading: false, composing: false, busyId: '', editingId: '', deleteConfirmId: '' },
+  kovcheg: normalizeKovchegState(loadJson(STORAGE_KOVCHEG, null)),
+  kovchegUi: { subtab: 'bridge', goalDraft: '', planning: false, draftPlan: null },
   rulesCategory: 'Усі', rulesType: 'Усі', rulesStatus: 'active', rulesAddingCat: false,
-  dayDate: getTodayLocal().date,
-  dayEditHabits: false,
-  mobileDayOpen: { month: false, matrix: false, history: false },
-  dashRange: '14',
-  dashTagScope: 'all',
-  quickFilter: 'all',
-  searchQuery: '',
-  editingRow: null,
-  modalChecklist: [],
-  deleteConfirmTimer: null,
-  logoutConfirmTimer: null,
-  archiveConfirmTimer: null,
-  inFlightCount: 0,
-  queueBlocked: false
+  dayDate: getTodayLocal().date, dayEditHabits: false, mobileDayOpen: { month: false, matrix: false, history: false },
+  dashRange: '14', dashTagScope: 'all', quickFilter: 'all', searchQuery: '', editingRow: null, modalChecklist: [],
+  deleteConfirmTimer: null, logoutConfirmTimer: null, archiveConfirmTimer: null, inFlightCount: 0, queueBlocked: false
 };
 
-let tempRowSeq = -1, dayCtrlRef = null, planCtrlRef = null, deferredRender = false;
+let tempRowSeq = -1, dayCtrlRef = null, planCtrlRef = null, kovCtrlRef = null, deferredRender = false;
 const pendingDeleteTimers = new Map();
 
 const saveCache = () => saveJson(STORAGE_CACHE, { tasks: state.tasks, archivedTasks: state.archivedTasks, lastSyncAt: state.lastSyncAt, hasGeminiKey: state.hasGeminiKey, aiMemories: state.aiMemories, telegram: state.telegram, obsidian: state.obsidian });
 const saveJournalCache = () => saveJson(STORAGE_JOURNAL, state.journal);
 const saveRulesCache = () => saveJson(STORAGE_RULES, state.rules);
 const savePlanningCache = () => saveJson(STORAGE_PLANNING, state.planning);
+const saveKovchegCache = () => saveJson(STORAGE_KOVCHEG, state.kovcheg);
 const render = () => { renderAll(state); updateVoiceFabBadge(state); syncStealthShell(state); if (state.activeView === 'planning') planCtrlRef?.loadFromServer(false); };
 const isEditingInBoard = () => Boolean(document.activeElement && $('board')?.contains(document.activeElement) && document.activeElement.closest('input, textarea, select, [contenteditable="true"]'));
 const safeBackgroundRender = () => { if (isEditingInBoard()) { deferredRender = true; return; } deferredRender = false; render(); };
@@ -120,6 +114,9 @@ const syncCallbacks = {
   },
   onRulesUpdated: (rules) => {
     if (rules) { state.rules = normalizeRules(rules); syncRulesToJournalHabits(state.rules, state.journal); saveRulesCache(); saveJournalCache(); safeBackgroundRender(); }
+  },
+  onKovchegUpdated: (kov) => {
+    if (kov) { state.kovcheg = mergeKovchegState(state.kovcheg, kov); saveKovchegCache(); if (state.activeView === 'kovcheg') safeBackgroundRender(); }
   }
 };
 
@@ -146,7 +143,7 @@ async function refreshFromServer(silent = false) {
   if (state.pendingQueue.length > 0) await flushQueue(state, syncCallbacks);
   setSyncIndicator('syncing', 'Оновлення даних...');
   try {
-    const { tasks: fresh, archived, sheetUrl, hasGeminiKey, aiMemories, telegram, obsidian, journal, rules } = await apiListTasks(state.config);
+    const { tasks: fresh, archived, sheetUrl, hasGeminiKey, aiMemories, telegram, obsidian, journal, rules, kovcheg } = await apiListTasks(state.config);
     if (sheetUrl) updateStoredSheetUrl(sheetUrl);
     state.hasGeminiKey = Boolean(hasGeminiKey);
     if (Array.isArray(aiMemories)) state.aiMemories = aiMemories;
@@ -158,6 +155,7 @@ async function refreshFromServer(silent = false) {
       if (Array.isArray(archived)) state.archivedTasks = archived;
       if (journal && !busy) { state.journal = normalizeJournal(journal); saveJournalCache(); }
       if (rules && rules.items?.length) { state.rules = normalizeRules(rules); syncRulesToJournalHabits(state.rules, state.journal); saveRulesCache(); saveJournalCache(); }
+      if (kovcheg) { state.kovcheg = mergeKovchegState(state.kovcheg, kovcheg); saveKovchegCache(); }
       state.lastSyncAt = Date.now();
       saveCache();
       safeBackgroundRender();
@@ -187,10 +185,8 @@ function toggleTaskDone(row) {
   const expectedTask = target.task;
   const next = reconcileClientDoneStatus(!prevDone, prevStatus, prevDone, prevStatus, 'done');
 
-  target.done = next.done;
-  target.status = next.status;
-  saveCache(); render();
-  if (next.done) audioFx.playSuccess(); else audioFx.playClick();
+  target.done = next.done; target.status = next.status; saveCache(); render();
+  if (next.done) { audioFx.playSuccess(); if (!prevDone) kovCtrlRef?.onTaskCompleted(target); } else audioFx.playClick();
 
   enqueueOfflineOrSend(state, { action: 'update', targetRow: row, expectedTask, fields: { done: next.done } }, syncCallbacks);
 
@@ -225,11 +221,10 @@ function quickChangeStatus(row, newStatus) {
   if (!target || target.status === newStatus) return;
 
   const expectedTask = target.task;
+  const wasDone = target.done;
   const next = reconcileClientDoneStatus(target.done, newStatus, target.done, target.status, 'status');
-  target.done = next.done;
-  target.status = next.status;
-  saveCache(); render();
-  if (next.done) audioFx.playSuccess(); else audioFx.playClick();
+  target.done = next.done; target.status = next.status; saveCache(); render();
+  if (next.done) { audioFx.playSuccess(); if (!wasDone) kovCtrlRef?.onTaskCompleted(target); } else audioFx.playClick();
 
   enqueueOfflineOrSend(state, { action: 'update', targetRow: row, expectedTask, fields: { status: next.status } }, syncCallbacks);
 }
@@ -291,9 +286,10 @@ function syncCardToCalendar(row) {
 
 function bindEvents() {
   const board = $('board');
-  const dayCtrl = (dayCtrlRef = createDayEventController(board, { state, render, syncCallbacks, onToast: showToast }));
+  const dayCtrl = (dayCtrlRef = createDayEventController(board, { state, render, syncCallbacks, onToast: showToast, onHabitToggled: (title) => kovCtrlRef?.onHabitChecked(title) }));
   const rulesCtrl = createRulesController({ state, render, saveRulesCache, saveJournalCache, enqueueAction: (item) => enqueueOfflineOrSend(state, item, syncCallbacks), showToast, openModal, closeModal, ensureConfigured, audioFx });
   const planCtrl = (planCtrlRef = createPlanningController({ state, render, saveCache, savePlanningCache, syncCallbacks, showToast, ensureConfigured, audioFx, nextTempRow: () => tempRowSeq-- }));
+  const kovCtrl = (kovCtrlRef = createKovchegController({ state, render, saveCache, saveKovchegCache, saveJournalCache, enqueueAction: (item) => enqueueOfflineOrSend(state, item, syncCallbacks), showToast, audioFx, nextTempRow: () => tempRowSeq-- }));
   board.addEventListener('focusout', () => { if (deferredRender) setTimeout(() => { if (deferredRender && !isEditingInBoard()) { deferredRender = false; render(); } }, 0); });
 
   $('viewSwitcher').addEventListener('click', (e) => {
@@ -340,7 +336,7 @@ function bindEvents() {
   $('btnClearSearch').addEventListener('click', () => { $('fieldSearch').value = ''; state.searchQuery = ''; render(); $('fieldSearch').focus(); });
 
   board.addEventListener('submit', (e) => {
-    if (rulesCtrl.handleBoardSubmit(e) || planCtrl.handleBoardSubmit(e)) return;
+    if (rulesCtrl.handleBoardSubmit(e) || planCtrl.handleBoardSubmit(e) || kovCtrl.handleSubmit(e)) return;
     const form = e.target.closest('.inline-add-form');
     if (!form) return;
     e.preventDefault();
@@ -382,7 +378,7 @@ function bindEvents() {
       else if (act === 'jump-sphere') { state.activeSphere = actEl.dataset.sphere; state.activeView = 'board'; audioFx.playClick(); render(); }
       else if (act === 'jump-tag') { state.activeTag = actEl.dataset.tag || ''; state.activeView = 'board'; audioFx.playClick(); render(); }
       else if (act === 'toggle-done-drawer') { state.showDoneDesktop = !state.showDoneDesktop; audioFx.playClick(); render(); }
-      else if (rulesCtrl.handleAction(act, actEl) || planCtrl.handleAction(act, actEl)) return;
+      else if (rulesCtrl.handleAction(act, actEl) || planCtrl.handleAction(act, actEl) || kovCtrl.handleAction(act, actEl)) return;
       else dayCtrl.handleAction(act, actEl);
       return;
     }
@@ -396,7 +392,7 @@ function bindEvents() {
     const select = e.target.closest('[data-action="quick-status"]');
     if (select) { e.stopPropagation(); quickChangeStatus(Number(select.dataset.row), select.value); }
   });
-  board.addEventListener('input', (e) => { planCtrl.handleInput(e); });
+  board.addEventListener('input', (e) => { if (!kovCtrl.handleInput(e)) planCtrl.handleInput(e); });
   board.addEventListener('keydown', (e) => { planCtrl.handleKeydown(e); });
 
   initBoardDragDrop(board, appCtx);
@@ -446,7 +442,7 @@ function init() {
   audioFx.setEnabled(state.prefs.soundEnabled !== false);
   state.sortBy = state.prefs.sortBy || 'default';
   initTactile3D(() => state.prefs.fx3d !== false);
-  initTimersDock({ onNotify: showToast });
+  initTimersDock({ onNotify: showToast, onComplete: (info) => kovCtrlRef?.onTimerCompleted(info) });
   initPwaTools(appCtx);
   initModals(appCtx);
   initCommandPalette({

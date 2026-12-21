@@ -108,6 +108,7 @@ function doPost(e) {
       const ss = SpreadsheetApp.getActiveSpreadsheet();
       const journal = readJournalPayload_(ss);
       const rules = readRulesPayload_(ss);
+      const kovcheg = readKovchegState_();
       const obsidian = getObsidianConfig_();
       obsidian.journalError = attachObsidianJournal_(journal);
       const obsTasks = isObsidianTasksEnabled_();
@@ -124,7 +125,8 @@ function doPost(e) {
         tasks: taskData.tasks,
         archived: taskData.archived,
         journal: journal,
-        rules: rules
+        rules: rules,
+        kovcheg: kovcheg
       });
     } catch (err) {
       return jsonResponse_({ ok: false, error: err && err.message ? err.message : 'Помилка читання таблиці' });
@@ -270,6 +272,31 @@ function doPost(e) {
       return jsonResponse_({ ok: true, aiMemories: handleDeleteAiMemory_(payload) });
     } catch (err) {
       return jsonResponse_({ ok: false, error: err && err.message ? err.message : 'Не вдалося видалити правило' });
+    }
+  }
+
+  if (action === 'getKovcheg') {
+    try {
+      return jsonResponse_({ ok: true, kovcheg: readKovchegState_() });
+    } catch (err) {
+      return jsonResponse_({ ok: false, error: err && err.message ? err.message : 'Не вдалося завантажити Ковчег' });
+    }
+  }
+
+  if (action === 'saveKovcheg') {
+    try {
+      return jsonResponse_({ ok: true, kovcheg: handleSaveKovcheg_(payload) });
+    } catch (err) {
+      return jsonResponse_({ ok: false, error: err && err.message ? err.message : 'Не вдалося зберегти Ковчег' });
+    }
+  }
+
+  if (action === 'aiKovchegPlan') {
+    try {
+      const planRes = handleAiKovchegPlan_(payload);
+      return jsonResponse_({ ok: true, plan: planRes.plan });
+    } catch (err) {
+      return jsonResponse_({ ok: false, error: err && err.message ? err.message : 'ШІ-Штурман не зміг прокласти курс' });
     }
   }
 

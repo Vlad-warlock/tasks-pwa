@@ -24,6 +24,7 @@
   <link rel="stylesheet" href="./ai-companion.css?v=48">
   <link rel="stylesheet" href="./responsive.css?v=48">
   <link rel="stylesheet" href="./stealth-sidebar.css?v=49">
+  <link rel="stylesheet" href="./kovcheg.css?v=50">
 </head>
 <body>
   <aside class="stealth-sidebar" id="stealthSidebar" aria-label="Бокова навігація">
@@ -76,6 +77,9 @@
       </button>
       <button type="button" class="sb-item" data-sb-view="dashboard" title="Дашборд">
         <span class="sb-item-left"><span class="sb-ico" aria-hidden="true">◔</span><span class="sb-hide">Дашборд</span></span>
+      </button>
+      <button type="button" class="sb-item" data-sb-view="kovcheg" title="Небесний Ковчег">
+        <span class="sb-item-left"><span class="sb-ico" aria-hidden="true">⛵</span><span class="sb-hide">Ковчег</span></span>
       </button>
     </div>
 
@@ -141,6 +145,7 @@
             <button type="button" class="view-tab" data-view="rules">Правила</button>
             <button type="button" class="view-tab" data-view="calendar">Календар</button>
             <button type="button" class="view-tab" data-view="dashboard">Дашборд</button>
+            <button type="button" class="view-tab" data-view="kovcheg">Ковчег</button>
           </nav>
         </div>
 
@@ -1014,6 +1019,10 @@
             <span class="mobile-more-ico" aria-hidden="true">✦</span>
             <span>Правила</span>
           </button>
+          <button type="button" class="mobile-more-tile" data-more-view="kovcheg">
+            <span class="mobile-more-ico" aria-hidden="true">⛵</span>
+            <span>Ковчег</span>
+          </button>
         </div>
 
         <div class="mobile-more-sec">
@@ -1038,6 +1047,6 @@
 
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js?v=48"></script>
+  <script type="module" src="./js/app.js?v=50"></script>
 </body>
 </html>
