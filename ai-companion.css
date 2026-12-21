@@ -611,5 +611,83 @@
 
 @media (max-width: 720px) {
   .roam-bot { display: none !important; }
-  .voice-dock-backdrop .voice-sheet { max-height: 76dvh; }
+  .voice-dock-backdrop .voice-sheet {
+    height: 82dvh;
+    max-height: 88dvh;
+    padding-bottom: 0;
+  }
+  .voice-head {
+    padding: 14px 12px 9px !important;
+  }
+  .voice-head-status {
+    max-width: 140px;
+  }
+  .voice-dock-backdrop:not(.is-minimized) .voice-mini-bar {
+    display: none !important;
+  }
+  .ai-drawer-body {
+    overflow: hidden;
+    padding: 8px 12px 0;
+    gap: 8px;
+  }
+  .ai-drawer-body > .ai-chat-stream {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .ai-composer {
+    padding: 8px 0 calc(var(--safe-bottom) + 12px);
+    gap: 6px;
+  }
+  .ai-cmd-input {
+    font-size: 16px;
+    min-height: 44px;
+    max-height: 110px;
+  }
+  .ai-compose-actions {
+    gap: 5px;
+    flex-wrap: nowrap;
+  }
+  .ai-compose-left,
+  .ai-compose-right {
+    gap: 5px;
+    min-width: 0;
+  }
+  .ai-attach-btn {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    flex-shrink: 0;
+  }
+  .ai-target-select {
+    height: 34px;
+    max-width: 102px;
+    padding: 0 6px;
+    font-size: 12px;
+  }
+  .ai-mic-btn,
+  #btnAiSend {
+    height: 34px;
+    min-height: 34px;
+    padding: 0 10px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+  .voice-rec-top {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .voice-rec-bar .voice-rec-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .voice-rec-bar .voice-rec-actions .btn {
+    min-width: 0;
+    min-height: 36px;
+    padding: 0 6px;
+    font-size: 12px;
+  }
 }
