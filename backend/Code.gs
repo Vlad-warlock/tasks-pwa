@@ -176,6 +176,42 @@ function doPost(e) {
     }
   }
 
+  if (action === 'listPlanning') {
+    try {
+      const planRes = handleListPlanning_();
+      return jsonResponse_({ ok: true, items: planRes.items, folder: planRes.folder, hubs: planRes.hubs });
+    } catch (err) {
+      return jsonResponse_({ ok: false, error: err && err.message ? err.message : 'Не вдалося завантажити Планування' });
+    }
+  }
+
+  if (action === 'savePlanningNote') {
+    try {
+      const saveRes = handleSavePlanningNote_(payload);
+      return jsonResponse_({ ok: true, item: saveRes.item });
+    } catch (err) {
+      return jsonResponse_({ ok: false, error: err && err.message ? err.message : 'Не вдалося зберегти думку' });
+    }
+  }
+
+  if (action === 'deletePlanningNote') {
+    try {
+      const delRes = handleDeletePlanningNote_(payload);
+      return jsonResponse_({ ok: true, deleted: delRes.deleted, path: delRes.path });
+    } catch (err) {
+      return jsonResponse_({ ok: false, error: err && err.message ? err.message : 'Не вдалося видалити нотатку' });
+    }
+  }
+
+  if (action === 'aiAnalyzePlanning') {
+    try {
+      const aiPlanRes = handleAiAnalyzePlanning_(payload);
+      return jsonResponse_({ ok: true, analysis: aiPlanRes.analysis });
+    } catch (err) {
+      return jsonResponse_({ ok: false, error: err && err.message ? err.message : 'Не вдалося розібрати думку через ШІ' });
+    }
+  }
+
   if (action === 'voiceParse') {
     try {
       const voiceRes = handleVoiceParse_(payload);

@@ -18,6 +18,7 @@ import { hasValidConfig } from './api.js';
 import { renderCalendarView, renderDashboardView } from './views.js';
 import { renderDayView, renderFocusBanner } from './day-view.js';
 import { renderRulesView } from './rules-view.js';
+import { renderPlanningView } from './planning-view.js';
 import { syncMobileChrome } from './mobile-ux.js';
 
 const $ = (id) => document.getElementById(id);
@@ -334,7 +335,7 @@ export function renderAll(state) {
   const filtered = bySphere.filter((t) => matchesSearchAndFilters(t, metaMap.get(t.row), state, nowInfo, weekEnd));
 
   // Мобільні вкладки статусу та панель фільтрів
-  document.querySelector('.controls-row')?.classList.toggle('is-view-hidden', state.activeView === 'day' || state.activeView === 'rules');
+  document.querySelector('.controls-row')?.classList.toggle('is-view-hidden', state.activeView === 'day' || state.activeView === 'rules' || state.activeView === 'planning');
   $('statusTabs').classList.toggle('is-view-hidden', state.activeView !== 'board');
   document.querySelectorAll('#statusTabs .status-tab').forEach((tab) => {
     const st = tab.dataset.status;
@@ -368,6 +369,10 @@ export function renderAll(state) {
   }
   if (state.activeView === 'rules') {
     board.innerHTML = renderRulesView(state, nowInfo);
+    return;
+  }
+  if (state.activeView === 'planning') {
+    board.innerHTML = renderPlanningView(state);
     return;
   }
   if (state.activeView === 'calendar') {

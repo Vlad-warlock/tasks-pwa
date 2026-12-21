@@ -15,14 +15,15 @@
   <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./styles.css?v=43">
-  <link rel="stylesheet" href="./board-views.css?v=43">
-  <link rel="stylesheet" href="./day-view.css?v=43">
-  <link rel="stylesheet" href="./rules-view.css?v=43">
-  <link rel="stylesheet" href="./mobile.css?v=43">
-  <link rel="stylesheet" href="./ai-companion.css?v=43">
-  <link rel="stylesheet" href="./responsive.css?v=43">
-  <link rel="stylesheet" href="./stealth-sidebar.css?v=43">
+  <link rel="stylesheet" href="./styles.css?v=44">
+  <link rel="stylesheet" href="./board-views.css?v=44">
+  <link rel="stylesheet" href="./day-view.css?v=44">
+  <link rel="stylesheet" href="./rules-view.css?v=44">
+  <link rel="stylesheet" href="./planning-view.css?v=44">
+  <link rel="stylesheet" href="./mobile.css?v=44">
+  <link rel="stylesheet" href="./ai-companion.css?v=44">
+  <link rel="stylesheet" href="./responsive.css?v=44">
+  <link rel="stylesheet" href="./stealth-sidebar.css?v=44">
 </head>
 <body>
   <aside class="stealth-sidebar" id="stealthSidebar" aria-label="Бокова навігація">
@@ -59,6 +60,10 @@
       <button type="button" class="sb-item is-active" data-sb-view="board" title="Дошка">
         <span class="sb-item-left"><span class="sb-ico" aria-hidden="true">▦</span><span class="sb-hide">Дошка</span></span>
         <span class="sb-count sb-hide" id="sbCountBoard">0</span>
+      </button>
+      <button type="button" class="sb-item" data-sb-view="planning" title="Планування і думки (Obsidian Inbox)">
+        <span class="sb-item-left"><span class="sb-ico" aria-hidden="true">✎</span><span class="sb-hide">Планування</span></span>
+        <span class="sb-count sb-hide" id="sbCountPlanning">0</span>
       </button>
       <button type="button" class="sb-item" data-sb-view="day" title="День і Щоденник">
         <span class="sb-item-left"><span class="sb-ico" aria-hidden="true">☀</span><span class="sb-hide">День і Щоденник</span></span>
@@ -131,6 +136,7 @@
           <nav class="view-switcher" id="viewSwitcher" aria-label="Режим відображення">
             <button type="button" class="view-tab" data-view="day">День</button>
             <button type="button" class="view-tab is-active" data-view="board">Дошка</button>
+            <button type="button" class="view-tab" data-view="planning">Планування</button>
             <button type="button" class="view-tab" data-view="rules">Правила</button>
             <button type="button" class="view-tab" data-view="calendar">Календар</button>
             <button type="button" class="view-tab" data-view="dashboard">Дашборд</button>
@@ -305,16 +311,22 @@
       <span>Дошка</span>
       <span class="tabbar-overdue-dot" id="tabbarOverdueDot" hidden></span>
     </button>
-    <button type="button" class="mobile-tab-btn" data-view="rules">
+    <button type="button" class="mobile-tab-btn" data-view="planning">
       <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M10 3l2.2 4.5L17 8.2l-3.5 3.4.8 4.8L10 14l-4.3 2.4.8-4.8L3 8.2l4.8-.7L10 3Z"/>
+        <path d="M4 14.5 13.8 4.7a1.7 1.7 0 0 1 2.4 2.4L6.4 16.9 3.2 17.5l.8-3Z"/>
       </svg>
-      <span>Правила</span>
+      <span>План</span>
     </button>
     <button type="button" class="mobile-voice-center-btn" id="btnMobileVoiceCenter" aria-label="Голосовий запис та ШІ" title="Голосовий запис">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>
       </svg>
+    </button>
+    <button type="button" class="mobile-tab-btn" data-view="rules">
+      <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M10 3l2.2 4.5L17 8.2l-3.5 3.4.8 4.8L10 14l-4.3 2.4.8-4.8L3 8.2l4.8-.7L10 3Z"/>
+      </svg>
+      <span>Правила</span>
     </button>
     <button type="button" class="mobile-tab-btn" data-view="calendar">
       <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -994,6 +1006,6 @@
 
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js?v=43"></script>
+  <script type="module" src="./js/app.js?v=44"></script>
 </body>
 </html>

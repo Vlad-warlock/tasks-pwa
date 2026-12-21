@@ -1,0 +1,410 @@
+/**
+ * Модуль «Планування» (Thought Inbox + ШІ-розбір) поверх Obsidian vault (папка Inbox/).
+ * Читає, створює, оновлює та видаляє .md нотатки через GitHub REST API,
+ * зберігаючи YAML frontmatter та секцію «## Зв'язки».
+ */
+
+const PLAN_VALID_STAGES = ['idea', 'thinking', 'ready', 'archived'];
+const PLAN_MAX_FILES = 40;
+const PLAN_CACHE_PREFIX = 'OBS_PLAN_FILE_';
+
+function planNormalizeStage_(raw) {
+  const s = String(raw || '').trim().toLowerCase();
+  if (PLAN_VALID_STAGES.indexOf(s) !== -1) return s;
+  if (s === 'ідея' || s === 'новая' || s === 'new') return 'idea';
+  if (s === 'думаю' || s === 'продумую' || s === 'in_progress') return 'thinking';
+  if (s === 'готово' || s === 'в задачі' || s === 'done') return 'ready';
+  if (s === 'архів' || s === 'розібрано' || s === 'archive') return 'archived';
+  return 'idea';
+}
+
+function planNormalizeSphere_(raw) {
+  const s = String(raw || '').trim();
+  if (s === 'Крипта' || s === 'Навчання' || s === 'Життя') return s;
+  return '';
+}
+
+function planDecodeUtf8B64_(b64) {
+  const clean = String(b64 || '').replace(/\s+/g, '');
+  if (!clean) return '';
+  return Utilities.newBlob(Utilities.base64Decode(clean)).getDataAsString('UTF-8');
+}
+
+function planGhFetch_(token, url, method, payloadObj) {
+  const opts = {
+    method: method || 'get',
+    headers: obsidianGhHeaders_(token),
+    muteHttpExceptions: true
+  };
+  if (payloadObj != null) {
+    opts.contentType = 'application/json';
+    opts.payload = JSON.stringify(payloadObj);
+  }
+  const resp = UrlFetchApp.fetch(url, opts);
+  const code = resp.getResponseCode();
+  let body = null;
+  try { body = JSON.parse(resp.getContentText()); } catch (_) { body = null; }
+  return { code: code, body: body };
+}
+
+function planParseMarkdown_(content, filePath, sha) {
+  const raw = String(content || '').replace(/\r\n/g, '\n');
+  let fmLines = [];
+  let bodyText = raw;
+
+  const fmMatch = raw.match(/^---\n([\s\S]*?)\n---\n?/);
+  if (fmMatch) {
+    fmLines = fmMatch[1].split('\n');
+    bodyText = raw.slice(fmMatch[0].length);
+  }
+
+  const meta = {};
+  for (let i = 0; i < fmLines.length; i++) {
+    const m = fmLines[i].match(/^([A-Za-zА-Яа-яІіЇїЄєҐґ0-9_-]+)\s*:\s*(.*)$/);
+    if (!m) continue;
+    meta[m[1].toLowerCase()] = m[2].trim();
+  }
+
+  let tags = [];
+  if (meta.tags) {
+    const inner = meta.tags.replace(/^\[/, '').replace(/\]$/, '');
+    tags = normalizeObsidianTagsList_(inner.split(','));
+  }
+
+  let links = [];
+  const linksSectionRe = /\n##\s*Зв['’ʼ]?язки\s*\n([\s\S]*?)$/;
+  const linksMatch = bodyText.match(linksSectionRe);
+  if (linksMatch) {
+    bodyText = bodyText.slice(0, linksMatch.index);
+    const linkLines = linksMatch[1].split('\n');
+    for (let i = 0; i < linkLines.length; i++) {
+      const lm = linkLines[i].match(/\[\[([^\]]+)\]\]/);
+      if (lm && lm[1]) {
+        const clean = lm[1].trim();
+        if (clean && !/^\d{4}-\d{2}-\d{2}$/.test(clean) && links.indexOf(clean) === -1) {
+          links.push(clean);
+        }
+      }
+    }
+  }
+
+  bodyText = bodyText.trim();
+  let title = '';
+  const h1Match = bodyText.match(/^#\s+(.+?)(?:\n|$)/);
+  if (h1Match) {
+    title = h1Match[1].trim();
+    bodyText = bodyText.slice(h1Match[0].length).trim();
+  } else {
+    const fileName = String(filePath || '').split('/').pop().replace(/\.md$/i, '');
+    title = fileName.replace(/^\d{4}-\d{2}-\d{2}_\d{6}_/, '').replace(/[-_]+/g, ' ').trim() || 'Нотатка';
+  }
+
+  return {
+    id: filePath,
+    path: filePath,
+    sha: sha || '',
+    title: title,
+    body: bodyText,
+    stage: planNormalizeStage_(meta.plan_stage || meta.stage || 'idea'),
+    sphere: planNormalizeSphere_(meta.sphere || ''),
+    tags: tags,
+    links: links,
+    created: meta.created || meta.date || '',
+    date: meta.date || String(meta.created || '').slice(0, 10),
+    source: meta.source || 'obsidian'
+  };
+}
+
+function planBuildMarkdown_(note, existingRaw) {
+  const title = String((note && note.title) || 'Нотатка').trim();
+  const body = String((note && note.body) || '').trim();
+  const stage = planNormalizeStage_(note && note.stage);
+  const sphere = planNormalizeSphere_(note && note.sphere);
+  const tags = normalizeObsidianTagsList_(note && note.tags);
+  const rawLinks = Array.isArray(note && note.links) ? note.links : String((note && note.links) || '').split(/[\r\n,]+/);
+  const links = normalizeObsidianLinksList_(rawLinks);
+
+  const now = new Date();
+  const tz = Session.getScriptTimeZone();
+  const createdDefault = Utilities.formatDate(now, tz, 'yyyy-MM-dd HH:mm');
+  const createdStr = String((note && note.created) || createdDefault).trim();
+  const dateStr = String((note && note.date) || createdStr.slice(0, 10) || createdDefault.slice(0, 10)).slice(0, 10);
+  const sourceStr = String((note && note.source) || 'tasks-pwa-plan').trim();
+
+  if (dateStr) {
+    const dayLink = '[[' + dateStr + ']]';
+    if (links.indexOf(dayLink) === -1) links.push(dayLink);
+  }
+
+  // Зберігаємо невідомі поля frontmatter, якщо файл уже існував
+  const extraFm = [];
+  if (existingRaw) {
+    const fmMatch = String(existingRaw).replace(/\r\n/g, '\n').match(/^---\n([\s\S]*?)\n---\n?/);
+    if (fmMatch) {
+      const managed = { created: 1, date: 1, source: 1, tags: 1, plan_stage: 1, stage: 1, sphere: 1 };
+      const lines = fmMatch[1].split('\n');
+      for (let i = 0; i < lines.length; i++) {
+        const m = lines[i].match(/^([A-Za-zА-Яа-яІіЇїЄєҐґ0-9_-]+)\s*:/);
+        if (m && !managed[m[1].toLowerCase()]) extraFm.push(lines[i]);
+      }
+    }
+  }
+
+  const out = [
+    '---',
+    'created: ' + createdStr,
+    'date: ' + dateStr,
+    'source: ' + sourceStr,
+    'plan_stage: ' + stage
+  ];
+  if (sphere) out.push('sphere: ' + sphere);
+  if (tags.length) out.push('tags: [' + tags.join(', ') + ']');
+  for (let i = 0; i < extraFm.length; i++) out.push(extraFm[i]);
+  out.push('---', '', '# ' + title, '');
+  if (body) out.push(body, '');
+  if (links.length) {
+    out.push("## Зв'язки");
+    for (let i = 0; i < links.length; i++) out.push('- ' + links[i]);
+    out.push('');
+  }
+  return out.join('\n');
+}
+
+function planGetAuth_() {
+  const props = PropertiesService.getScriptProperties();
+  const token = String(props.getProperty(PROP_OBS_TOKEN) || '').trim();
+  const cfg = getObsidianConfig_();
+  if (!token) throw new Error('Спочатку додайте GitHub токен для Obsidian у Налаштуваннях');
+  return { token: token, cfg: cfg };
+}
+
+function handleListPlanning_() {
+  const auth = planGetAuth_();
+  const folder = auth.cfg.folder || 'Inbox';
+  const dirUrl = 'https://api.github.com/repos/' + auth.cfg.repo + '/contents/' + encodeGhPath_(folder);
+  const dirRes = planGhFetch_(auth.token, dirUrl, 'get', null);
+
+  if (dirRes.code === 404) {
+    return { items: [], folder: folder, hubs: auth.cfg.hubs };
+  }
+  if (dirRes.code < 200 || dirRes.code >= 300 || !Array.isArray(dirRes.body)) {
+    const msg = (dirRes.body && dirRes.body.message) ? dirRes.body.message : ('HTTP ' + dirRes.code);
+    throw new Error('Не вдалося прочитати папку ' + folder + ' в Obsidian: ' + msg);
+  }
+
+  const mdFiles = dirRes.body
+    .filter(function(f) { return f && f.type === 'file' && /\.md$/i.test(f.name) && f.size < 120000; })
+    .sort(function(a, b) { return String(b.name || '').localeCompare(String(a.name || '')); })
+    .slice(0, PLAN_MAX_FILES);
+
+  const cache = CacheService.getScriptCache();
+  const items = [];
+
+  for (let i = 0; i < mdFiles.length; i++) {
+    const f = mdFiles[i];
+    const cacheKey = PLAN_CACHE_PREFIX + Utilities.base64EncodeWebSafe(f.sha).slice(0, 40);
+    const cachedJson = cache.get(cacheKey);
+    if (cachedJson) {
+      try {
+        items.push(JSON.parse(cachedJson));
+        continue;
+      } catch (_) {}
+    }
+
+    const fileUrl = 'https://api.github.com/repos/' + auth.cfg.repo + '/contents/' + encodeGhPath_(f.path);
+    const fRes = planGhFetch_(auth.token, fileUrl, 'get', null);
+    if (fRes.code >= 200 && fRes.code < 300 && fRes.body && fRes.body.content) {
+      const md = planDecodeUtf8B64_(fRes.body.content);
+      const parsed = planParseMarkdown_(md, f.path, fRes.body.sha || f.sha);
+      items.push(parsed);
+      try { cache.put(cacheKey, JSON.stringify(parsed), 21600); } catch (_) {}
+    }
+  }
+
+  items.sort(function(a, b) {
+    return String(b.created || b.date || b.path).localeCompare(String(a.created || a.date || a.path));
+  });
+
+  return { items: items, folder: folder, hubs: auth.cfg.hubs };
+}
+
+function handleSavePlanningNote_(payload) {
+  const auth = planGetAuth_();
+  const note = (payload && payload.note) || payload || {};
+  const title = String(note.title || '').trim();
+  const body = String(note.body || '').trim();
+  if (!title && !body) throw new Error('Введіть заголовок або текст думки');
+
+  const finalTitle = title || body.split('\n')[0].replace(/^[-*#\s]+/, '').slice(0, 64) || 'Думка';
+  let filePath = String(note.path || '').trim();
+  let sha = String(note.sha || '').trim();
+  let existingRaw = '';
+
+  if (filePath) {
+    if (filePath.indexOf('..') !== -1) throw new Error('Некоректний шлях файлу');
+    const getUrl = 'https://api.github.com/repos/' + auth.cfg.repo + '/contents/' + encodeGhPath_(filePath);
+    const getRes = planGhFetch_(auth.token, getUrl, 'get', null);
+    if (getRes.code >= 200 && getRes.code < 300 && getRes.body) {
+      sha = getRes.body.sha || sha;
+      existingRaw = getRes.body.content ? planDecodeUtf8B64_(getRes.body.content) : '';
+    }
+  } else {
+    filePath = buildObsidianFilePath_(auth.cfg.folder, new Date(), finalTitle, '');
+  }
+
+  const markdown = planBuildMarkdown_({
+    title: finalTitle,
+    body: body,
+    stage: note.stage,
+    sphere: note.sphere,
+    tags: note.tags,
+    links: note.links,
+    created: note.created,
+    date: note.date,
+    source: note.source || 'tasks-pwa-plan'
+  }, existingRaw);
+
+  const putUrl = 'https://api.github.com/repos/' + auth.cfg.repo + '/contents/' + encodeGhPath_(filePath);
+  const putBody = {
+    message: (sha ? 'plan update: ' : 'plan: ') + finalTitle.slice(0, 60),
+    content: Utilities.base64Encode(markdown, Utilities.Charset.UTF_8)
+  };
+  if (sha) putBody.sha = sha;
+
+  let res = planGhFetch_(auth.token, putUrl, 'put', putBody);
+  if (res.code === 422 && !sha) {
+    const uniq = String(Date.now()).slice(-4);
+    filePath = filePath.replace(/\.md$/i, '-' + uniq + '.md');
+    res = planGhFetch_(
+      auth.token,
+      'https://api.github.com/repos/' + auth.cfg.repo + '/contents/' + encodeGhPath_(filePath),
+      'put',
+      putBody
+    );
+  }
+  if (res.code < 200 || res.code >= 300) {
+    const msg = (res.body && res.body.message) ? res.body.message : ('HTTP ' + res.code);
+    throw new Error('Не вдалося зберегти в Obsidian: ' + msg);
+  }
+
+  const newSha = (res.body && res.body.content && res.body.content.sha) ? res.body.content.sha : sha;
+  const saved = planParseMarkdown_(markdown, filePath, newSha);
+  return { item: saved };
+}
+
+function handleDeletePlanningNote_(payload) {
+  const auth = planGetAuth_();
+  const filePath = String((payload && payload.path) || '').trim();
+  if (!filePath || filePath.indexOf('..') !== -1) throw new Error('Некоректний шлях файлу');
+
+  const url = 'https://api.github.com/repos/' + auth.cfg.repo + '/contents/' + encodeGhPath_(filePath);
+  let sha = String((payload && payload.sha) || '').trim();
+  if (!sha) {
+    const getRes = planGhFetch_(auth.token, url, 'get', null);
+    if (getRes.code === 404) return { deleted: true, path: filePath };
+    if (getRes.code >= 200 && getRes.code < 300 && getRes.body) sha = getRes.body.sha || '';
+  }
+
+  const delRes = planGhFetch_(auth.token, url, 'delete', {
+    message: 'plan delete: ' + filePath.split('/').pop(),
+    sha: sha
+  });
+  if (delRes.code === 404 || (delRes.code >= 200 && delRes.code < 300)) {
+    return { deleted: true, path: filePath };
+  }
+  const msg = (delRes.body && delRes.body.message) ? delRes.body.message : ('HTTP ' + delRes.code);
+  throw new Error('Не вдалося видалити нотатку: ' + msg);
+}
+
+function handleAiAnalyzePlanning_(payload) {
+  const apiKey = getGeminiKey_();
+  if (!apiKey) throw new Error('Додайте Gemini API ключ у Налаштуваннях, щоб ШІ міг розбирати думки');
+
+  const rawText = String((payload && (payload.text || payload.body)) || '').trim();
+  const curTitle = String((payload && payload.title) || '').trim();
+  if (!rawText && !curTitle) throw new Error('Немає тексту для аналізу');
+
+  const cfg = getObsidianConfig_();
+  const hubsStr = (cfg.hubs || []).join(', ');
+  const prompt = [
+    'Ти — персональний стратег і редактор думок українською мовою.',
+    'Користувач записав сиру думку, ідею або начерк у розділ «Планування».',
+    'Твоє завдання — дбайливо структурувати її, НЕ втрачаючи сенс, і розбити на конкретні наступні кроки.',
+    'Доступні сфери: "Крипта", "Навчання", "Життя" (або "" якщо не підходить).',
+    'Доступні хаби Obsidian для звʼязків: ' + hubsStr + '.',
+    'Поверни строго JSON:',
+    '{',
+    '  "title": "Коротка чітка назва думки/теми (до 70 символів)",',
+    '  "sphere": "Крипта" | "Навчання" | "Життя" | "",',
+    '  "stage": "thinking" | "ready",',
+    '  "summary": "1–3 лаконічних речення суті / висновку без води",',
+    '  "tags": ["тег1", "тег2"],',
+    '  "links": ["Назва хаба з переліку вище"],',
+    '  "steps": [',
+    '    { "text": "Конкретний перший крок (дієслово + суть)", "status": "Sort" | "Short" | "Mid" | "Long" | "Фокус", "priority": "Високий" | "Середній" | "Низький" }',
+    '  ]',
+    '}',
+    'Правила:',
+    '- Якщо це просто роздум без чітких задач — постав stage="thinking" і запропонуй 2–3 дослідницькі кроки.',
+    '- Якщо кроки вже зрозумілі — постав stage="ready" і дай 2–6 конкретних кроків.',
+    '- Теги короткі українською або англійською, без символу # (до 5 штук).',
+    '- У links додавай тільки 1–3 найбільш релевантні хаби.',
+    '',
+    'Заголовок: ' + (curTitle || '(немає)'),
+    'Текст думки:\n' + (rawText || curTitle)
+  ].join('\n');
+
+  const schema = {
+    type: 'object',
+    properties: {
+      title: { type: 'string' },
+      sphere: { type: 'string' },
+      stage: { type: 'string' },
+      summary: { type: 'string' },
+      tags: { type: 'array', items: { type: 'string' } },
+      links: { type: 'array', items: { type: 'string' } },
+      steps: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            text: { type: 'string' },
+            status: { type: 'string' },
+            priority: { type: 'string' }
+          },
+          required: ['text']
+        }
+      }
+    },
+    required: ['title', 'summary', 'steps']
+  };
+
+  const result = callGeminiStructured_(apiKey, [{ type: 'text', text: prompt }], schema);
+  const steps = Array.isArray(result && result.steps)
+    ? result.steps
+        .map(function(st) {
+          const txt = String((st && st.text) || '').trim().slice(0, 180);
+          if (!txt) return null;
+          const stCol = VALID_STATUSES.indexOf(st.status) !== -1 && st.status !== 'Готово' ? st.status : 'Sort';
+          const prio = VALID_PRIORITIES.indexOf(st.priority) !== -1 ? st.priority : 'Середній';
+          return { text: txt, status: stCol, priority: prio };
+        })
+        .filter(Boolean)
+        .slice(0, 8)
+    : [];
+
+  return {
+    analysis: {
+      title: String((result && result.title) || curTitle || 'Нотатка').trim().slice(0, 90),
+      sphere: planNormalizeSphere_(result && result.sphere),
+      stage: planNormalizeStage_(result && result.stage || 'thinking'),
+      summary: String((result && result.summary) || '').trim(),
+      tags: normalizeObsidianTagsList_(result && result.tags).slice(0, 6),
+      links: (Array.isArray(result && result.links) ? result.links : [])
+        .map(function(l) { return String(l || '').replace(/\[\[|\]\]/g, '').trim(); })
+        .filter(Boolean)
+        .slice(0, 4),
+      steps: steps
+    }
+  };
+}

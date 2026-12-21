@@ -15,6 +15,7 @@ function buildCommands(ctx) {
     { id: 'cmd-timer-25', icon: '⏱', label: 'Запустити фокус-таймер 25 хв', hint: 'Таймер', run: () => { startFocusTimer(25, 'Фокус-сесія'); ctx.showToast('Фокус-таймер на 25 хв запущено', 'success'); } },
     { id: 'cmd-view-day', icon: '☀', label: 'Перейти у вкладку «День» (ритуал, звички, тайм-блокінг)', hint: 'День', run: () => ctx.switchView('day') },
     { id: 'cmd-view-board', icon: '▦', label: 'Перейти на «Дошку» (Канбан)', hint: 'Дошка', run: () => ctx.switchView('board') },
+    { id: 'cmd-view-planning', icon: '✎', label: 'Перейти в «Планування» (думки, ідеї, ШІ-розбір)', hint: 'План', run: () => ctx.switchView('planning') },
     { id: 'cmd-view-calendar', icon: '📅', label: 'Перейти в «Календар»', hint: 'Календар', run: () => ctx.switchView('calendar') },
     { id: 'cmd-view-dashboard', icon: '📊', label: 'Перейти в «Дашборд» (аналітика)', hint: 'Дашборд', run: () => ctx.switchView('dashboard') },
     { id: 'cmd-ai', icon: '🤖', label: 'Відкрити ШІ-асистента (голос / скріншоти)', hint: 'Ctrl+J', run: () => ctx.openAiAssistant() },

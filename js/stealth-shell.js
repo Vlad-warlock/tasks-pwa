@@ -3,6 +3,7 @@ const STORAGE_THEME_MODE = 'tasks_pwa_theme_mode';
 
 const VIEW_LABELS = {
   board: 'Дошка',
+  planning: 'Планування',
   day: 'День і Щоденник',
   rules: 'Правила',
   calendar: 'Календар',
@@ -216,6 +217,12 @@ export function syncStealthShell(state) {
   const activeCnt = $('statActive')?.textContent;
   const boardCnt = $('sbCountBoard');
   if (boardCnt && activeCnt != null) boardCnt.textContent = activeCnt;
+
+  const planCnt = $('sbCountPlanning');
+  if (planCnt) {
+    const activePlans = (state.planning?.items || []).filter((it) => it.stage !== 'archived').length;
+    planCnt.textContent = String(activePlans);
+  }
 
   const obsSub = $('sbObsSub');
   if (obsSub) {

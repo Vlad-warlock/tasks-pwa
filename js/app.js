@@ -6,6 +6,8 @@ import {
 import { normalizeJournal, createDayEventController } from './day-view.js';
 import { STORAGE_RULES, normalizeRules, syncRulesToJournalHabits } from './rules-store.js';
 import { createRulesController } from './rules-view.js';
+import { STORAGE_PLANNING, normalizePlanningState } from './planning-store.js';
+import { createPlanningController } from './planning-view.js';
 import { parseTaskMeta, serializeTaskMeta } from './notes-meta.js';
 import { audioFx, initTactile3D } from './fx.js';
 import { initTimersDock } from './timers-dock.js';
@@ -40,7 +42,7 @@ const state = {
   telegram: { hasToken: false, chatId: '', enabled: false },
   obsidian: null,
   isInitialLoading: false,
-  activeView: ['day', 'board', 'rules', 'calendar', 'dashboard'].includes(initViewParam) ? initViewParam : 'board',
+  activeView: ['day', 'board', 'planning', 'rules', 'calendar', 'dashboard'].includes(initViewParam) ? initViewParam : 'board',
   activeSphere: 'Усі',
   activePriority: 'Усі',
   activeMetaFilter: 'all',
@@ -54,6 +56,8 @@ const state = {
   calSelectedDate: getTodayLocal().date,
   journal: normalizeJournal(loadJson(STORAGE_JOURNAL, null)),
   rules: normalizeRules(loadJson(STORAGE_RULES, null)),
+  planning: normalizePlanningState(loadJson(STORAGE_PLANNING, null)),
+  planningUi: { stage: 'active', sphere: 'Усі', query: '', draftText: '', draftSphere: '', promoteCol: 'Sort', loading: false, composing: false, busyId: '', editingId: '', deleteConfirmId: '' },
   rulesCategory: 'Усі', rulesType: 'Усі', rulesStatus: 'active', rulesAddingCat: false,
   dayDate: getTodayLocal().date,
   dayEditHabits: false,
@@ -71,15 +75,14 @@ const state = {
   queueBlocked: false
 };
 
-let tempRowSeq = -1;
-let dayCtrlRef = null;
-let deferredRender = false;
+let tempRowSeq = -1, dayCtrlRef = null, planCtrlRef = null, deferredRender = false;
 const pendingDeleteTimers = new Map();
 
 const saveCache = () => saveJson(STORAGE_CACHE, { tasks: state.tasks, archivedTasks: state.archivedTasks, lastSyncAt: state.lastSyncAt, hasGeminiKey: state.hasGeminiKey, aiMemories: state.aiMemories, telegram: state.telegram, obsidian: state.obsidian });
 const saveJournalCache = () => saveJson(STORAGE_JOURNAL, state.journal);
 const saveRulesCache = () => saveJson(STORAGE_RULES, state.rules);
-const render = () => { renderAll(state); updateVoiceFabBadge(state); syncStealthShell(state); };
+const savePlanningCache = () => saveJson(STORAGE_PLANNING, state.planning);
+const render = () => { renderAll(state); updateVoiceFabBadge(state); syncStealthShell(state); if (state.activeView === 'planning') planCtrlRef?.loadFromServer(false); };
 const isEditingInBoard = () => Boolean(document.activeElement && $('board')?.contains(document.activeElement) && document.activeElement.closest('input, textarea, select, [contenteditable="true"]'));
 const safeBackgroundRender = () => { if (isEditingInBoard()) { deferredRender = true; return; } deferredRender = false; render(); };
 const findTaskByRow = (row) => state.tasks.find((t) => t.row === Number(row));
@@ -120,17 +123,7 @@ const syncCallbacks = {
   }
 };
 
-const appCtx = {
-  state,
-  saveCache,
-  render,
-  ensureConfigured,
-  refreshFromServer,
-  syncCallbacks,
-  quickChangeStatus,
-  nextTempRow: () => tempRowSeq--,
-  pendingDeleteTimers
-};
+const appCtx = { state, saveCache, render, ensureConfigured, refreshFromServer, syncCallbacks, quickChangeStatus, nextTempRow: () => tempRowSeq--, pendingDeleteTimers };
 
 function ensureConfigured() {
   if (hasValidConfig(state.config)) return true;
@@ -300,6 +293,7 @@ function bindEvents() {
   const board = $('board');
   const dayCtrl = (dayCtrlRef = createDayEventController(board, { state, render, syncCallbacks, onToast: showToast }));
   const rulesCtrl = createRulesController({ state, render, saveRulesCache, saveJournalCache, enqueueAction: (item) => enqueueOfflineOrSend(state, item, syncCallbacks), showToast, openModal, closeModal, ensureConfigured, audioFx });
+  const planCtrl = (planCtrlRef = createPlanningController({ state, render, saveCache, savePlanningCache, syncCallbacks, showToast, ensureConfigured, audioFx, nextTempRow: () => tempRowSeq-- }));
   board.addEventListener('focusout', () => { if (deferredRender) setTimeout(() => { if (deferredRender && !isEditingInBoard()) { deferredRender = false; render(); } }, 0); });
 
   $('viewSwitcher').addEventListener('click', (e) => {
@@ -346,7 +340,7 @@ function bindEvents() {
   $('btnClearSearch').addEventListener('click', () => { $('fieldSearch').value = ''; state.searchQuery = ''; render(); $('fieldSearch').focus(); });
 
   board.addEventListener('submit', (e) => {
-    if (rulesCtrl.handleBoardSubmit(e)) return;
+    if (rulesCtrl.handleBoardSubmit(e) || planCtrl.handleBoardSubmit(e)) return;
     const form = e.target.closest('.inline-add-form');
     if (!form) return;
     e.preventDefault();
@@ -388,7 +382,7 @@ function bindEvents() {
       else if (act === 'jump-sphere') { state.activeSphere = actEl.dataset.sphere; state.activeView = 'board'; audioFx.playClick(); render(); }
       else if (act === 'jump-tag') { state.activeTag = actEl.dataset.tag || ''; state.activeView = 'board'; audioFx.playClick(); render(); }
       else if (act === 'toggle-done-drawer') { state.showDoneDesktop = !state.showDoneDesktop; audioFx.playClick(); render(); }
-      else if (rulesCtrl.handleAction(act, actEl)) return;
+      else if (rulesCtrl.handleAction(act, actEl) || planCtrl.handleAction(act, actEl)) return;
       else dayCtrl.handleAction(act, actEl);
       return;
     }
@@ -398,9 +392,12 @@ function bindEvents() {
   });
 
   board.addEventListener('change', (e) => {
+    if (planCtrl.handleChange(e)) return;
     const select = e.target.closest('[data-action="quick-status"]');
     if (select) { e.stopPropagation(); quickChangeStatus(Number(select.dataset.row), select.value); }
   });
+  board.addEventListener('input', (e) => { planCtrl.handleInput(e); });
+  board.addEventListener('keydown', (e) => { planCtrl.handleKeydown(e); });
 
   initBoardDragDrop(board, appCtx);
   initModalOrderControls(appCtx);

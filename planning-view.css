@@ -1,0 +1,536 @@
+/* ===== Вкладка «Планування і думки» (Pilot Cockpit) ===== */
+
+.planning-view {
+  width: 100%;
+  max-width: 1220px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.plan-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.plan-top-left,
+.plan-top-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.plan-heading {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.plan-folder-badge {
+  font-size: 12px;
+  font-weight: 600;
+  color: #c4b5fd;
+  background: rgba(139, 92, 246, 0.14);
+  border: 1px solid rgba(139, 92, 246, 0.35);
+  border-radius: var(--radius);
+  padding: 3px 9px;
+}
+
+.plan-col-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+/* Quick Thought Composer */
+.plan-composer {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.plan-composer-input,
+.plan-textarea,
+.plan-inp,
+.plan-select,
+.plan-search-inp {
+  background: var(--bg-app);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  font: inherit;
+  color-scheme: dark;
+}
+
+.plan-composer-input {
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 14px;
+  line-height: 1.45;
+  resize: vertical;
+  min-height: 76px;
+}
+
+.plan-composer-input:focus,
+.plan-textarea:focus,
+.plan-inp:focus,
+.plan-select:focus,
+.plan-search-inp:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.plan-composer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.plan-sphere-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.plan-sphere-btn {
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--bg-app);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.plan-sphere-btn.is-active {
+  color: #ffffff;
+  background: rgba(59, 130, 246, 0.22);
+  border-color: var(--accent);
+}
+
+.plan-composer-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Filters */
+.plan-filters-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.plan-stage-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.plan-stage-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.plan-stage-tab.is-active {
+  color: #ffffff;
+  background: var(--bg-card-hover);
+  border-color: var(--accent);
+}
+
+.plan-filter-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.plan-select {
+  padding: 6px 9px;
+  font-size: 12px;
+}
+
+.plan-search-inp {
+  padding: 6px 10px;
+  font-size: 13px;
+  min-width: 190px;
+}
+
+/* Cards Grid */
+.plan-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.plan-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  padding: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.plan-card:hover {
+  border-color: #3b4659;
+}
+
+.plan-card.is-busy {
+  opacity: 0.72;
+}
+
+.plan-card.is-stage-archived {
+  opacity: 0.78;
+}
+
+.plan-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.plan-card-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.plan-stage-select {
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-color);
+  background: var(--bg-app);
+  color: var(--text-main);
+  color-scheme: dark;
+  cursor: pointer;
+}
+
+.plan-stage-select.is-idea { border-color: rgba(168, 85, 247, 0.5); color: #d8b4fe; }
+.plan-stage-select.is-thinking { border-color: rgba(245, 158, 11, 0.5); color: #fcd34d; }
+.plan-stage-select.is-ready { border-color: rgba(34, 197, 94, 0.5); color: #86efac; }
+.plan-stage-select.is-archived { border-color: var(--border-color); color: var(--text-muted); }
+
+.plan-sphere-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: var(--radius);
+  background: rgba(148, 163, 184, 0.14);
+  color: var(--text-secondary);
+}
+
+.plan-sphere-pill[data-sphere="Крипта"] { background: rgba(34, 197, 94, 0.14); color: #86efac; }
+.plan-sphere-pill[data-sphere="Навчання"] { background: rgba(96, 165, 250, 0.14); color: #93c5fd; }
+.plan-sphere-pill[data-sphere="Життя"] { background: rgba(245, 158, 11, 0.14); color: #fcd34d; }
+
+.plan-local-badge {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: var(--radius);
+  background: rgba(245, 158, 11, 0.16);
+  color: #fbbf24;
+}
+
+.plan-date {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.plan-card-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--text-main);
+}
+
+.plan-card-prose {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Steps Checklist inside Card */
+.plan-steps-wrap {
+  background: rgba(13, 17, 23, 0.55);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.plan-steps-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.plan-steps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.plan-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.plan-step.is-done .plan-step-text {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.plan-step-check {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+  margin-top: 1px;
+  border-radius: 4px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  color: #ffffff;
+  font-size: 11px;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.plan-step-check.is-checked {
+  background: #22c55e;
+  border-color: #22c55e;
+}
+
+.plan-step-text {
+  flex: 1;
+  color: var(--text-main);
+  word-break: break-word;
+}
+
+.plan-step-promote {
+  flex: 0 0 auto;
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #93c5fd;
+  background: rgba(59, 130, 246, 0.14);
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  border-radius: var(--radius);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.plan-step-promote:hover {
+  background: rgba(59, 130, 246, 0.28);
+  color: #ffffff;
+}
+
+.plan-step-sent {
+  font-size: 11px;
+  color: #86efac;
+  white-space: nowrap;
+}
+
+/* Tags & Hubs */
+.plan-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.plan-tag {
+  font-size: 11px;
+  color: #93c5fd;
+  background: rgba(59, 130, 246, 0.12);
+  padding: 2px 7px;
+  border-radius: var(--radius);
+}
+
+.plan-hub {
+  font-size: 11px;
+  color: #d8b4fe;
+  background: rgba(168, 85, 247, 0.12);
+  padding: 2px 7px;
+  border-radius: var(--radius);
+}
+
+/* Card Footer */
+.plan-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-color);
+  flex-wrap: wrap;
+}
+
+.plan-foot-left,
+.plan-foot-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.plan-btn {
+  padding: 5px 9px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-color);
+  background: var(--bg-app);
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+.plan-btn.is-ai {
+  border-color: rgba(168, 85, 247, 0.45);
+  color: #e9d5ff;
+  background: rgba(168, 85, 247, 0.14);
+}
+
+.plan-btn.is-ai:hover {
+  background: rgba(168, 85, 247, 0.25);
+}
+
+.plan-btn.is-promote {
+  border-color: rgba(59, 130, 246, 0.45);
+  color: #bfdbfe;
+  background: rgba(59, 130, 246, 0.14);
+}
+
+.plan-btn.is-promote:hover {
+  background: rgba(59, 130, 246, 0.26);
+}
+
+.plan-btn-icon {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 7px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-color);
+  background: var(--bg-app);
+  color: var(--text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.plan-btn-icon.is-danger:hover,
+.plan-btn-icon.is-confirming {
+  border-color: rgba(239, 68, 68, 0.6);
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.14);
+}
+
+/* Inline Edit Form */
+.plan-edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.plan-edit-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.plan-inp,
+.plan-textarea {
+  width: 100%;
+  padding: 7px 10px;
+  font-size: 13px;
+}
+
+.plan-textarea {
+  resize: vertical;
+  line-height: 1.45;
+}
+
+.plan-empty {
+  background: var(--bg-card);
+  border: 1px dashed var(--border-color);
+  border-radius: var(--radius);
+  padding: 28px 18px;
+  text-align: center;
+}
+
+.plan-empty-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-main);
+  margin-bottom: 6px;
+}
+
+.plan-empty-sub {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+  max-width: 520px;
+  margin-inline: auto;
+}
+
+@media (max-width: 720px) {
+  .plan-grid {
+    grid-template-columns: 1fr;
+  }
+  .plan-edit-meta {
+    grid-template-columns: 1fr;
+  }
+  .plan-search-inp {
+    min-width: 0;
+    flex: 1;
+  }
+  .plan-filter-right {
+    width: 100%;
+  }
+}
