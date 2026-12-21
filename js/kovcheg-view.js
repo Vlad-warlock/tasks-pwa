@@ -1,5 +1,5 @@
 // Вкладка «Небесний Ковчег»: Місток (Карта + 5-хв спринт + ШІ-Штурман), Палуба, Характеристики (Октагон)
-import { escapeHtml, getTodayLocal, isTaskOverdue } from './utils.js';
+import { escapeHtml, getTodayLocal } from './utils.js';
 import { addCustomHabit } from './journal-store.js';
 import { apiPost, hasValidConfig } from './api.js';
 import { startFocusTimer } from './timers-dock.js';
@@ -9,6 +9,10 @@ import {
   upgradeBuilding, computeIslandProgress, buildFallbackIslandPlan, addIslandFromPlan
 } from './kovcheg-store.js';
 import { renderDeckTab } from './kovcheg-deck.js';
+import {
+  computeStormState, computeGuardianState,
+  renderStormBanner, renderGuardianPanel
+} from './kovcheg-raids.js';
 
 const PRESET_GOALS = ['Скинути 10 кг', 'Запустити власний IT-проєкт', 'Системне вивчення англійської'];
 
@@ -75,7 +79,7 @@ function renderOctagonRadar(kovcheg) {
 }
 
 function renderBridgeTab(state, kov, ark, nowInfo) {
-  const overdueCount = (state.tasks || []).filter((t) => !t.done && isTaskOverdue(t, nowInfo)).length;
+  const storm = computeStormState(state.tasks, kov, nowInfo);
   const islands = kov.islands || [];
   const activeIslands = islands.filter((i) => i.status === 'active');
   const selected = islands.find((i) => i.id === kov.activeIslandId) || activeIslands[0] || islands[0] || null;
@@ -126,6 +130,7 @@ function renderBridgeTab(state, kov, ark, nowInfo) {
             : `<span class="kov-done-badge">У Саду перемог ✓</span>`}
         </div>
         <div class="kov-prog-track"><div class="kov-prog-fill" style="width:${selProg.pct}%;background:${stInfo.color}"></div></div>
+        ${renderGuardianPanel(selected, state.tasks)}
         ${islands.length > 1 ? `
           <div class="kov-island-chips">
             ${islands.map((isl) => `<button type="button" class="kov-chip${isl.id === selected.id ? ' is-active' : ''}" data-action="kov-select-island" data-id="${escapeHtml(isl.id)}">${escapeHtml(isl.name)}</button>`).join('')}
@@ -173,19 +178,26 @@ function renderBridgeTab(state, kov, ark, nowInfo) {
       </div>`;
   })() : '';
 
+  const teleBadge = storm.mode === 'active'
+    ? `<span class="kov-tele-chip is-warn tabular">${escapeHtml(storm.title)}: ${storm.overdueCount} простроч.</span>`
+    : storm.mode === 'shielded'
+      ? `<span class="kov-tele-chip is-ok">Щит Ковчега · Відбито сьогодні</span>`
+      : `<span class="kov-tele-chip is-ok">Попутний вітер · Спокійно</span>`;
+
+  const sprintBtnAction = storm.mode === 'active' ? 'kov-repel-storm' : 'kov-sprint-5';
+  const sprintBtnLabel = storm.mode === 'active' ? 'Відбити атаку (5 хв)' : 'Повний вперед (5 хв)';
+
   return `
-    <section class="kov-stage">
+    <section class="kov-stage${storm.mode === 'active' ? ' is-storm' : ''}">
       <div class="kov-stars" aria-hidden="true"></div>
       <div class="kov-stage-bar">
         <div class="kov-tele-group">
           <span class="kov-tele-chip tabular"><strong>Ковчег · Рівень ${ark.level}</strong></span>
           <span class="kov-tele-chip tabular">${ark.currentXp} / ${ark.nextXp} XP</span>
-          ${overdueCount > 0
-            ? `<span class="kov-tele-chip is-warn tabular">Шторм Інерції: ${overdueCount} простроч.</span>`
-            : `<span class="kov-tele-chip is-ok">Попутний вітер · Спокійно</span>`}
+          ${teleBadge}
         </div>
-        <button type="button" class="kov-sprint-btn" data-action="kov-sprint-5">
-          <span>${overdueCount > 0 ? 'Відбити атаку (5 хв)' : 'Повний вперед (5 хв)'}</span>
+        <button type="button" class="kov-sprint-btn" data-action="${sprintBtnAction}">
+          <span>${sprintBtnLabel}</span>
         </button>
       </div>
       <div class="kov-viewport">
@@ -197,6 +209,8 @@ function renderBridgeTab(state, kov, ark, nowInfo) {
         ${mapNodesHtml}${fogNodeHtml}
       </div>
     </section>
+
+    ${renderStormBanner(storm)}
 
     <section class="kov-bento">
       ${islandCardHtml}
@@ -245,6 +259,7 @@ function renderStatsTab(kov, ark) {
           <div class="kov-res-box"><span>Есенція</span><strong>${kov.resources.essence}</strong></div>
           <div class="kov-res-box"><span>Кристали</span><strong>${kov.resources.crystals}</strong></div>
           <div class="kov-res-box"><span>5-хв спринти</span><strong>${kov.sprintsDone}</strong></div>
+          <div class="kov-res-box kov-res-wide"><span>Відбито штормів</span><strong>${kov.raidsRepelled || 0}</strong></div>
         </div>
       </article>
       <article class="kov-card">
@@ -313,15 +328,29 @@ export function createKovchegController({ state, render, saveCache, saveKovchegC
     const crystals = (task.priority === 'Високий' || matchedIsland) ? 1 : 0;
     applyAward({ stats, xp, label: task.task || 'Задача', resources: { wood: 3, essence: 2, crystals } }, '');
     if (matchedIsland) {
-      const prog = computeIslandProgress(matchedIsland, state.tasks);
-      if (prog.total > 0 && prog.done === prog.total) {
-        showToast(`Острів «${matchedIsland.name}» на 100%! Завершіть його, щоб посадити дерево в Саду перемог`, 'success');
+      const g = computeGuardianState(matchedIsland, state.tasks);
+      if (g.phase === 'defeated') {
+        showToast(`Вартового «${g.name}» подолано! Заберіть трофеї на Містку`, 'success');
+      } else if (g.totalTasks > 0) {
+        showToast(`Удар по «${g.name}» (-100 HP · залишилось ${g.remainingTasks})`, 'success');
       }
     }
   }
 
   function onTimerCompleted({ label, minutes }) {
     const isSprint = minutes <= 6 || String(label || '').includes('5-хв');
+    const storm = computeStormState(state.tasks, state.kovcheg, getTodayLocal());
+    if (storm.mode === 'active' && (isSprint || String(label || '').includes('Відбиття шторму'))) {
+      state.kovcheg.stormRepelledAt = Date.now();
+      state.kovcheg.raidsRepelled = (state.kovcheg.raidsRepelled || 0) + 1;
+      const extraStat = mapTimerToStats(label).find((k) => k !== 'discipline');
+      const stats = extraStat ? ['discipline', extraStat] : ['discipline'];
+      applyAward(
+        { stats, xp: 30, label: `Відбито: ${storm.title}`, resources: { wood: 3, essence: 4, crystals: 2 }, isSprint: true },
+        'Шторм відбито'
+      );
+      return;
+    }
     const stats = mapTimerToStats(label);
     const xp = isSprint ? 20 : Math.max(12, Math.round((minutes || 15) * 1.4));
     applyAward({ stats, xp, label: label || `Таймер ${minutes} хв`, resources: { essence: isSprint ? 3 : 2 }, isSprint }, 'Ковчег');
@@ -399,6 +428,8 @@ export function createKovchegController({ state, render, saveCache, saveKovchegC
   function handleAction(act, actEl) {
     if (act === 'kov-subtab') { state.kovchegUi.subtab = actEl.dataset.sub || 'bridge'; audioFx.playClick(); render(); return true; }
     if (act === 'kov-sprint-5') { startFocusTimer(5, 'Ковчег: 5-хв старт'); showToast('Запущено 5-хв антипрокрастинаційний спринт', 'success'); return true; }
+    if (act === 'kov-repel-storm') { startFocusTimer(5, 'Відбиття шторму (5 хв)'); showToast('Запущено 5-хв відбиття шторму — завершіть таймер для щита й трофеїв', 'success'); return true; }
+    if (act === 'kov-open-overdue') { state.quickFilter = 'overdue'; state.activeTag = ''; state.activeView = 'board'; audioFx.playClick(); render(); return true; }
     if (act === 'kov-select-island') { state.kovcheg.activeIslandId = actEl.dataset.id || ''; audioFx.playClick(); render(); return true; }
     if (act === 'kov-preset-goal') { runNavigatorPlan(actEl.dataset.goal); return true; }
     if (act === 'kov-clear-draft') { state.kovchegUi.draftPlan = null; audioFx.playClick(); render(); return true; }

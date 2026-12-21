@@ -64,6 +64,8 @@ export function defaultKovchegState() {
     stats,
     resources: { wood: 0, essence: 0, crystals: 0 },
     sprintsDone: 0,
+    raidsRepelled: 0,
+    stormRepelledAt: 0,
     activeIslandId: '',
     islands: [],
     log: [],
@@ -97,6 +99,8 @@ export function normalizeKovchegState(raw) {
     crystals: Math.max(0, Math.round(Number(res.crystals) || 0))
   };
   base.sprintsDone = Math.max(0, Math.round(Number(raw.sprintsDone) || 0));
+  base.raidsRepelled = Math.max(0, Math.round(Number(raw.raidsRepelled) || 0));
+  base.stormRepelledAt = Math.max(0, Math.round(Number(raw.stormRepelledAt) || 0));
 
   const rawIslands = Array.isArray(raw.islands) ? raw.islands.slice(0, 12) : [];
   base.islands = rawIslands.map((isl, idx) => {
