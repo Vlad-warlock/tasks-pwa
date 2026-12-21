@@ -9,6 +9,7 @@ import {
   filterPlanningItems,
   countPlanStages
 } from './planning-store.js';
+import { createPlanVoiceDictation, renderPlanReviewPanel, handlePlanReviewAction } from './planning-tools.js';
 
 const PROMOTE_COLS = ['Sort', 'Short', 'Mid', 'Long', 'Фокус'];
 const SPHERE_OPTIONS = ['', 'Крипта', 'Навчання', 'Життя'];
@@ -142,23 +143,27 @@ export function renderPlanningView(state) {
               ${PROMOTE_COLS.map((c) => `<option value="${c}"${(ui.promoteCol || 'Sort') === c ? ' selected' : ''}>${c}</option>`).join('')}
             </select>
           </label>
+          <button type="button" class="pill-btn plan-review-btn" data-action="plan-review-run"${ui.reviewing || counts.active < 2 ? ' disabled' : ''} title="Тижневе ШІ-зведення всіх активних думок">${ui.reviewing ? 'ШІ зводить…' : 'Звести думки'}</button>
           <button type="button" class="pill-btn" data-action="plan-refresh"${ui.loading ? ' disabled' : ''}>${ui.loading ? 'Оновлення…' : 'Оновити'}</button>
         </div>
       </div>
 
       <form class="plan-composer" id="planComposerForm">
-        <textarea id="planDraftInput" class="plan-composer-input" rows="3" placeholder="Запиши будь-яку думку, ідею або тему на подумати… (Ctrl+Enter — зберегти)">${escapeHtml(ui.draftText || '')}</textarea>
+        <textarea id="planDraftInput" class="plan-composer-input" rows="3" placeholder="Запиши або надиктуй будь-яку думку, ідею чи тему на подумати… (Ctrl+Enter — зберегти)">${escapeHtml(ui.draftText || '')}</textarea>
         <div class="plan-composer-bar">
           <div class="plan-sphere-group" role="group" aria-label="Сфера думки">
             ${SPHERE_OPTIONS.map((sp) => `
               <button type="button" class="plan-sphere-btn${(ui.draftSphere || '') === sp ? ' is-active' : ''}" data-action="plan-draft-sphere" data-sphere="${escapeHtml(sp)}">${sp || 'Будь-яка'}</button>`).join('')}
           </div>
           <div class="plan-composer-actions">
+            <button type="button" class="plan-mic-btn${ui.recording ? ' is-recording' : ''}" data-action="plan-voice-toggle"${ui.transcribing ? ' disabled' : ''} title="${ui.recording ? 'Зупинити запис' : 'Надиктувати думку голосом'}">${ui.transcribing ? 'Розшифровка…' : (ui.recording ? '■ Стоп' : '🎙 Голос')}</button>
             <button type="submit" class="btn btn-secondary" data-submit-mode="save"${ui.composing ? ' disabled' : ''}>Записати</button>
             <button type="button" class="btn btn-primary" data-action="plan-compose-ai"${ui.composing ? ' disabled' : ''}>${ui.composing ? 'ШІ розбирає…' : 'Записати і розібрати ШІ'}</button>
           </div>
         </div>
       </form>
+
+      ${renderPlanReviewPanel(ui.review)}
 
       <div class="plan-filters-bar">
         <div class="plan-stage-tabs" role="tablist">
@@ -185,6 +190,7 @@ export function renderPlanningView(state) {
 
 export function createPlanningController(ctx) {
   const { state, render, saveCache, savePlanningCache, syncCallbacks, showToast, ensureConfigured, audioFx, nextTempRow } = ctx;
+  const voiceDictation = createPlanVoiceDictation(ctx);
   let deleteTimer = null;
 
   const ui = () => state.planningUi;
@@ -409,8 +415,10 @@ export function createPlanningController(ctx) {
 
   function handleAction(act, actEl) {
     if (!act || !act.startsWith('plan-')) return false;
+    if (handlePlanReviewAction(act, actEl, ctx, persistItem)) return true;
     const id = actEl.dataset.planId || '';
-    if (act === 'plan-refresh') loadFromServer(true);
+    if (act === 'plan-voice-toggle') voiceDictation.toggle();
+    else if (act === 'plan-refresh') loadFromServer(true);
     else if (act === 'plan-draft-sphere') { ui().draftSphere = actEl.dataset.sphere || ''; audioFx.playClick(); render(); }
     else if (act === 'plan-compose-ai') saveDraft(true);
     else if (act === 'plan-filter-stage') { ui().stage = actEl.dataset.stage || 'active'; audioFx.playClick(); render(); }

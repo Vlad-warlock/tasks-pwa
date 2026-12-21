@@ -408,3 +408,107 @@ function handleAiAnalyzePlanning_(payload) {
     }
   };
 }
+
+function handleAiReviewPlanning_(payload) {
+  const apiKey = getGeminiKey_();
+  if (!apiKey) throw new Error('Додайте Gemini API ключ у Налаштуваннях');
+
+  const rawItems = Array.isArray(payload && payload.items) ? payload.items : [];
+  const items = rawItems
+    .filter(function(it) { return it && it.stage !== 'archived' && (it.title || it.body); })
+    .slice(0, 20);
+  if (items.length < 2) throw new Error('Для зведення потрібно щонайменше 2 активні думки');
+
+  const digest = items.map(function(it, idx) {
+    const snippet = String(it.body || '').replace(/\s+/g, ' ').trim().slice(0, 220);
+    return (idx + 1) + '. [id:' + String(it.id || idx) + '] [' + (it.stage || 'idea') + '] ' +
+      (it.sphere ? '(' + it.sphere + ') ' : '') + String(it.title || 'Без назви') +
+      (snippet ? ' — ' + snippet : '');
+  }).join('\n');
+
+  const prompt = [
+    'Ти — персональний стратег-редактор українською мовою.',
+    'Перед тобою список активних думок та ідей користувача з розділу «Планування».',
+    'Проведи жорстке, але корисне тижневе ревʼю:',
+    '1. summary — 1–2 речення про головний вектор думок зараз.',
+    '2. focus — 1–3 найсильніші ідеї/кроки, які варто взяти в роботу цього тижня (конкретна назва задачі, чому зараз, сфера "Крипта"|"Навчання"|"Життя", колонка "Фокус"|"Short"|"Mid").',
+    '3. merge — які думки дублюються або краще обʼєднати в одну тему (може бути порожнім масивом).',
+    '4. drop — що виглядає як шум, неактуальне або зайве і варто відправити в архів (вказуй точний id з [id:...]).',
+    'Поверни строго JSON без зайвого тексту.',
+    '',
+    'Активні думки:\n' + digest
+  ].join('\n');
+
+  const schema = {
+    type: 'object',
+    properties: {
+      summary: { type: 'string' },
+      focus: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            title: { type: 'string' },
+            reason: { type: 'string' },
+            sphere: { type: 'string' },
+            status: { type: 'string' }
+          },
+          required: ['title']
+        }
+      },
+      merge: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            titles: { type: 'array', items: { type: 'string' } },
+            suggestion: { type: 'string' }
+          },
+          required: ['suggestion']
+        }
+      },
+      drop: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            id: { type: 'string' },
+            title: { type: 'string' },
+            reason: { type: 'string' }
+          },
+          required: ['title']
+        }
+      }
+    },
+    required: ['summary', 'focus', 'merge', 'drop']
+  };
+
+  const res = callGeminiStructured_(apiKey, [{ type: 'text', text: prompt }], schema);
+  return {
+    review: {
+      summary: String((res && res.summary) || '').trim(),
+      focus: (Array.isArray(res && res.focus) ? res.focus : []).slice(0, 3).map(function(f) {
+        const st = VALID_STATUSES.indexOf(f.status) !== -1 && f.status !== 'Готово' ? f.status : 'Фокус';
+        return {
+          title: String(f.title || '').trim().slice(0, 140),
+          reason: String(f.reason || '').trim().slice(0, 220),
+          sphere: planNormalizeSphere_(f.sphere) || 'Життя',
+          status: st
+        };
+      }).filter(function(f) { return Boolean(f.title); }),
+      merge: (Array.isArray(res && res.merge) ? res.merge : []).slice(0, 4).map(function(m) {
+        return {
+          titles: Array.isArray(m.titles) ? m.titles.map(function(t) { return String(t || '').trim(); }).filter(Boolean).slice(0, 4) : [],
+          suggestion: String(m.suggestion || '').trim().slice(0, 240)
+        };
+      }).filter(function(m) { return Boolean(m.suggestion); }),
+      drop: (Array.isArray(res && res.drop) ? res.drop : []).slice(0, 5).map(function(d) {
+        return {
+          id: String(d.id || '').trim(),
+          title: String(d.title || '').trim().slice(0, 120),
+          reason: String(d.reason || '').trim().slice(0, 200)
+        };
+      }).filter(function(d) { return Boolean(d.title); })
+    }
+  };
+}

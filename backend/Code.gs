@@ -212,6 +212,15 @@ function doPost(e) {
     }
   }
 
+  if (action === 'aiReviewPlanning') {
+    try {
+      const revRes = handleAiReviewPlanning_(payload);
+      return jsonResponse_({ ok: true, review: revRes.review });
+    } catch (err) {
+      return jsonResponse_({ ok: false, error: err && err.message ? err.message : 'Не вдалося звести думки через ШІ' });
+    }
+  }
+
   if (action === 'voiceParse') {
     try {
       const voiceRes = handleVoiceParse_(payload);

@@ -519,6 +519,127 @@
   margin-inline: auto;
 }
 
+/* Voice Mic Button & Weekly Review Panel */
+.plan-mic-btn {
+  padding: 6px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-color);
+  background: var(--bg-app);
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+.plan-mic-btn.is-recording {
+  border-color: rgba(239, 68, 68, 0.75);
+  background: rgba(239, 68, 68, 0.18);
+  color: #fca5a5;
+}
+
+.plan-review-btn {
+  border-color: rgba(168, 85, 247, 0.45);
+  color: #e9d5ff;
+}
+
+.plan-review-panel {
+  background: var(--bg-card);
+  border: 1px solid rgba(168, 85, 247, 0.42);
+  border-radius: var(--radius);
+  padding: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.plan-review-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.plan-review-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.plan-review-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.plan-review-summary {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.plan-review-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+}
+
+.plan-review-block {
+  background: rgba(13, 17, 23, 0.55);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.plan-review-block h4 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.plan-rev-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+.plan-rev-item:first-of-type {
+  padding-top: 0;
+  border-top: none;
+}
+
+.plan-rev-item-body {
+  flex: 1;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.plan-rev-item-body strong {
+  display: block;
+  color: var(--text-main);
+  margin-bottom: 2px;
+}
+
+.plan-rev-item-body p {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.plan-rev-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
 @media (max-width: 720px) {
   .plan-grid {
     grid-template-columns: 1fr;

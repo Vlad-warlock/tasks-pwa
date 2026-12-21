@@ -242,7 +242,10 @@ export function renderDayView(state, nowInfo) {
             <textarea id="dayWinsInput" rows="2" data-day-field="wins" placeholder="1–2 головні перемоги або виконані кроки...">${escapeHtml(entry.wins)}</textarea>
           </div>
           <div class="field">
-            <label for="dayBlockersInput">Що заважало</label>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <label for="dayBlockersInput">Що заважало</label>
+              <button type="button" class="pill-btn" data-action="plan-from-blocker" title="Перенести в «Планування», щоб розібрати пізніше">У Планування</button>
+            </div>
             <textarea id="dayBlockersInput" rows="2" data-day-field="blockers" placeholder="Де злився фокус або що варто змінити завтра...">${escapeHtml(entry.blockers)}</textarea>
           </div>
         </section>
