@@ -9,6 +9,7 @@ import {
   getTodayLocal
 } from './utils.js';
 import { parseTaskMeta, serializeTaskMeta, extractTags } from './notes-meta.js';
+import { buildKovchegBotContext } from './kovcheg-bridge.js';
 import {
   getOrCreateDayEntry,
   updateDayEntryFields,
@@ -60,6 +61,7 @@ export function buildAiContextPayload(state) {
     activeView: state.activeView || 'board',
     dayDate: state.dayDate || today,
     tasks,
+    kovcheg: buildKovchegBotContext(state),
     journal: {
       habits: j.habits || [],
       monthFocus: j.monthFocus || {},

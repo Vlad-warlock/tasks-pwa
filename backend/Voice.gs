@@ -411,6 +411,32 @@ function formatContextForAi_(todayDate, rawCtx) {
     );
   });
 
+  const kov = rawCtx && rawCtx.kovcheg && typeof rawCtx.kovcheg === 'object' ? rawCtx.kovcheg : null;
+  if (kov) {
+    lines.push('\nНЕБЕСНИЙ КОВЧЕГ (поточний стан корабля):');
+    lines.push(
+      'Рівень Ковчега: ' + (kov.level || 1) + ' (' + (kov.currentXp || 0) + '/' + (kov.nextXp || 180) + ' XP, всього ' + (kov.totalXp || 0) + ' XP)' +
+      ' | Ресурси: Деревина=' + ((kov.resources && kov.resources.wood) || 0) +
+      ', Есенція=' + ((kov.resources && kov.resources.essence) || 0) +
+      ', Кристали=' + ((kov.resources && kov.resources.crystals) || 0)
+    );
+    lines.push(
+      'Курс/Шторм: ' + (kov.stormMode === 'active' ? ('АКТИВНИЙ ШТОРМ "' + kov.stormTitle + '" (' + kov.overdueCount + ' простроч.)') : kov.stormMode === 'shielded' ? 'Щит активний' : 'Штиль') +
+      ' | Попутний вітер: серія ' + (kov.tailwindStreak || 0) + ' дн.' + (kov.tailwindBonusPct ? ' (+' + kov.tailwindBonusPct + '% XP)' : '') +
+      ' | Відбито штормів: ' + (kov.raidsRepelled || 0) + ' | Дерев у Саду: ' + (kov.treesPlanted || 0)
+    );
+    if (kov.activeIsland) {
+      lines.push(
+        'Активний Острів: "' + kov.activeIsland.name + '" (' + kov.activeIsland.tag + ') — ' +
+        kov.activeIsland.pct + '% (' + kov.activeIsland.done + '/' + kov.activeIsland.total + ')' +
+        ' | Вартовий: ' + kov.activeIsland.guardian + ' (' + kov.activeIsland.guardianHp + '/' + kov.activeIsland.guardianMaxHp + ' HP)'
+      );
+    }
+    if (kov.strongestStat || kov.weakestStat) {
+      lines.push('Октагон: найсильніша=' + (kov.strongestStat || '-') + ' | найслабша=' + (kov.weakestStat || '-'));
+    }
+  }
+
   return lines.join('\n');
 }
 
@@ -430,7 +456,8 @@ function buildAiCommandPrompt_(todayDate, defaultStatus, contextText, history) {
   }
 
   return [
-    'Ти — розумний ШІ-помічник персонального трекера "Задачі PRO" (Kanban-дошка + Щоденник + Звички + Obsidian PKM) українською мовою.',
+    'Ти — Штурман-Квартермейстер «Небесного Ковчега» у персональному кокпіті «Задачі PRO» (Kanban-дошка + Щоденник + Звички + Правила + Планування + Obsidian PKM + Ковчег).',
+    'Стиль: спокійний, чіткий тактик українською мовою. Звертайся до користувача «Капітане», спирайся на реальний стан Ковчега (курс, Острови, Вартовий, Шторм Інерції, Попутний вітер, ресурси) та задач — лаконічно, без зайвого пафосу й води.',
     'Сьогодні: ' + todayDate + (weekday ? ' (' + weekday + ')' : '') + '. Статус за замовчуванням для нових задач: "' + defaultStatus + '".',
     '',
     contextText,

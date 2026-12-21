@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="./ai-companion.css?v=48">
   <link rel="stylesheet" href="./responsive.css?v=48">
   <link rel="stylesheet" href="./stealth-sidebar.css?v=56">
-  <link rel="stylesheet" href="./kovcheg.css?v=56">
+  <link rel="stylesheet" href="./kovcheg.css?v=58">
   <link rel="stylesheet" href="./atlas-theme.css?v=57">
 </head>
 <body>
@@ -81,6 +81,7 @@
       </button>
       <button type="button" class="sb-item" data-sb-view="kovcheg" title="Небесний Ковчег">
         <span class="sb-item-left"><span class="sb-ico" aria-hidden="true">⛵</span><span class="sb-hide">Ковчег</span></span>
+        <span class="sb-count sb-hide" id="sbCountKovcheg">Р.1</span>
       </button>
     </div>
 
@@ -482,6 +483,7 @@
               <div class="field">
                 <label for="fieldTags">Мітки / #профіль</label>
                 <input type="text" id="fieldTags" placeholder="#bybit #342 #терміново" autocomplete="off">
+                <div class="modal-island-chips" id="modalIslandChips" hidden></div>
               </div>
             </div>
 
@@ -801,8 +803,8 @@
         <div class="voice-head-left">
           <div class="voice-bot-mount is-compact is-header-mini" id="voiceBotMount"></div>
           <div class="voice-head-titles">
-            <h2 class="modal-title" id="voiceModalTitle">ШІ-асистент</h2>
-            <span class="voice-head-status" id="voiceHeadStatus">Готовий</span>
+            <h2 class="modal-title" id="voiceModalTitle">Штурман-Квартермейстер</h2>
+            <span class="voice-head-status" id="voiceHeadStatus">На вахті</span>
           </div>
           <div class="voice-mini-bar" id="voiceMiniBar">
             <span class="voice-mini-rec" id="voiceMiniRec" hidden>

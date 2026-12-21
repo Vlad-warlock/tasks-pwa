@@ -187,7 +187,9 @@ export function createRulesController(ctx) {
     openModal,
     closeModal,
     ensureConfigured,
-    audioFx
+    audioFx,
+    onHabitToggled,
+    onRuleMastered
   } = ctx;
 
   let editingRuleId = null;
@@ -379,10 +381,12 @@ export function createRulesController(ctx) {
       return true;
     }
     if (act === 'rule-cycle-status') {
+      const prevStatus = (state.rules.items.find((r) => r.id === el.dataset.ruleId) || {}).status;
       const updated = cycleRuleStatus(state.rules, el.dataset.ruleId);
       if (updated) {
         audioFx?.playClick?.();
         persistRules(`Статус: ${updated.status}`);
+        if (prevStatus !== 'База' && updated.status === 'База' && onRuleMastered) onRuleMastered(updated);
       }
       return true;
     }
@@ -392,10 +396,14 @@ export function createRulesController(ctx) {
       syncRulesToJournalHabits(state.rules, state.journal);
       const today = getTodayLocal().date;
       const habitId = getRuleHabitId(rule.id);
+      const prevEntry = state.journal?.entries?.[today];
+      const wasDone = Boolean(prevEntry && Array.isArray(prevEntry.doneHabits) && prevEntry.doneHabits.includes(habitId));
       const entry = toggleHabitForDate(state.journal, today, habitId);
+      const isNowDone = Array.isArray(entry.doneHabits) && entry.doneHabits.includes(habitId);
       saveJournalCache();
       audioFx?.playDone?.();
       render();
+      if (!wasDone && isNowDone && onHabitToggled) onHabitToggled(rule.title, habitId, today);
       enqueueAction({
         action: 'saveJournalDay',
         fields: {

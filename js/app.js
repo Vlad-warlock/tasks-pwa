@@ -286,9 +286,9 @@ function syncCardToCalendar(row) {
 
 function bindEvents() {
   const board = $('board');
-  const dayCtrl = (dayCtrlRef = createDayEventController(board, { state, render, syncCallbacks, onToast: showToast, onHabitToggled: (title) => kovCtrlRef?.onHabitChecked(title) }));
-  const rulesCtrl = createRulesController({ state, render, saveRulesCache, saveJournalCache, enqueueAction: (item) => enqueueOfflineOrSend(state, item, syncCallbacks), showToast, openModal, closeModal, ensureConfigured, audioFx });
-  const planCtrl = (planCtrlRef = createPlanningController({ state, render, saveCache, savePlanningCache, syncCallbacks, showToast, ensureConfigured, audioFx, nextTempRow: () => tempRowSeq-- }));
+  const dayCtrl = (dayCtrlRef = createDayEventController(board, { state, render, syncCallbacks, onToast: showToast, onHabitToggled: (title, id, dt) => kovCtrlRef?.onHabitChecked(title, id, dt), onJournalSaved: (dt, entry) => kovCtrlRef?.onJournalSaved(dt, entry) }));
+  const rulesCtrl = createRulesController({ state, render, saveRulesCache, saveJournalCache, enqueueAction: (item) => enqueueOfflineOrSend(state, item, syncCallbacks), showToast, openModal, closeModal, ensureConfigured, audioFx, onHabitToggled: (title, id, dt) => kovCtrlRef?.onHabitChecked(title, id, dt), onRuleMastered: (rule) => kovCtrlRef?.onRuleMastered(rule) });
+  const planCtrl = (planCtrlRef = createPlanningController({ state, render, saveCache, savePlanningCache, syncCallbacks, showToast, ensureConfigured, audioFx, nextTempRow: () => tempRowSeq--, onPlanProcessed: (item) => kovCtrlRef?.onPlanProcessed(item), onSendToKovcheg: (goal) => kovCtrlRef?.sendPlanToNavigator(goal) }));
   const kovCtrl = (kovCtrlRef = createKovchegController({ state, render, saveCache, saveKovchegCache, saveJournalCache, enqueueAction: (item) => enqueueOfflineOrSend(state, item, syncCallbacks), showToast, audioFx, nextTempRow: () => tempRowSeq-- }));
   board.addEventListener('focusout', () => { if (deferredRender) setTimeout(() => { if (deferredRender && !isEditingInBoard()) { deferredRender = false; render(); } }, 0); });
 
@@ -377,6 +377,8 @@ function bindEvents() {
       else if (act === 'cal-today') { const d = new Date(); state.calYear = d.getFullYear(); state.calMonth = d.getMonth(); state.calSelectedDate = getTodayLocal().date; render(); }
       else if (act === 'jump-sphere') { state.activeSphere = actEl.dataset.sphere; state.activeView = 'board'; audioFx.playClick(); render(); }
       else if (act === 'jump-tag') { state.activeTag = actEl.dataset.tag || ''; state.activeView = 'board'; audioFx.playClick(); render(); }
+      else if (act === 'open-kovcheg') { state.activeView = 'kovcheg'; state.kovchegUi.subtab = 'bridge'; audioFx.playClick(); render(); }
+      else if (act === 'open-kovcheg-island') { state.kovcheg.activeIslandId = actEl.dataset.id || ''; state.activeView = 'kovcheg'; state.kovchegUi.subtab = 'bridge'; audioFx.playClick(); render(); }
       else if (act === 'toggle-done-drawer') { state.showDoneDesktop = !state.showDoneDesktop; audioFx.playClick(); render(); }
       else if (rulesCtrl.handleAction(act, actEl) || planCtrl.handleAction(act, actEl) || kovCtrl.handleAction(act, actEl)) return;
       else dayCtrl.handleAction(act, actEl);

@@ -69,6 +69,7 @@ export function defaultKovchegState() {
     activeIslandId: '',
     islands: [],
     log: [],
+    claimed: {},
     updatedAt: 0
   };
 }
@@ -144,6 +145,12 @@ export function normalizeKovchegState(raw) {
     };
   }).filter(Boolean);
 
+  const rawClaimed = raw.claimed && typeof raw.claimed === 'object' ? raw.claimed : {};
+  const claimedEntries = Object.entries(rawClaimed)
+    .filter(([k, v]) => typeof k === 'string' && k.length <= 80 && Number(v) > 0)
+    .sort((a, b) => Number(b[1]) - Number(a[1]))
+    .slice(0, 80);
+  base.claimed = Object.fromEntries(claimedEntries.map(([k, v]) => [k, Math.round(Number(v))]));
   base.updatedAt = Math.max(0, Math.round(Number(raw.updatedAt) || 0));
   return base;
 }

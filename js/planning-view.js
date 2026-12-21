@@ -98,6 +98,7 @@ function renderPlanCard(item, ui) {
         <div class="plan-foot-left">
           <button type="button" class="plan-btn is-ai" data-action="plan-ai-analyze" data-plan-id="${escapeHtml(item.id)}"${isBusy ? ' disabled' : ''}>${isBusy ? 'ШІ розбирає…' : 'Розібрати ШІ'}</button>
           <button type="button" class="plan-btn is-promote" data-action="plan-promote-card" data-plan-id="${escapeHtml(item.id)}" data-col="${escapeHtml(targetCol)}"${isBusy ? ' disabled' : ''} title="Перенести картку на Дошку у колонку ${escapeHtml(targetCol)}">В задачі (${escapeHtml(targetCol)})</button>
+          <button type="button" class="plan-btn is-ark" data-action="plan-to-kovcheg" data-plan-id="${escapeHtml(item.id)}"${isBusy ? ' disabled' : ''} title="Прокласти Острів-Ціль у ШІ-Штурмані Ковчега">⛵ На курс</button>
         </div>
         <div class="plan-foot-right">
           <button type="button" class="plan-btn-icon" data-action="plan-edit-open" data-plan-id="${escapeHtml(item.id)}" title="Редагувати">✎</button>
@@ -193,7 +194,7 @@ export function renderPlanningView(state) {
 }
 
 export function createPlanningController(ctx) {
-  const { state, render, saveCache, savePlanningCache, syncCallbacks, showToast, ensureConfigured, audioFx, nextTempRow } = ctx;
+  const { state, render, saveCache, savePlanningCache, syncCallbacks, showToast, ensureConfigured, audioFx, nextTempRow, onPlanProcessed, onSendToKovcheg } = ctx;
   const voiceDictation = createPlanVoiceDictation(ctx);
   let deleteTimer = null;
 
@@ -330,6 +331,7 @@ export function createPlanningController(ctx) {
 
     const updated = normalizePlanItem({ ...item, body: setPlanStepDone(item.body, lineIndex, true) });
     upsertItem(updated, item.id);
+    if (onPlanProcessed) onPlanProcessed(item);
     audioFx.playSuccess();
     render();
     persistItem(updated, item.id).catch(() => {});
@@ -354,6 +356,7 @@ export function createPlanningController(ctx) {
 
     const updated = normalizePlanItem({ ...item, stage: 'archived' });
     upsertItem(updated, item.id);
+    if (onPlanProcessed) onPlanProcessed(item);
     audioFx.playSuccess();
     render();
     persistItem(updated, item.id).catch(() => {});
@@ -429,6 +432,7 @@ export function createPlanningController(ctx) {
     else if (act === 'plan-ai-analyze') analyzeExisting(id);
     else if (act === 'plan-promote-step') promoteStepToBoard(id, Number(actEl.dataset.line), actEl.dataset.col);
     else if (act === 'plan-promote-card') promoteCardToBoard(id, actEl.dataset.col);
+    else if (act === 'plan-to-kovcheg') { const it = findItem(id); if (it && onSendToKovcheg) onSendToKovcheg(it.title); }
     else if (act === 'plan-toggle-step') {
       const item = findItem(id);
       if (item) {

@@ -815,3 +815,69 @@
   .kov-pin-name { max-width: 72px; overflow: hidden; text-overflow: ellipsis; }
   .kov-sector-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Cross-tab Kovcheg Ecosystem Badges, Dashboard Card & Modal Chips */
+.badge-island {
+  background: rgba(212, 168, 83, 0.16);
+  border: 1px solid rgba(212, 168, 83, 0.45);
+  color: #fde68a;
+  cursor: pointer;
+}
+.badge-island:hover { background: rgba(212, 168, 83, 0.28); }
+
+.cal-ark-mark { margin-left: 4px; font-size: 11px; vertical-align: middle; }
+.sb-count.is-storm { color: #fda4af !important; font-weight: 700; }
+
+.modal-island-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+.modal-island-chips .quick-date-btn.is-active {
+  border-color: var(--accent, #d4a853);
+  background: var(--accent-soft, rgba(212, 168, 83, 0.18));
+  color: var(--accent-text, #fde68a);
+}
+
+.plan-btn.is-ark {
+  border-color: rgba(212, 168, 83, 0.46);
+  background: rgba(212, 168, 83, 0.12);
+  color: #fde68a;
+}
+.plan-btn.is-ark:hover { background: rgba(212, 168, 83, 0.24); }
+
+.kov-dash-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-color: rgba(212, 168, 83, 0.36);
+}
+.kov-dash-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.kov-dash-sub { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
+.kov-dash-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.kov-dash-pill {
+  padding: 3px 8px;
+  font-size: 11.5px;
+  border-radius: var(--radius, 6px);
+  background: rgba(16, 22, 33, 0.6);
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary, #cbd5e1);
+}
+.kov-dash-pill.is-storm { border-color: rgba(244, 63, 94, 0.5); color: #fda4af; background: rgba(244, 63, 94, 0.12); }
+.kov-dash-pill.is-shield { border-color: rgba(212, 168, 83, 0.5); color: #fde68a; background: rgba(212, 168, 83, 0.12); }
+.kov-dash-pill.is-calm, .kov-dash-pill.is-tailwind { border-color: rgba(16, 185, 129, 0.45); color: #6ee7b7; background: rgba(16, 185, 129, 0.1); }
+.kov-dash-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.kov-dash-metrics > div {
+  padding: 7px 9px;
+  border-radius: var(--radius, 6px);
+  background: rgba(10, 14, 22, 0.45);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.kov-dash-metrics span { font-size: 11px; color: var(--text-muted); }
+.kov-dash-metrics strong { font-size: 13px; color: var(--text-main); }
+@media (max-width: 720px) {
+  .kov-dash-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

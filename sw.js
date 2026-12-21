@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tasks-pwa-v57';
+const CACHE_NAME = 'tasks-pwa-v58';
 const APP_SHELL = [
   './',
   './index.html',
@@ -11,7 +11,7 @@ const APP_SHELL = [
   './ai-companion.css?v=48',
   './responsive.css?v=48',
   './stealth-sidebar.css?v=56',
-  './kovcheg.css?v=56',
+  './kovcheg.css?v=58',
   './atlas-theme.css?v=57',
   './assets/kovcheg/sky-backdrop.webp',
   './js/utils.js',
@@ -49,6 +49,7 @@ const APP_SHELL = [
   './js/kovcheg-store.js',
   './js/kovcheg-deck.js',
   './js/kovcheg-raids.js',
+  './js/kovcheg-bridge.js',
   './js/kovcheg-view.js',
   './js/app.js?v=53',
   './manifest.json',

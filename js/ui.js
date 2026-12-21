@@ -20,6 +20,7 @@ import { renderDayView, renderFocusBanner } from './day-view.js';
 import { renderRulesView } from './rules-view.js';
 import { renderPlanningView } from './planning-view.js';
 import { renderKovchegView } from './kovcheg-view.js';
+import { findTaskIsland, updateSidebarArkBadge } from './kovcheg-bridge.js';
 import { syncMobileChrome } from './mobile-ux.js';
 
 const $ = (id) => document.getElementById(id);
@@ -168,7 +169,7 @@ function renderInlineAddComposer(status) {
     </form>`;
 }
 
-function renderTaskCard(task, meta, nowInfo) {
+function renderTaskCard(task, meta, nowInfo, kovcheg = null) {
   const dl = getDeadlineInfo(task, nowInfo);
   const dlCls = dl.overdue ? ' is-overdue' : dl.urgent ? ' is-urgent' : dl.isToday ? ' is-today' : '';
   const dlHtml = dl.label
@@ -209,6 +210,10 @@ function renderTaskCard(task, meta, nowInfo) {
     ? `<button type="button" class="cal-btn" data-action="sync-cal" data-row="${task.row}" title="Додати в Google Календар">+ Календар</button>`
     : '';
 
+  const island = findTaskIsland(task, kovcheg);
+  const islandBadgeHtml = island
+    ? `<button type="button" class="badge badge-island" data-action="open-kovcheg-island" data-id="${escapeHtml(island.id)}" title="Острів Ковчега: ${escapeHtml(island.name)}">⛵ ${escapeHtml(island.name)}</button>`
+    : '';
   const notesHtml = meta.cleanNotes ? `<p class="task-notes">${renderRichText(meta.cleanNotes)}</p>` : '';
   const cardStateCls = [
     task.done ? ' is-done' : '',
@@ -241,6 +246,7 @@ function renderTaskCard(task, meta, nowInfo) {
         ${tagsHtml ? `<div class="card-tags-row">${tagsHtml}</div>` : ''}
         <div class="task-meta">
           <span class="badge badge-sphere" data-sphere="${escapeHtml(task.sphere)}">${escapeHtml(task.sphere)}</span>
+          ${islandBadgeHtml}
           ${dlHtml}
           ${repHtml}
           ${calSyncedHtml}
@@ -372,6 +378,7 @@ export function renderAll(state) {
     board.innerHTML = renderRulesView(state, nowInfo);
     return;
   }
+  updateSidebarArkBadge(state, nowInfo);
   if (state.activeView === 'planning') {
     board.innerHTML = renderPlanningView(state);
     return;
@@ -410,7 +417,7 @@ export function renderAll(state) {
       ? `<button type="button" class="col-more-btn${isExpanded ? ' is-expanded' : ''}" data-action="toggle-col-expand" data-status="${escapeHtml(status)}">${isExpanded ? `Згорнути (${colTasks.length})` : `Показати ще ${hiddenCount}`}</button>`
       : '';
     const cardsHtml = visibleTasks.length
-      ? `<div class="task-list">${visibleTasks.map((t) => renderTaskCard(t, metaMap.get(t.row), nowInfo)).join('')}${collapseBtnHtml}</div>`
+      ? `<div class="task-list">${visibleTasks.map((t) => renderTaskCard(t, metaMap.get(t.row), nowInfo, state.kovcheg)).join('')}${collapseBtnHtml}</div>`
       : renderEmptyColumn(status, state);
     const doneDrawerCls = isDoneCol ? ` column-done-drawer${state.showDoneDesktop ? '' : ' is-collapsed'}` : '';
     const mobileDoneBar = isDoneCol && colTasks.length > 0

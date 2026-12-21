@@ -304,7 +304,7 @@ export function setDaySaveHint(text, mode = '') {
 }
 
 export function createDayEventController(board, appCtx) {
-  const { state, render, syncCallbacks, onToast, onHabitToggled } = appCtx;
+  const { state, render, syncCallbacks, onToast, onHabitToggled, onJournalSaved } = appCtx;
   const saveJournal = () => saveJson(STORAGE_JOURNAL, state.journal);
   let dayTimer = null;
   let metaTimer = null;
@@ -313,6 +313,7 @@ export function createDayEventController(board, appCtx) {
     if (!hasValidConfig(state.config)) return;
     setDaySaveHint('Збереження…', 'saving');
     const e = getOrCreateDayEntry(state.journal, dateStr);
+    if (onJournalSaved) onJournalSaved(dateStr, e);
     enqueueOfflineOrSend(state, {
       action: 'saveJournalDay',
       fields: { date: dateStr, rating: e.rating, focus: e.focus, doneHabits: e.doneHabits, wins: e.wins, blockers: e.blockers }
@@ -406,7 +407,7 @@ export function createDayEventController(board, appCtx) {
       saveJournal(); audioFx.playClick(); render();
       if (!before && after && onHabitToggled) {
         const habitObj = (state.journal.habits || []).find((h) => h.id === hid);
-        if (habitObj) onHabitToggled(habitObj.label || habitObj.title || hid);
+        if (habitObj) onHabitToggled(habitObj.label || habitObj.title || hid, hid, targetDate);
       }
       return sendDay(targetDate);
     }

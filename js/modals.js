@@ -20,6 +20,7 @@ import { syncModalOrderBtns } from './reorder.js';
 import { syncTelegramUi, initTelegramSettings } from './telegram-ui.js';
 import { syncObsidianUi, initObsidianSettings } from './obsidian-ui.js';
 import { setBotSkin } from './voice-bot.js';
+import { renderModalIslandChips } from './kovcheg-bridge.js';
 import { applyBotSettings } from './bot-roam.js';
 
 const $ = (id) => document.getElementById(id);
@@ -155,6 +156,7 @@ export function openTaskModal(ctx, task = null, opts = {}) {
   $('fieldDeadline').value = isEdit ? (task.deadline || '') : (opts.defaultDate || '');
   $('fieldTime').value = isEdit ? (task.time || '') : '';
   $('fieldTags').value = meta.tags.join(' ');
+  renderModalIslandChips($('modalIslandChips'), state, meta.tags);
   $('fieldNotes').value = meta.cleanNotes;
   $('fieldPinned').checked = Boolean(meta.pinned);
   $('fieldDone').checked = isEdit ? Boolean(task.done) : false;
@@ -276,6 +278,17 @@ export function initModals(ctx) {
   });
   $('fieldSphere').addEventListener('change', syncModalPills);
   $('fieldTags').addEventListener('input', () => updateExtraSummaryBadge(state));
+  $('modalIslandChips')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-island-tag]');
+    if (!btn) return;
+    const tag = btn.dataset.islandTag;
+    const parts = $('fieldTags').value.trim().split(/[\s,]+/).filter(Boolean);
+    const idx = parts.findIndex((p) => p.toLowerCase() === tag.toLowerCase());
+    if (idx === -1) parts.push(tag); else parts.splice(idx, 1);
+    $('fieldTags').value = parts.join(' ');
+    btn.classList.toggle('is-active', idx === -1);
+    updateExtraSummaryBadge(state);
+  });
   $('fieldPinned').addEventListener('change', () => updateExtraSummaryBadge(state));
   $('fieldAddToCalendar').addEventListener('change', () => updateExtraSummaryBadge(state));
   $('fieldRepeatType').addEventListener('change', () => { syncRepeatModalFields(); updateExtraSummaryBadge(state); });

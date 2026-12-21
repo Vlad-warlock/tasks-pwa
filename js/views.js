@@ -9,6 +9,7 @@ import {
 } from './utils.js';
 import { WEEKDAYS } from './notes-meta.js';
 import { createDefaultJournal } from './day-view.js';
+import { findTaskIsland, renderDashboardArkCard } from './kovcheg-bridge.js';
 import {
   renderJournalTrendCard,
   renderTagDonutCard,
@@ -66,10 +67,11 @@ export function renderCalendarView(filteredTasks, state, nowInfo) {
         </button>`;
     }).join('');
 
+    const hasIslandTask = dayTasks.some((t) => !t.done && findTaskIsland(t, state.kovcheg));
     cells.push(`
       <div class="cal-cell${isToday ? ' is-today' : ''}${isSelected ? ' is-selected' : ''}" data-action="cal-select-day" data-date="${dateStr}">
         <div class="cal-cell-head">
-          <span class="cal-day-num">${d}</span>
+          <span class="cal-day-num">${d}${hasIslandTask ? '<span class="cal-ark-mark" title="Є задача активного Острова Ковчега">⛵</span>' : ''}</span>
           <button type="button" class="cal-add-day" data-action="add-on-date" data-date="${dateStr}" title="Додати задачу на ${dateStr}">+</button>
         </div>
         <div class="cal-dots" aria-hidden="true">${dotsHtml}</div>
@@ -217,6 +219,7 @@ export function renderDashboardView(allTasks, state, nowInfo) {
 
   return `
     <div class="dashboard-view">
+      ${renderDashboardArkCard(state, nowInfo)}
       <div class="dash-card dash-hero">
         <div class="dash-hero-head">
           <div>

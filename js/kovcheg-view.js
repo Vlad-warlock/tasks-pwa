@@ -9,10 +9,8 @@ import {
   upgradeBuilding, computeIslandProgress, buildFallbackIslandPlan, addIslandFromPlan
 } from './kovcheg-store.js';
 import { renderDeckTab } from './kovcheg-deck.js';
-import {
-  computeStormState, computeGuardianState,
-  renderStormBanner, renderGuardianPanel
-} from './kovcheg-raids.js';
+import { computeStormState, computeGuardianState, renderStormBanner, renderGuardianPanel } from './kovcheg-raids.js';
+import { computeTailwindStreak, createKovchegCrossTabHandlers } from './kovcheg-bridge.js';
 
 const PRESET_GOALS = ['Скинути 10 кг', 'Запустити власний IT-проєкт', 'Системне вивчення англійської'];
 
@@ -178,6 +176,7 @@ function renderBridgeTab(state, kov, ark, nowInfo) {
       </div>`;
   })() : '';
 
+  const tw = computeTailwindStreak(state.journal, nowInfo.date);
   const courseLabel = selected ? `Курс: ${selected.name}` : 'Вільний політ · Оберіть острів';
   const sprintBtnAction = storm.mode === 'active' ? 'kov-repel-storm' : 'kov-sprint-5';
   const sprintBtnLabel = storm.mode === 'active' ? 'Відбити атаку (5 хв)' : 'Повний вперед (5 хв)';
@@ -188,6 +187,7 @@ function renderBridgeTab(state, kov, ark, nowInfo) {
       <div class="kov-stage-bar">
         <div class="kov-tele-group">
           <span class="kov-tele-chip tabular">Досвід Ковчега: <strong>${ark.currentXp} / ${ark.nextXp} XP</strong></span>
+          ${tw.active ? `<span class="kov-tele-chip is-ok tabular">Попутний вітер · ${tw.streak} дн. (+20% XP)</span>` : ''}
           <span class="kov-tele-chip">${escapeHtml(courseLabel)}</span>
         </div>
         <button type="button" class="kov-sprint-btn" data-action="${sprintBtnAction}">
@@ -319,13 +319,18 @@ export function createKovchegController({ state, render, saveCache, saveKovchegC
   }
 
   function applyAward(payload, toastPrefix) {
-    const res = awardKovchegXp(state.kovcheg, payload);
+    const tw = computeTailwindStreak(state.journal, getTodayLocal().date);
+    const boosted = tw.bonusPct > 0 && payload.xp > 0
+      ? { ...payload, xp: Math.round(payload.xp * (1 + tw.bonusPct / 100)) }
+      : payload;
+    const res = awardKovchegXp(state.kovcheg, boosted);
     syncKovcheg();
     const statNames = res.stats.map((k) => STAT_MAP[k]?.short || k).join(' + ');
+    const windTag = tw.bonusPct > 0 ? ' · Вітер +20%' : '';
     if (res.leveledUp) {
-      showToast(`Ковчег досяг рівня ${res.newArkLevel}! (+${res.xp} XP · ${statNames})`, 'success');
+      showToast(`Ковчег досяг рівня ${res.newArkLevel}! (+${res.xp} XP${windTag} · ${statNames})`, 'success');
     } else if (toastPrefix) {
-      showToast(`${toastPrefix}: +${res.xp} XP (${statNames})`, 'success');
+      showToast(`${toastPrefix}: +${res.xp} XP${windTag} (${statNames})`, 'success');
     }
     if (state.activeView === 'kovcheg') render();
   }
@@ -366,12 +371,6 @@ export function createKovchegController({ state, render, saveCache, saveKovchegC
     const stats = mapTimerToStats(label);
     const xp = isSprint ? 20 : Math.max(12, Math.round((minutes || 15) * 1.4));
     applyAward({ stats, xp, label: label || `Таймер ${minutes} хв`, resources: { essence: isSprint ? 3 : 2 }, isSprint }, 'Ковчег');
-  }
-
-  function onHabitChecked(habitTitle) {
-    if (!habitTitle) return;
-    const stats = mapHabitToStats(habitTitle);
-    applyAward({ stats, xp: 15, label: `Звичка: ${habitTitle}`, resources: { wood: 1 } }, '');
   }
 
   async function runNavigatorPlan(goalRaw) {
@@ -495,5 +494,6 @@ export function createKovchegController({ state, render, saveCache, saveKovchegC
     return true;
   }
 
-  return { handleAction, handleSubmit, handleInput, onTaskCompleted, onTimerCompleted, onHabitChecked };
+  const crossTab = createKovchegCrossTabHandlers({ state, applyAward, showToast, render, runNavigatorPlan });
+  return { handleAction, handleSubmit, handleInput, onTaskCompleted, onTimerCompleted, ...crossTab };
 }
