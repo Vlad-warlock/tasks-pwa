@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tasks-pwa-v48';
+const CACHE_NAME = 'tasks-pwa-v49';
 const APP_SHELL = [
   './',
   './index.html',
@@ -10,7 +10,7 @@ const APP_SHELL = [
   './mobile.css?v=48',
   './ai-companion.css?v=48',
   './responsive.css?v=48',
-  './stealth-sidebar.css?v=48',
+  './stealth-sidebar.css?v=49',
   './js/utils.js',
   './js/notes-meta.js',
   './js/fx.js',
