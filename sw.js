@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tasks-pwa-v53';
+const CACHE_NAME = 'tasks-pwa-v54';
 const APP_SHELL = [
   './',
   './index.html',
@@ -11,7 +11,8 @@ const APP_SHELL = [
   './ai-companion.css?v=48',
   './responsive.css?v=48',
   './stealth-sidebar.css?v=49',
-  './kovcheg.css?v=53',
+  './kovcheg.css?v=54',
+  './assets/kovcheg/sky-backdrop.webp',
   './js/utils.js',
   './js/notes-meta.js',
   './js/fx.js',

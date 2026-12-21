@@ -68,9 +68,10 @@
   position: relative;
   border-radius: var(--radius, 6px);
   border: 1px solid var(--border-color);
-  background: radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.14), transparent 45%),
-              radial-gradient(circle at 82% 28%, rgba(94, 106, 210, 0.16), transparent 46%),
-              linear-gradient(180deg, #0b1220 0%, #0f172a 65%, #0a0e16 100%);
+  background:
+    linear-gradient(180deg, rgba(10, 14, 22, 0.34) 0%, rgba(15, 23, 42, 0.24) 55%, rgba(10, 14, 22, 0.72) 100%),
+    url('./assets/kovcheg/sky-backdrop.webp') center / cover no-repeat,
+    linear-gradient(180deg, #0b1220 0%, #0f172a 65%, #0a0e16 100%);
   overflow: hidden;
   padding: 12px 14px 14px;
 }
@@ -160,7 +161,7 @@
   pointer-events: none;
 }
 
-.kov-ship-svg { width: 100%; height: auto; display: block; }
+.kov-ship-svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.55)); }
 
 @keyframes kovFloat {
   0%, 100% { transform: translate3d(0, 0, 0); }
