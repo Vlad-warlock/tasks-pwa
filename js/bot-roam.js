@@ -50,7 +50,13 @@ let parkBtnEl = null;
 let currentSkin = 'svg';
 let enabled = true;
 let currentMood = 'idle';
-let isParked = false;
+const PARK_STORAGE_KEY = 'tasks_pwa_bot_roam_parked';
+let isParked = true;
+try { isParked = localStorage.getItem(PARK_STORAGE_KEY) !== '0'; } catch (_) {}
+
+function saveParkedPref(val) {
+  try { localStorage.setItem(PARK_STORAGE_KEY, val ? '1' : '0'); } catch (_) {}
+}
 let isDragging = false;
 let dragMoved = false;
 let shakeScore = 0;
@@ -168,10 +174,11 @@ export function flyBotToDock(parked = false) {
   if (isDragging) return;
   cancelAntic();
   isParked = Boolean(parked);
+  saveParkedPref(isParked);
   roamEl?.classList.toggle('is-parked', isParked);
   if (parkBtnEl) {
     parkBtnEl.textContent = isParked ? '⚡' : '💤';
-    parkBtnEl.title = isParked ? 'Повернути в активний режим' : 'Тихий режим на базі';
+    parkBtnEl.title = isParked ? 'Відпустити бота літати' : 'Припаркувати на базі';
   }
   const pt = getDockPoint();
   if (Math.hypot(pos.x - pt.x, pos.y - pt.y) > 12) {
@@ -306,6 +313,9 @@ export function initBotRoam(ctx) {
   parkBtnEl = el.querySelector('#roamParkBtn');
 
   pos = getDockPoint();
+  el.classList.toggle('is-parked', isParked);
+  parkBtnEl.textContent = isParked ? '⚡' : '💤';
+  parkBtnEl.title = isParked ? 'Відпустити бота літати' : 'Припаркувати на базі';
   applyBotSettings(ctx.state.prefs);
 
   const dockBtn = document.getElementById('btnVoice');
@@ -318,7 +328,10 @@ export function initBotRoam(ctx) {
       roamBotSay('Повернувся на док-базу ⚡', { mood: 'happy', duration: 2200 });
     } else if (isParked) {
       isParked = false;
+      saveParkedPref(false);
       roamEl.classList.remove('is-parked');
+      parkBtnEl.textContent = '💤';
+      parkBtnEl.title = 'Припаркувати на базі';
     }
   }, true);
 
@@ -341,7 +354,12 @@ export function initBotRoam(ctx) {
     cancelAntic();
     isDragging = true;
     isParked = false;
+    saveParkedPref(false);
     el.classList.remove('is-parked');
+    if (parkBtnEl) {
+      parkBtnEl.textContent = '💤';
+      parkBtnEl.title = 'Припаркувати на базі';
+    }
     flight = null;
     dragMoved = false;
     shakeScore = 0;

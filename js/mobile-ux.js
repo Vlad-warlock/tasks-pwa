@@ -100,7 +100,7 @@ export function syncMobileChrome(state, stats) {
   const tabDot = $('tabbarOverdueDot');
   if (tabDot) tabDot.hidden = stats.overdueCount === 0;
 
-  const showFilterCtrl = state.activeView === 'board' || state.activeView === 'calendar';
+  const showFilterCtrl = state.activeView === 'board' || state.activeView === 'calendar' || state.activeView === 'dashboard';
   const filterBtn = $('btnMobileFilters');
   if (filterBtn) filterBtn.hidden = !showFilterCtrl;
 
@@ -197,7 +197,6 @@ export function initMobileUx({ state, render, dayCtrl, openModal, closeModal, cl
     openModal('mobileMoreModal');
   };
   $('btnMobileMoreTab')?.addEventListener('click', openMoreSheet);
-  $('btnMobileMore')?.addEventListener('click', openMoreSheet);
 
   $('mobileMoreModal')?.addEventListener('click', (e) => {
     const viewBtn = e.target.closest('[data-more-view]');

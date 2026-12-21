@@ -33,9 +33,9 @@
   flex-shrink: 0;
   padding: 2px 7px;
   border-radius: 4px;
-  background: rgba(59, 130, 246, 0.14);
-  border: 1px solid rgba(59, 130, 246, 0.36);
-  color: #93c5fd;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: var(--accent-text);
   font-size: 11px;
   font-weight: 650;
 }
@@ -75,7 +75,7 @@
 .controls-row.is-view-hidden { display: none !important; }
 
 /* Вкладка «День» */
-.day-view { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.day-view { display: flex; flex-direction: column; gap: 12px; max-width: 1320px; margin: 0 auto; width: 100%; min-width: 0; }
 .day-toolbar {
   display: flex;
   align-items: center;
@@ -263,8 +263,8 @@
   cursor: pointer;
 }
 .hm-day-btn:hover { background: var(--bg-card); color: var(--text-main); }
-.hm-day-btn.is-today { color: #93c5fd; font-weight: 750; }
-.hm-day-btn.is-selected { background: rgba(59, 130, 246, 0.18); color: #dbeafe; }
+.hm-day-btn.is-today { color: var(--accent-text); font-weight: 750; }
+.hm-day-btn.is-selected { background: var(--accent-soft); color: var(--accent-text); }
 .hm-cell-btn {
   display: inline-flex;
   align-items: center;
@@ -280,7 +280,7 @@
   font-weight: 700;
   cursor: pointer;
 }
-.hm-cell-btn.is-today { border-color: rgba(59, 130, 246, 0.55); }
+.hm-cell-btn.is-today { border-color: var(--accent-border); }
 .hm-cell-btn.is-selected { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28); }
 .hm-cell-btn.is-checked { background: var(--success); border-color: var(--success); color: #ffffff; }
 
@@ -437,8 +437,8 @@
 }
 
 /* Командна палітра Ctrl+K */
-.cmdk-trigger-btn { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.02em; color: #93c5fd; border-color: rgba(59, 130, 246, 0.32); background: rgba(59, 130, 246, 0.1); }
-.cmdk-trigger-btn:hover { background: rgba(59, 130, 246, 0.18); border-color: rgba(59, 130, 246, 0.55); color: #dbeafe; }
+.cmdk-trigger-btn { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.02em; color: var(--accent-text); border-color: var(--accent-border); background: var(--accent-soft); }
+.cmdk-trigger-btn:hover { background: var(--accent-soft-strong); border-color: var(--accent); color: #ffffff; }
 .cmdk-backdrop { align-items: flex-start !important; padding-top: clamp(48px, 12vh, 110px) !important; }
 .cmdk-sheet {
   width: min(580px, calc(100vw - 24px));
@@ -472,15 +472,15 @@
   padding: 8px 10px; border: 1px solid transparent; border-radius: var(--radius);
   background: transparent; color: var(--text-muted); font-size: 13px; text-align: left; cursor: pointer;
 }
-.cmdk-item:hover, .cmdk-item.is-selected { background: rgba(59, 130, 246, 0.14); border-color: rgba(59, 130, 246, 0.36); color: var(--text-main); }
-.cmdk-item.is-create .cmdk-item-label { font-weight: 650; color: #dbeafe; }
+.cmdk-item:hover, .cmdk-item.is-selected { background: var(--accent-soft); border-color: var(--accent-border); color: var(--text-main); }
+.cmdk-item.is-create .cmdk-item-label { font-weight: 650; color: var(--accent-text); }
 .cmdk-item-main { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
 .cmdk-item-icon { width: 18px; text-align: center; flex-shrink: 0; }
 .cmdk-item-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Ранковий ритуал та погодинний Тайм-блокінг дня */
-.day-ritual-btn { color: #93c5fd; border-color: rgba(59, 130, 246, 0.42); background: rgba(59, 130, 246, 0.14); height: 28px; font-size: 11.5px; }
-.day-ritual-btn:hover { background: rgba(59, 130, 246, 0.24); border-color: var(--accent); color: #ffffff; }
+.day-ritual-btn { color: var(--accent-text); border-color: var(--accent-border); background: var(--accent-soft); height: 28px; font-size: 11.5px; }
+.day-ritual-btn:hover { background: var(--accent-soft-strong); border-color: var(--accent); color: #ffffff; }
 .tb-untimed { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 7px 9px; background: rgba(10, 14, 22, 0.45); border: 1px solid var(--border-subtle); border-radius: var(--radius); }
 .tb-untimed-label { font-size: 11.5px; color: var(--text-muted); }
 .tb-untimed-list { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -510,7 +510,7 @@
 .tb-add-slot:hover { background: var(--bg-card-hover); color: #ffffff; }
 .tb-now-line { display: flex; align-items: center; gap: 6px; margin: 1px 0 3px; }
 .tb-now-line span { font-size: 10.5px; font-weight: 700; color: #60a5fa; font-variant-numeric: tabular-nums; }
-.tb-now-line i { flex: 1; height: 2px; border-radius: 2px; background: var(--accent); box-shadow: 0 0 8px rgba(59, 130, 246, 0.7); }
+.tb-now-line i { flex: 1; height: 2px; border-radius: 2px; background: var(--accent); box-shadow: 0 0 8px var(--accent-glow); }
 .tb-block {
   display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 9px;
   border-radius: var(--radius); border: 1px solid var(--border-subtle); background: var(--bg-card);

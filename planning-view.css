@@ -2,11 +2,11 @@
 
 .planning-view {
   width: 100%;
-  max-width: 1220px;
+  max-width: 1320px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
 .plan-top-bar {
@@ -119,8 +119,8 @@
 }
 
 .plan-sphere-btn.is-active {
-  color: #ffffff;
-  background: rgba(59, 130, 246, 0.22);
+  color: var(--accent-text);
+  background: var(--accent-soft-strong);
   border-color: var(--accent);
 }
 
@@ -360,16 +360,16 @@
   padding: 2px 7px;
   font-size: 11px;
   font-weight: 600;
-  color: #93c5fd;
-  background: rgba(59, 130, 246, 0.14);
-  border: 1px solid rgba(59, 130, 246, 0.35);
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
   border-radius: var(--radius);
   cursor: pointer;
   white-space: nowrap;
 }
 
 .plan-step-promote:hover {
-  background: rgba(59, 130, 246, 0.28);
+  background: var(--accent-soft-strong);
   color: #ffffff;
 }
 
@@ -388,8 +388,8 @@
 
 .plan-tag {
   font-size: 11px;
-  color: #93c5fd;
-  background: rgba(59, 130, 246, 0.12);
+  color: var(--accent-text);
+  background: var(--accent-soft);
   padding: 2px 7px;
   border-radius: var(--radius);
 }
@@ -443,13 +443,14 @@
 }
 
 .plan-btn.is-promote {
-  border-color: rgba(59, 130, 246, 0.45);
-  color: #bfdbfe;
-  background: rgba(59, 130, 246, 0.14);
+  border-color: var(--accent-border);
+  color: var(--accent-text);
+  background: var(--accent-soft);
 }
 
 .plan-btn.is-promote:hover {
-  background: rgba(59, 130, 246, 0.26);
+  background: var(--accent-soft-strong);
+  color: #ffffff;
 }
 
 .plan-btn-icon {
@@ -497,10 +498,10 @@
 }
 
 .plan-empty {
-  background: var(--bg-card);
+  background: var(--bg-panel);
   border: 1px dashed var(--border-color);
   border-radius: var(--radius);
-  padding: 28px 18px;
+  padding: 32px 18px;
   text-align: center;
 }
 

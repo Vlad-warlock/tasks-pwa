@@ -13,7 +13,12 @@
   --text-secondary: #b6c0d2;
   --text-muted: #7f8a9e;
   --accent: #5e6ad2;
+  --accent-hover: #4f5bc4;
   --accent-soft: rgba(94, 106, 210, 0.16);
+  --accent-soft-strong: rgba(94, 106, 210, 0.24);
+  --accent-border: rgba(94, 106, 210, 0.45);
+  --accent-text: #c7d2fe;
+  --accent-glow: rgba(94, 106, 210, 0.35);
   --obs: #a855f7;
   --obs-soft: rgba(168, 85, 247, 0.14);
   --font-num: ui-monospace, "Cascadia Code", SFMono-Regular, Menlo, monospace;
@@ -31,7 +36,12 @@ body[data-theme-mode="oled"] {
   --border-color: rgba(56, 189, 248, 0.16);
   --border-strong: rgba(56, 189, 248, 0.32);
   --accent: #00e5a0;
+  --accent-hover: #00c98b;
   --accent-soft: rgba(0, 229, 160, 0.14);
+  --accent-soft-strong: rgba(0, 229, 160, 0.22);
+  --accent-border: rgba(0, 229, 160, 0.48);
+  --accent-text: #a7f3d0;
+  --accent-glow: rgba(0, 229, 160, 0.35);
   --radius: 4px;
 }
 
@@ -56,7 +66,7 @@ body[data-theme-mode="oled"] {
   display: none;
 }
 
-@media (min-width: 960px) {
+@media (min-width: 721px) {
   body.has-stealth-sidebar {
     --active-sb-w: var(--sidebar-w);
   }
@@ -75,15 +85,21 @@ body[data-theme-mode="oled"] {
     z-index: 42;
     display: flex;
     flex-direction: column;
-    padding: 12px 10px;
-    gap: 10px;
+    padding: 10px 9px;
+    gap: 7px;
     overflow-y: auto;
     overflow-x: hidden;
+    scrollbar-width: none;
     transition: width 180ms ease, padding 180ms ease;
+  }
+  .stealth-sidebar::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
   }
 
   body.sidebar-collapsed .stealth-sidebar {
-    padding: 12px 7px;
+    padding: 10px 7px;
   }
   body.sidebar-collapsed .sb-hide {
     display: none !important;
@@ -108,7 +124,7 @@ body[data-theme-mode="oled"] {
     transition: margin-left 180ms ease;
   }
 
-  /* Declutter topbar on desktop since nav, spheres, Cmd+K, Timer & Settings live in sidebar */
+  /* Declutter topbar on desktop/tablet since nav, spheres, Cmd+K, Timer & Settings live in sidebar */
   body.has-stealth-sidebar .topbar .brand,
   body.has-stealth-sidebar .topbar #viewSwitcher,
   body.has-stealth-sidebar .topbar #sphereBar,
@@ -123,22 +139,107 @@ body[data-theme-mode="oled"] {
     background: rgba(16, 19, 25, 0.92);
     backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--border-color);
-    padding: 8px 18px 0;
+    padding: 8px 16px;
   }
   body.has-stealth-sidebar .topbar-inner {
     max-width: none;
     padding: 0;
-    gap: 6px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    min-height: 36px;
+  }
+  body.has-stealth-sidebar .topbar-row {
+    display: contents;
+  }
+  body.has-stealth-sidebar .brand-group {
+    order: 1;
+    margin-right: auto;
   }
   body.has-stealth-sidebar .controls-row {
+    order: 2;
+    padding: 0;
+    border-top: 0;
     justify-content: flex-end;
-    padding: 6px 0 8px;
+    gap: 6px;
+  }
+  body.has-stealth-sidebar .stats-strip {
+    order: 3;
+    flex-shrink: 0;
+  }
+  body.has-stealth-sidebar .header-actions {
+    order: 4;
+    flex-shrink: 0;
+  }
+  body.has-stealth-sidebar .right-filters {
+    flex-wrap: nowrap;
+    gap: 5px;
+  }
+  body.has-stealth-sidebar .prio-filter-select {
+    max-width: 124px;
+  }
+  body.has-stealth-sidebar .search-wrap {
+    width: 162px;
   }
   body.has-stealth-sidebar .board-wrap {
     max-width: none;
     margin-right: 0;
     padding: 12px 14px 26px;
   }
+  body.has-stealth-sidebar .stealth-page-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Anchor Focus Timers dock right next to the sidebar timer widget */
+  body.has-stealth-sidebar .timers-dock {
+    position: fixed;
+    left: calc(var(--active-sb-w, 232px) + 12px);
+    bottom: 14px;
+    top: auto;
+    right: auto;
+    z-index: 65;
+  }
+}
+
+@media (min-width: 721px) and (max-width: 959px) {
+  body.has-stealth-sidebar {
+    --active-sb-w: 58px !important;
+  }
+  body.has-stealth-sidebar .stealth-sidebar {
+    padding: 10px 7px;
+  }
+  body.has-stealth-sidebar .sb-hide,
+  body.has-stealth-sidebar .sb-collapse-btn {
+    display: none !important;
+  }
+  body.has-stealth-sidebar .sb-head,
+  body.has-stealth-sidebar .sb-item,
+  body.has-stealth-sidebar .sb-voice-btn,
+  body.has-stealth-sidebar .sb-cmdk-btn,
+  body.has-stealth-sidebar .sb-obs-btn,
+  body.has-stealth-sidebar .sb-timer-card {
+    justify-content: center;
+    padding-left: 6px;
+    padding-right: 6px;
+    text-align: center;
+  }
+  body.has-stealth-sidebar .topbar {
+    padding: 8px 12px;
+  }
+  body.has-stealth-sidebar .status-tabs {
+    order: 5;
+    width: 100%;
+    margin: 2px 0 -8px;
+    padding-top: 2px;
+    border-top: 1px solid var(--border-subtle);
+  }
+}
+
+@media (min-width: 960px) {
 
   .top-add-btn {
     height: 30px;
@@ -234,7 +335,15 @@ body[data-theme-mode="oled"] {
   }
 }
 
-@media (max-width: 959px) {
+  .timers-dock {
+    position: fixed;
+    top: calc(var(--safe-top) + 52px);
+    right: 12px;
+    left: auto;
+  }
+}
+
+@media (max-width: 720px) {
   .timers-dock {
     position: fixed;
     top: calc(var(--safe-top) + 52px);
@@ -322,7 +431,7 @@ body[data-theme-mode="oled"] {
   color: var(--text-main);
   font-size: 12px;
   font-weight: 600;
-  padding: 7px 10px;
+  padding: 6px 10px;
   border-radius: var(--radius);
   cursor: pointer;
   transition: 140ms ease;
@@ -392,7 +501,7 @@ body[data-theme-mode="oled"] {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 7px 9px;
+  padding: 5.5px 9px;
   border-radius: var(--radius);
   border: 1px solid transparent;
   background: transparent;
@@ -452,7 +561,7 @@ body[data-theme-mode="oled"] {
   background: var(--obs-soft);
   border: 1px solid rgba(168, 85, 247, 0.3);
   border-radius: var(--radius);
-  padding: 7px 10px;
+  padding: 6px 10px;
   color: var(--text-main);
   cursor: pointer;
   text-align: left;
@@ -483,7 +592,7 @@ body[data-theme-mode="oled"] {
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: var(--radius);
-  padding: 8px 10px;
+  padding: 7px 10px;
   color: var(--text-main);
   cursor: pointer;
   text-align: left;

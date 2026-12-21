@@ -4,7 +4,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  max-width: 1120px;
+  max-width: 1320px;
   margin: 0 auto;
   width: 100%;
 }
@@ -411,8 +411,8 @@
 
 .rule-badge.is-time {
   font-family: var(--font-num);
-  color: #93c5fd;
-  border-color: rgba(59, 130, 246, 0.3);
+  color: var(--accent-text);
+  border-color: var(--accent-border);
 }
 
 .rule-badge.is-remind {
@@ -482,16 +482,31 @@
 
 @media (max-width: 720px) {
   .rules-head {
-    padding: 10px 12px;
+    padding: 8px 10px;
     gap: 8px;
+    flex-wrap: nowrap;
+  }
+  .rules-metrics {
+    gap: 5px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .rules-metrics::-webkit-scrollbar { display: none; }
+  .rules-metric {
+    padding: 3px 7px;
+    font-size: 11.5px;
+    white-space: nowrap;
   }
   .rules-head-actions {
-    width: 100%;
-    justify-content: space-between;
+    width: auto;
+    flex-shrink: 0;
+    gap: 5px;
   }
   .rules-head-actions .btn {
-    flex: 1;
-    justify-content: center;
+    min-height: 30px;
+    padding: 0 9px;
+    font-size: 12px;
   }
   .rules-cards-grid {
     grid-template-columns: 1fr;
