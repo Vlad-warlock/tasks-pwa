@@ -214,7 +214,7 @@ body[data-theme-mode="oled"] {
   body.has-stealth-sidebar .board-wrap {
     max-width: none;
     margin-right: 0;
-    padding: 12px 14px 26px;
+    padding: 12px 14px 116px;
   }
   body.has-stealth-sidebar .stealth-page-title {
     display: inline-flex;
@@ -684,10 +684,65 @@ body[data-theme-mode="oled"] {
 
 .sb-foot {
   border-top: 1px solid var(--border-subtle);
-  padding-top: 6px;
+  padding-top: 8px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 6px;
+}
+
+.sb-quick-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 2px 2px 4px;
+}
+
+.sb-theme-swatches {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sb-swatch {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.24);
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.sb-swatch:hover { transform: scale(1.1); }
+.sb-swatch.is-active {
+  border-color: #ffffff;
+  box-shadow: 0 0 0 2px var(--accent), 0 0 10px var(--accent-glow);
+  transform: scale(1.06);
+}
+.sb-swatch[data-theme-pick="obsidian"] { background: linear-gradient(135deg, #0b1322 50%, #d8af60 50%); }
+.sb-swatch[data-theme-pick="brass"] { background: linear-gradient(135deg, #24170f 50%, #e2b866 50%); }
+.sb-swatch[data-theme-pick="parchment"] { background: linear-gradient(135deg, #8f6b39 45%, #ede0c5 55%); }
+.sb-swatch[data-theme-pick="oled"] { background: linear-gradient(135deg, #040608 50%, #00e5a0 50%); }
+
+.sb-bg3d-btn {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-muted);
+  font-family: var(--font-num);
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: 140ms ease;
+}
+.sb-bg3d-btn:hover { border-color: var(--border-strong); color: var(--text-main); }
+.sb-bg3d-btn.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent-text);
 }
 
 /* Topbar Page Context Title (visible on desktop with sidebar) */

@@ -15,17 +15,17 @@
   <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./styles.css?v=62">
+  <link rel="stylesheet" href="./styles.css?v=63">
   <link rel="stylesheet" href="./board-views.css?v=51">
-  <link rel="stylesheet" href="./day-view.css?v=61">
+  <link rel="stylesheet" href="./day-view.css?v=63">
   <link rel="stylesheet" href="./rules-view.css?v=62">
   <link rel="stylesheet" href="./planning-view.css?v=48">
   <link rel="stylesheet" href="./mobile.css?v=48">
   <link rel="stylesheet" href="./ai-companion.css?v=48">
   <link rel="stylesheet" href="./responsive.css?v=48">
-  <link rel="stylesheet" href="./stealth-sidebar.css?v=56">
-  <link rel="stylesheet" href="./kovcheg.css?v=62">
-  <link rel="stylesheet" href="./atlas-theme.css?v=60">
+  <link rel="stylesheet" href="./stealth-sidebar.css?v=63">
+  <link rel="stylesheet" href="./kovcheg.css?v=64">
+  <link rel="stylesheet" href="./atlas-theme.css?v=63">
 </head>
 <body>
   <aside class="stealth-sidebar" id="stealthSidebar" aria-label="Бокова навігація">
@@ -123,6 +123,15 @@
     </button>
 
     <div class="sb-foot">
+      <div class="sb-quick-controls sb-hide" aria-label="Тема та 3D-фон">
+        <div class="sb-theme-swatches" id="sbThemeSwatches" role="group" aria-label="Вибір теми">
+          <button type="button" class="sb-swatch" data-theme-pick="obsidian" title="Obsidian Gold (Обсидіан і золото)" aria-label="Тема Obsidian Gold"></button>
+          <button type="button" class="sb-swatch" data-theme-pick="brass" title="Atlas Brass (Темна бронза)" aria-label="Тема Atlas Brass"></button>
+          <button type="button" class="sb-swatch" data-theme-pick="parchment" title="Atlas Parchment (Бронза і пергамент)" aria-label="Тема Atlas Parchment"></button>
+          <button type="button" class="sb-swatch" data-theme-pick="oled" title="OLED Emerald (Чорний і смарагд)" aria-label="Тема OLED Emerald"></button>
+        </div>
+        <button type="button" class="sb-bg3d-btn" id="btnSbBg3d" title="Перемкнути живий 3D-фон">3D: Живий</button>
+      </div>
       <button type="button" class="sb-item" id="btnSbSettings" title="Налаштування">
         <span class="sb-item-left"><span class="sb-ico" aria-hidden="true">⚙</span><span class="sb-hide">Налаштування</span></span>
       </button>
@@ -568,9 +577,10 @@
         <div class="field">
           <label for="fieldThemeMode">Візуальний стиль (тема)</label>
           <select id="fieldThemeMode">
-            <option value="atlas">Атлас Капітана (Бронза і Пергамент)</option>
-            <option value="stealth">Black Ark Obsidian (темний)</option>
-            <option value="oled">Concept A (OLED Terminal)</option>
+            <option value="obsidian">Obsidian Gold (Обсидіан і золото)</option>
+            <option value="brass">Atlas Brass (Темна бронза)</option>
+            <option value="parchment">Atlas Parchment (Бронза і пергамент)</option>
+            <option value="oled">OLED Emerald (Чорний і смарагд)</option>
           </select>
         </div>
 
@@ -1051,6 +1061,6 @@
 
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js?v=53"></script>
+  <script type="module" src="./js/app.js?v=63"></script>
 </body>
 </html>

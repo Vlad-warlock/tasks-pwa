@@ -147,7 +147,7 @@ export function renderDeckTab(kov, tasks = [], ui = {}) {
     return p.total > 0 && p.pct === 100;
   });
 
-  const deckMode = ui.deckMode === 'grid' ? 'grid' : 'map';
+  const deckMode = ['map', '3d', 'grid'].includes(ui.deckMode) ? ui.deckMode : 'map';
   const models = KOVCHEG_STATS.map((st) => buildSectorModel(st, kov, res));
   const selectedKey = STAT_MAP[ui.selectedStat] ? ui.selectedStat : 'discipline';
   const selectedModel = models.find((m) => m.st.key === selectedKey) || models[0];
@@ -156,29 +156,47 @@ export function renderDeckTab(kov, tasks = [], ui = {}) {
   const evolvedCount = models.filter((m) => m.meta.stageIndex >= 2).length;
   const readyUpgrades = models.filter((m) => m.affordable).length;
 
+  const camControlsHtml = `
+    <div class="kov-cam-controls" aria-label="Керування 3D-камерою">
+      <button type="button" class="kov-cam-btn" data-action="kov-subtab" data-sub="bridge" title="Повернутись на Місток (Небо)">Небо</button>
+      <button type="button" class="kov-cam-btn" data-cam="out" title="Віддалити" aria-label="Віддалити">−</button>
+      <button type="button" class="kov-cam-btn" data-cam="in" title="Наблизити" aria-label="Наблизити">+</button>
+      <button type="button" class="kov-cam-btn" data-cam="reset" title="Скинути камеру">Скинути</button>
+    </div>`;
+
+  const mapCanvasBodyHtml = deckMode === '3d'
+    ? `<canvas id="kovShip3dCanvas" class="kov-ship3d-canvas" aria-label="3D-модель Ковчега 360°"></canvas>`
+    : `<div class="kov-ark-plane">
+         ${renderArkDeckVisual()}
+         <canvas id="kovDeckFxCanvas" class="kov-deck-fx-canvas" aria-hidden="true"></canvas>
+         ${models.map((m) => {
+           const cls = [
+             'kov-ark-pin',
+             m.st.key === selectedModel.st.key ? 'is-selected' : '',
+             m.affordable ? 'is-ready' : ''
+           ].filter(Boolean).join(' ');
+           return `
+             <button type="button" class="${cls}" style="left:${m.pos.x}%;top:${m.pos.y}%;--st-color:${m.st.color}"
+                     data-action="kov-select-stat" data-stat="${m.st.key}" aria-pressed="${m.st.key === selectedModel.st.key}">
+               <span class="kov-pin-beacon"></span>
+               <span class="kov-pin-name">${escapeHtml(m.st.building)}</span>
+               <span class="kov-pin-lvl tabular">Р.${m.bLvl}</span>
+             </button>`;
+         }).join('')}
+       </div>`;
+
+  const hudTitle = deckMode === '3d'
+    ? '3D-Ковчег 360° · тягни для обертання, клік по вежі'
+    : 'Палуба Ковчега · тягни для огляду, колесо для зуму';
+
   const deckBodyHtml = deckMode === 'grid'
     ? `<div class="kov-bldg-grid">${models.map((m) => renderBuildingCardBody(m, res)).join('')}</div>`
     : `<div class="kov-deck-stage">
-        <div class="kov-ark-map" role="region" aria-label="3D-карта палуби Ковчега-Острова">
-          <div class="kov-ark-hud-tl tabular">Платформа Ковчега · 3D-мапа (8 секторів)</div>
+        <div class="kov-ark-map" data-deck-mode="${deckMode}" role="region" aria-label="3D-карта палуби Ковчега">
+          <div class="kov-ark-hud-tl tabular">${hudTitle}</div>
           ${readyUpgrades > 0 ? `<div class="kov-ark-hud-tr tabular">Доступно апгрейдів: ${readyUpgrades}</div>` : ''}
-          <div class="kov-ark-plane">
-            ${renderArkDeckVisual()}
-            ${models.map((m) => {
-              const cls = [
-                'kov-ark-pin',
-                m.st.key === selectedModel.st.key ? 'is-selected' : '',
-                m.affordable ? 'is-ready' : ''
-              ].filter(Boolean).join(' ');
-              return `
-                <button type="button" class="${cls}" style="left:${m.pos.x}%;top:${m.pos.y}%;--st-color:${m.st.color}"
-                        data-action="kov-select-stat" data-stat="${m.st.key}" aria-pressed="${m.st.key === selectedModel.st.key}">
-                  <span class="kov-pin-beacon"></span>
-                  <span class="kov-pin-name">${escapeHtml(m.st.building)}</span>
-                  <span class="kov-pin-lvl tabular">Р.${m.bLvl}</span>
-                </button>`;
-            }).join('')}
-          </div>
+          ${mapCanvasBodyHtml}
+          ${camControlsHtml}
         </div>
         <aside class="kov-sector-inspector">
           ${renderBuildingCardBody(selectedModel, res, 'is-inspector')}
@@ -237,6 +255,7 @@ export function renderDeckTab(kov, tasks = [], ui = {}) {
           <span class="kov-tele-chip">Еволюцій: <strong>${evolvedCount}/8</strong></span>
           <div class="kov-mode-toggle" role="group" aria-label="Режим палуби">
             <button type="button" class="kov-mode-btn${deckMode === 'map' ? ' is-active' : ''}" data-action="kov-deck-mode" data-mode="map">Карта</button>
+            <button type="button" class="kov-mode-btn${deckMode === '3d' ? ' is-active' : ''}" data-action="kov-deck-mode" data-mode="3d">3D 360°</button>
             <button type="button" class="kov-mode-btn${deckMode === 'grid' ? ' is-active' : ''}" data-action="kov-deck-mode" data-mode="grid">Сітка</button>
           </div>
         </div>

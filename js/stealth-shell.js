@@ -1,5 +1,24 @@
+import { initArkScene, setArkSceneMode, getArkSceneMode, syncArkSceneState } from './ark-scene.js';
+
 const STORAGE_SB_COLLAPSED = 'tasks_pwa_sb_collapsed';
-const STORAGE_THEME_MODE = 'tasks_pwa_theme_mode_v2';
+const STORAGE_THEME_MODE = 'tasks_pwa_theme_mode_v3';
+const STORAGE_LAST_VIEW = 'tasks_pwa_last_view';
+const VALID_VIEWS = ['day', 'board', 'planning', 'rules', 'calendar', 'dashboard', 'kovcheg'];
+const BG3D_LABELS = { live: '3D: Живий', dim: '3D: Тихий', off: '3D: Вимк' };
+
+export function getInitialView(urlViewParam) {
+  if (VALID_VIEWS.includes(urlViewParam)) return urlViewParam;
+  try {
+    const saved = localStorage.getItem(STORAGE_LAST_VIEW);
+    if (VALID_VIEWS.includes(saved)) return saved;
+  } catch (_) {}
+  return 'kovcheg';
+}
+
+function saveLastView(view) {
+  if (!VALID_VIEWS.includes(view)) return;
+  try { localStorage.setItem(STORAGE_LAST_VIEW, view); } catch (_) {}
+}
 
 const VIEW_LABELS = {
   board: 'Дошка',
@@ -36,11 +55,27 @@ function applyCollapsed(collapsed) {
 }
 
 function applyThemeMode(mode) {
-  const clean = mode === 'oled' ? 'oled' : mode === 'stealth' ? 'stealth' : 'atlas';
+  let clean = mode;
+  if (clean === 'stealth') clean = 'obsidian';
+  else if (clean === 'atlas') clean = 'parchment';
+  if (!['obsidian', 'brass', 'parchment', 'oled'].includes(clean)) clean = 'obsidian';
   document.body.dataset.themeMode = clean;
   const sel = $('fieldThemeMode');
   if (sel && sel.value !== clean) sel.value = clean;
+  document.querySelectorAll('#sbThemeSwatches [data-theme-pick]').forEach((btn) => {
+    btn.classList.toggle('is-active', btn.dataset.themePick === clean);
+  });
   try { localStorage.setItem(STORAGE_THEME_MODE, clean); } catch (_) {}
+  syncArkSceneState({ themeMode: clean });
+}
+
+function syncBg3dButton() {
+  const btn = $('btnSbBg3d');
+  if (!btn) return;
+  const mode = getArkSceneMode();
+  btn.textContent = BG3D_LABELS[mode] || '3D: Живий';
+  btn.classList.toggle('is-active', mode === 'live');
+  btn.classList.toggle('is-dim', mode === 'dim');
 }
 
 function setAiTarget(target, focusInput = false) {
@@ -103,22 +138,34 @@ function syncTimerMirror() {
 
 export function initStealthShell() {
   document.body.classList.add('has-stealth-sidebar');
+  initArkScene();
 
   let savedCollapsed = false;
-  let savedTheme = 'atlas';
+  let savedTheme = 'obsidian';
   try {
     savedCollapsed = localStorage.getItem(STORAGE_SB_COLLAPSED) === '1';
-    savedTheme = localStorage.getItem(STORAGE_THEME_MODE) || 'atlas';
+    savedTheme = localStorage.getItem(STORAGE_THEME_MODE) || 'obsidian';
   } catch (_) {}
 
   applyCollapsed(savedCollapsed);
   applyThemeMode(savedTheme);
+  syncBg3dButton();
 
   $('btnSbCollapse')?.addEventListener('click', () => {
     applyCollapsed(!document.body.classList.contains('sidebar-collapsed'));
   });
 
   $('fieldThemeMode')?.addEventListener('change', (e) => applyThemeMode(e.target.value));
+  $('sbThemeSwatches')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-theme-pick]');
+    if (btn) applyThemeMode(btn.dataset.themePick);
+  });
+  $('btnSbBg3d')?.addEventListener('click', () => {
+    const order = ['live', 'dim', 'off'];
+    const next = order[(order.indexOf(getArkSceneMode()) + 1) % order.length];
+    setArkSceneMode(next);
+    syncBg3dButton();
+  });
 
   $('stealthSidebar')?.addEventListener('click', (e) => {
     const viewBtn = e.target.closest('[data-sb-view]');
@@ -193,8 +240,14 @@ export function initStealthShell() {
 
 export function syncStealthShell(state) {
   if (!state) return;
-  const view = state.activeView || 'board';
+  const view = state.activeView || 'kovcheg';
   const sphere = state.activeSphere || 'Усі';
+  saveLastView(view);
+  syncArkSceneState({
+    activeView: view,
+    themeMode: document.body.dataset.themeMode || 'obsidian',
+    hasStorm: Number($('statOverdue')?.textContent || 0) > 0
+  });
 
   document.querySelectorAll('#stealthSidebar [data-sb-view]').forEach((btn) => {
     btn.classList.toggle('is-active', btn.dataset.sbView === view);

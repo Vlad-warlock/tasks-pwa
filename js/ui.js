@@ -20,6 +20,7 @@ import { renderDayView, renderFocusBanner } from './day-view.js';
 import { renderRulesView } from './rules-view.js';
 import { renderPlanningView } from './planning-view.js';
 import { renderKovchegView } from './kovcheg-view.js';
+import { mountKovcheg3d, cleanupKovcheg3d } from './kovcheg-3d.js';
 import { findTaskIsland, updateSidebarArkBadge } from './kovcheg-bridge.js';
 import { syncMobileChrome } from './mobile-ux.js';
 
@@ -393,8 +394,12 @@ export function renderAll(state) {
   }
   if (state.activeView === 'kovcheg') {
     board.innerHTML = renderKovchegView(state, nowInfo);
+    mountKovcheg3d(board, state, (statKey) => {
+      board.querySelector(`[data-action="kov-select-stat"][data-stat="${statKey}"]`)?.click();
+    });
     return;
   }
+  cleanupKovcheg3d();
 
   if (state.isInitialLoading && state.tasks.length === 0) {
     board.innerHTML = STATUS_COLUMNS.map((st) => renderSkeletonColumn(st, st === state.activeStatus)).join('');

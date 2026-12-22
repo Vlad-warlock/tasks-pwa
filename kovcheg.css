@@ -213,7 +213,6 @@
   width: 196px;
   animation: kovFloat 5.6s ease-in-out infinite;
   will-change: transform;
-  pointer-events: none;
 }
 
 .kov-ship-svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.6)); }
@@ -505,12 +504,12 @@
 }
 
 @media (max-width: 640px) {
-  .kov-viewport { height: 248px; }
-  .kov-ship-wrap { width: 120px; }
-  .kov-island-node { min-width: 112px; max-width: 54%; padding: 5px 8px; }
-  .kov-island-node.slot-0 { left: 42%; top: 6%; }
-  .kov-island-node.slot-1 { left: 44%; top: 39%; }
-  .kov-island-node.slot-2 { left: 42%; bottom: 5%; }
+  .kov-viewport { height: 274px; }
+  .kov-ship-wrap { width: 112px; }
+  .kov-island-node { min-width: 112px; max-width: 54%; padding: 4px 7px; gap: 1px; }
+  .kov-island-node.slot-0 { left: 42%; top: 4%; }
+  .kov-island-node.slot-1 { left: 44%; top: 37%; }
+  .kov-island-node.slot-2 { left: 42%; bottom: 4%; }
   .kov-nav-form { flex-direction: column; }
   .kov-bldg-grid { grid-template-columns: 1fr; }
 }
@@ -1070,4 +1069,128 @@
 .kov-dash-metrics strong { font-size: 13px; color: var(--text-main); }
 @media (max-width: 720px) {
   .kov-dash-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Stage 2: 2-Level 3D Bridge Hub, Live Canvas FX, 2.5D Deck Camera & 3D 360° Ship */
+.kov-bridge-canvas,
+.kov-deck-fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+.kov-ship3d-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 360px;
+  cursor: grab;
+  touch-action: none;
+}
+.kov-ark-map.is-dragging,
+.kov-ark-map.is-dragging .kov-ship3d-canvas { cursor: grabbing; }
+.kov-ark-map[data-deck-mode="map"] { cursor: grab; touch-action: none; }
+.kov-ark-plane { transition: transform 0.14s ease-out; transform-origin: center center; will-change: transform; }
+.kov-ark-map.is-dragging .kov-ark-plane { transition: none; }
+
+.kov-ship-btn {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  z-index: 3;
+  translate: var(--ship-px, 0px) var(--ship-py, 0px);
+  transition: translate 0.2s ease-out, filter 0.2s ease;
+}
+.kov-ship-btn:hover { filter: drop-shadow(0 0 18px rgba(216, 175, 96, 0.55)); }
+.kov-ship-tag {
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: rgba(11, 16, 26, 0.88);
+  border: 1px solid var(--accent-border, rgba(216, 175, 96, 0.52));
+  color: var(--accent-text, #fae3b0);
+  font-size: 10.5px;
+  font-weight: 650;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
+.kov-hub-nav {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.kov-hub-pill {
+  height: 28px;
+  padding: 0 11px;
+  border-radius: var(--radius, 6px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(10, 15, 24, 0.68);
+  color: #e2e8f0;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
+}
+.kov-hub-pill:hover {
+  border-color: var(--accent-border, rgba(216, 175, 96, 0.55));
+  background: rgba(20, 29, 44, 0.88);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+.kov-hub-pill.is-accent {
+  margin-left: auto;
+  background: var(--accent-soft-strong, rgba(216, 175, 96, 0.24));
+  border-color: var(--accent-border, rgba(216, 175, 96, 0.55));
+  color: var(--accent-text, #fae3b0);
+}
+
+.kov-cam-controls {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius, 6px);
+  background: rgba(8, 12, 20, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(8px);
+}
+.kov-cam-btn {
+  height: 26px;
+  min-width: 26px;
+  padding: 0 8px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.06);
+  color: #e2e8f0;
+  font-size: 11.5px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: 120ms ease;
+}
+.kov-cam-btn:hover {
+  background: var(--accent-soft-strong, rgba(216, 175, 96, 0.25));
+  border-color: var(--accent-border, rgba(216, 175, 96, 0.55));
+  color: #ffffff;
+}
+@media (max-width: 640px) {
+  .kov-ship3d-canvas { min-height: 260px; }
+  .kov-hub-pill.is-accent { margin-left: 0; }
 }

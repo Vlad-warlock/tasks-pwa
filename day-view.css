@@ -112,13 +112,23 @@
   flex-direction: column;
   gap: 10px;
   min-width: 0;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+body[data-bg3d-mode="off"] .day-card {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 .day-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .day-card-title { margin: 0; font-size: 14.5px; font-weight: 650; display: inline-flex; align-items: center; gap: 6px; }
 .day-hint { font-size: 11.5px; color: var(--text-dim); }
 
 .day-focus-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.day-columns-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.day-columns-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
+.day-columns-grid > .day-card { display: flex; flex-direction: column; height: 100%; }
+.day-month-card[open] { display: flex; flex-direction: column; }
+.day-month-card[open] > .field { flex: 1; display: flex; flex-direction: column; }
+.day-month-card[open] textarea[data-day-field="monthFocus"] { flex: 1; min-height: 112px; }
 
 /* Звички та редактор */
 .habits-list { display: flex; flex-direction: column; gap: 7px; }

@@ -63,6 +63,23 @@ html, body {
 button, input, select, textarea { font: inherit; color: var(--text-main); color-scheme: dark; }
 
 /* Верхня панель */
+.ark-world-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease, filter 0.35s ease;
+}
+body[data-bg3d-mode="dim"] .ark-world-canvas {
+  opacity: 0.48;
+  filter: blur(5px);
+}
+body[data-bg3d-mode="off"] .ark-world-canvas {
+  display: none;
+}
+
 .topbar {
   position: sticky;
   top: 0;
@@ -308,7 +325,7 @@ button, input, select, textarea { font: inherit; color: var(--text-main); color-
 .status-tab.is-active .tab-badge { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent-text); }
 
 /* Дошка та картки */
-.board-wrap { max-width: 1400px; margin: 0 auto; padding: 12px calc(var(--safe-right) + 12px) calc(var(--safe-bottom) + 88px) calc(var(--safe-left) + 12px); }
+.board-wrap { position: relative; z-index: 1; max-width: 1400px; margin: 0 auto; padding: 12px calc(var(--safe-right) + 12px) calc(var(--safe-bottom) + 116px) calc(var(--safe-left) + 12px); }
 .board { display: block; }
 .column { display: none; flex-direction: column; gap: 8px; }
 .column.is-active { display: flex; }

@@ -26,7 +26,7 @@ import { initBoardDragDrop, initModalOrderControls } from './reorder.js';
 import { parseQuickTaskInput } from './quick-parser.js';
 import { initCommandPalette, isCommandPaletteOpen, closeCommandPalette } from './command-palette.js';
 import { rescheduleOverdueToToday } from './day-timeline.js';
-import { initStealthShell, syncStealthShell } from './stealth-shell.js';
+import { initStealthShell, syncStealthShell, getInitialView } from './stealth-shell.js';
 
 const $ = (id) => document.getElementById(id);
 const nowInit = new Date();
@@ -44,7 +44,7 @@ const state = {
   telegram: { hasToken: false, chatId: '', enabled: false },
   obsidian: null,
   isInitialLoading: false,
-  activeView: ['day', 'board', 'planning', 'rules', 'calendar', 'dashboard', 'kovcheg'].includes(initViewParam) ? initViewParam : 'board',
+  activeView: getInitialView(initViewParam),
   activeSphere: 'Усі',
   activePriority: 'Усі',
   activeMetaFilter: 'all',

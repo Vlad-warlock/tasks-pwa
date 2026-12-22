@@ -175,6 +175,7 @@ function renderBridgeTab(state, kov, ark, nowInfo) {
         </button>
       </div>
       <div class="kov-viewport">
+        <canvas id="kovBridgeCanvas" class="kov-bridge-canvas" aria-hidden="true"></canvas>
         <svg class="kov-compass-svg" viewBox="0 0 900 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
           <g stroke="#d8af60" fill="none" stroke-width="0.9" opacity="0.55">
             <circle cx="155" cy="96" r="56" stroke-dasharray="3 4"/><circle cx="155" cy="96" r="36"/>
@@ -187,9 +188,20 @@ function renderBridgeTab(state, kov, ark, nowInfo) {
           <path class="kov-route-line" d="M 190 155 Q 340 95 470 72" />
           <path class="kov-route-line" d="M 470 72 Q 610 115 745 84" />
         </svg>
-        <div class="kov-ship-wrap">${renderSkyshipSvg()}</div>
+        <button type="button" class="kov-ship-wrap kov-ship-btn" data-action="kov-subtab" data-sub="deck" title="Наблизити живу Палубу Ковчега">
+          ${renderSkyshipSvg()}
+          <span class="kov-ship-tag">Палуба 3D</span>
+        </button>
         ${mapNodesHtml}${fogNodeHtml}
       </div>
+      <nav class="kov-hub-nav" aria-label="Швидкі переходи з Ковчега">
+        <button type="button" class="kov-hub-pill" data-action="kov-jump-view" data-view="board">Дошка</button>
+        <button type="button" class="kov-hub-pill" data-action="kov-jump-view" data-view="day">День і Щоденник</button>
+        <button type="button" class="kov-hub-pill" data-action="kov-jump-view" data-view="planning">Планування</button>
+        <button type="button" class="kov-hub-pill" data-action="kov-jump-view" data-view="rules">Правила</button>
+        <button type="button" class="kov-hub-pill" data-action="kov-jump-view" data-view="calendar">Календар</button>
+        <button type="button" class="kov-hub-pill is-accent" data-action="kov-subtab" data-sub="deck">Палуба 3D</button>
+      </nav>
     </section>
 
     ${renderStormBanner(storm)}
@@ -418,7 +430,8 @@ export function createKovchegController({ state, render, saveCache, saveKovchegC
 
   function handleAction(act, actEl) {
     if (act === 'kov-subtab') { state.kovchegUi.subtab = actEl.dataset.sub || 'bridge'; audioFx.playClick(); render(); return true; }
-    if (act === 'kov-deck-mode') { state.kovchegUi.deckMode = actEl.dataset.mode === 'grid' ? 'grid' : 'map'; audioFx.playClick(); render(); return true; }
+    if (act === 'kov-jump-view') { state.activeView = actEl.dataset.view || 'board'; audioFx.playClick(); render(); return true; }
+    if (act === 'kov-deck-mode') { state.kovchegUi.deckMode = ['map', '3d', 'grid'].includes(actEl.dataset.mode) ? actEl.dataset.mode : 'map'; audioFx.playClick(); render(); return true; }
     if (act === 'kov-select-stat') { state.kovchegUi.selectedStat = actEl.dataset.stat || 'discipline'; audioFx.playClick(); render(); return true; }
     if (act === 'kov-sprint-5') { startFocusTimer(5, 'Ковчег: 5-хв старт'); showToast('Запущено 5-хв антипрокрастинаційний спринт', 'success'); return true; }
     if (act === 'kov-repel-storm') { startFocusTimer(5, 'Відбиття шторму (5 хв)'); showToast('Запущено 5-хв відбиття шторму — завершіть таймер для щита й трофеїв', 'success'); return true; }
