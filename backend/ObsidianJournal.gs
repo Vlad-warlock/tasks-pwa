@@ -9,6 +9,8 @@ const OBSJ_SCAN_LIMIT = 120;
 const OBSJ_SECTION = '## Підсумок (PWA)';
 const OBSJ_WINS = '### Що вдалося';
 const OBSJ_BLOCKERS = '### Що заважало';
+const OBSJ_ANALYSIS = '### ШІ-аналіз';
+const OBSJ_THOUGHTS = '# Рассуждения';
 
 /* ======================== Чисті парсери й генератори ======================== */
 
@@ -96,6 +98,19 @@ function obsJFindSection_(body) {
   return null;
 }
 
+function obsJFindThoughts_(body) {
+  for (let i = 0; i < body.length; i++) {
+    if (body[i].trim() === OBSJ_THOUGHTS) {
+      let end = i + 1;
+      while (end < body.length && !/^#{1,2}\s/.test(body[end])) {
+        end++;
+      }
+      return { start: i, end: end };
+    }
+  }
+  return null;
+}
+
 function obsJParseNote_(text) {
   const parsed = obsJSplitNote_(text);
   const out = { rating: null };
@@ -147,22 +162,31 @@ function obsJParseNote_(text) {
     }
   }
 
+  const thoughtsSec = obsJFindThoughts_(parsed.body);
+  if (thoughtsSec) {
+    out.note = parsed.body.slice(thoughtsSec.start + 1, thoughtsSec.end).join('\n').trim();
+  }
+
   const sec = obsJFindSection_(parsed.body);
   if (sec) {
     let mode = '';
     const wLines = [];
     const bLines = [];
+    const aLines = [];
     for (let i = sec.start + 1; i < sec.end; i++) {
       const line = parsed.body[i];
       const tr = line.trim();
       if (tr === OBSJ_WINS) { mode = 'w'; continue; }
       if (tr === OBSJ_BLOCKERS) { mode = 'b'; continue; }
+      if (tr === OBSJ_ANALYSIS) { mode = 'a'; continue; }
       if (/^###\s/.test(tr)) { mode = ''; continue; }
       if (mode === 'w') wLines.push(line);
       else if (mode === 'b') bLines.push(line);
+      else if (mode === 'a') aLines.push(line);
     }
     out.wins = wLines.join('\n').trim();
     out.blockers = bLines.join('\n').trim();
+    out.analysis = aLines.join('\n').trim();
   }
 
   return out;
@@ -232,10 +256,29 @@ function obsJApplyPwa_(text, dateStr, d) {
   const monthFocus = String(data.monthFocus || '').trim();
   obsJSetFmKey_(fm, 'pwa_month_focus', monthFocus ? ['pwa_month_focus: ' + JSON.stringify(monthFocus)] : null);
 
+  if (data.note !== undefined) {
+    const noteLines = obsJSanitizeSectionLines_(data.note);
+    const thoughtsSec = obsJFindThoughts_(body);
+    if (thoughtsSec) {
+      const repl = [OBSJ_THOUGHTS].concat(noteLines, ['']);
+      Array.prototype.splice.apply(body, [thoughtsSec.start, thoughtsSec.end - thoughtsSec.start].concat(repl));
+    } else if (noteLines.length) {
+      const head = [OBSJ_THOUGHTS].concat(noteLines, ['']);
+      body = head.concat(body);
+    }
+  }
+
   const winsLines = obsJSanitizeSectionLines_(data.wins);
   const blockersLines = obsJSanitizeSectionLines_(data.blockers);
-  const secLines = (winsLines.length || blockersLines.length)
-    ? [OBSJ_SECTION, OBSJ_WINS].concat(winsLines, ['', OBSJ_BLOCKERS], blockersLines, [''])
+  const analysisLines = obsJSanitizeSectionLines_(data.analysis);
+  const secLines = (winsLines.length || blockersLines.length || analysisLines.length)
+    ? [OBSJ_SECTION, OBSJ_WINS].concat(
+        winsLines,
+        ['', OBSJ_BLOCKERS],
+        blockersLines,
+        analysisLines.length ? ['', OBSJ_ANALYSIS].concat(analysisLines) : [],
+        ['']
+      )
     : [];
 
   const sec = obsJFindSection_(body);
@@ -414,13 +457,17 @@ function obsJMergeInto_(journal, days) {
       focus: '',
       doneHabits: [],
       wins: '',
-      blockers: ''
+      blockers: '',
+      note: '',
+      analysis: ''
     };
     if (p.rating != null) entry.rating = p.rating;
     if (p.focus !== undefined) entry.focus = p.focus;
     if (p.habits !== undefined) entry.doneHabits = habitTokensToIds_(p.habits.join(','), habits);
     if (p.wins !== undefined) entry.wins = p.wins;
     if (p.blockers !== undefined) entry.blockers = p.blockers;
+    if (p.note !== undefined) entry.note = p.note;
+    if (p.analysis !== undefined) entry.analysis = p.analysis;
     journal.entries[d] = entry;
   }
 }
@@ -456,6 +503,8 @@ function obsJSyncDay_(token, repo, dateStr, journal) {
     habits: habitNames,
     wins: String(entry.wins || '').trim(),
     blockers: String(entry.blockers || '').trim(),
+    note: String(entry.note || '').trim(),
+    analysis: String(entry.analysis || '').trim(),
     monthFocus: String((journal && journal.monthFocus && journal.monthFocus[dateStr.slice(0, 7)]) || '').trim()
   };
 

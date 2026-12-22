@@ -9,8 +9,9 @@ const JOURNAL_CONFIG_KEY = '__CONFIG__';
 const PROP_JOURNAL_HABITS = 'JOURNAL_HABITS';
 const PROP_JOURNAL_MONTH_FOCUS = 'JOURNAL_MONTH_FOCUS';
 const PROP_JOURNAL_MONTH_REVIEW = 'JOURNAL_MONTH_REVIEW';
-const JOURNAL_HEADERS = ['Дата', 'Оцінка', 'Фокус дня', 'Звички', 'Що вдалося', 'Що заважало', 'Фокус місяця'];
-const JOURNAL_COL_WIDTHS = [110, 75, 220, 240, 260, 260, 220];
+const JOURNAL_HEADERS = ['Дата', 'Оцінка', 'Фокус дня', 'Звички', 'Що вдалося', 'Що заважало', 'Фокус місяця', 'Запис дня', 'Аналіз дня'];
+const JOURNAL_COL_WIDTHS = [110, 75, 220, 240, 260, 260, 220, 380, 360];
+const JOURNAL_COLS = 9;
 
 const DEFAULT_JOURNAL_HABITS = [
   { id: 'h1', name: 'Крипта-аналіз', active: true },
@@ -27,9 +28,9 @@ function cloneDefaultHabits_() {
 }
 
 function formatJournalSheet_(sheet) {
-  sheet.getRange(1, 1, 1, 7).setValues([JOURNAL_HEADERS]);
+  sheet.getRange(1, 1, 1, JOURNAL_COLS).setValues([JOURNAL_HEADERS]);
   sheet.setFrozenRows(1);
-  sheet.getRange(1, 1, 1, 7)
+  sheet.getRange(1, 1, 1, JOURNAL_COLS)
     .setFontWeight('bold')
     .setBackground('#1f2937')
     .setFontColor('#edf2f7')
@@ -37,6 +38,22 @@ function formatJournalSheet_(sheet) {
   sheet.getRange(1, 1, 1, 2).setHorizontalAlignment('center');
   for (let i = 0; i < JOURNAL_COL_WIDTHS.length; i++) {
     sheet.setColumnWidth(i + 1, JOURNAL_COL_WIDTHS[i]);
+  }
+}
+
+function ensureJournalExtraHeaders_(sheet) {
+  if (!sheet) return;
+  const h8 = String(sheet.getRange(1, 8).getValue() || '').trim();
+  const h9 = String(sheet.getRange(1, 9).getValue() || '').trim();
+  if (h8 !== JOURNAL_HEADERS[7] || h9 !== JOURNAL_HEADERS[8]) {
+    sheet.getRange(1, 8, 1, 2)
+      .setValues([[JOURNAL_HEADERS[7], JOURNAL_HEADERS[8]]])
+      .setFontWeight('bold')
+      .setBackground('#1f2937')
+      .setFontColor('#edf2f7')
+      .setVerticalAlignment('middle');
+    sheet.setColumnWidth(8, JOURNAL_COL_WIDTHS[7]);
+    sheet.setColumnWidth(9, JOURNAL_COL_WIDTHS[8]);
   }
 }
 
@@ -205,7 +222,8 @@ function readJournalPayload_(ss) {
   }
 
   const tz = Session.getScriptTimeZone();
-  const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 7).getValues();
+  const readCols = Math.min(Math.max(sheet.getLastColumn(), 7), JOURNAL_COLS);
+  const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, readCols).getValues();
   const entries = {};
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
@@ -223,7 +241,9 @@ function readJournalPayload_(ss) {
       focus: String(r[2] || ''),
       doneHabits: habitTokensToIds_(r[3], meta.habits),
       wins: String(r[4] || ''),
-      blockers: String(r[5] || '')
+      blockers: String(r[5] || ''),
+      note: readCols >= 8 ? String(r[7] || '') : '',
+      analysis: readCols >= 9 ? String(r[8] || '') : ''
     };
   }
   return { habits: meta.habits, monthFocus: meta.monthFocus, monthReview: meta.monthReview, entries: entries };
@@ -235,6 +255,7 @@ function handleSaveJournalDay_(ss, payload) {
 
   const sheet = getOrCreateJournalSheet_(ss);
   migrateLegacyJournalIfNeeded_(sheet);
+  ensureJournalExtraHeaders_(sheet);
   const meta = loadJournalMeta_(sheet);
   const tz = Session.getScriptTimeZone();
 
@@ -256,21 +277,38 @@ function handleSaveJournalDay_(ss, payload) {
       if (formatDateValue_(colA[i][0], tz) === dateStr) { targetRow = i + 2; break; }
     }
   }
-  if (targetRow === -1) targetRow = Math.max(lastRow + 1, 2);
+  const isExisting = targetRow !== -1;
+  if (!isExisting) targetRow = Math.max(lastRow + 1, 2);
+
+  let existingNote = '';
+  let existingAnalysis = '';
+  if (isExisting && (payload.note === undefined || payload.analysis === undefined)) {
+    const extra = sheet.getRange(targetRow, 8, 1, 2).getValues()[0];
+    existingNote = String(extra[0] || '');
+    existingAnalysis = String(extra[1] || '');
+  }
+  const noteVal = payload.note !== undefined
+    ? sanitizeSheetCell_(String(payload.note || '').trim().slice(0, 6000))
+    : existingNote;
+  const analysisVal = payload.analysis !== undefined
+    ? sanitizeSheetCell_(String(payload.analysis || '').trim().slice(0, 3500))
+    : existingAnalysis;
 
   sheet.getRange(targetRow, 1).setNumberFormat('yyyy-mm-dd');
   sheet.getRange(targetRow, 4).setNumberFormat('@');
-  sheet.getRange(targetRow, 1, 1, 7).setValues([[
+  sheet.getRange(targetRow, 1, 1, JOURNAL_COLS).setValues([[
     toSheetDateOrEmpty_(dateStr),
     ratingVal,
     sanitizeSheetCell_(String(payload.focus || '').trim().slice(0, 300)),
     habitsCell,
     sanitizeSheetCell_(String(payload.wins || '').trim().slice(0, 1500)),
     sanitizeSheetCell_(String(payload.blockers || '').trim().slice(0, 1500)),
-    monthFocusVal
+    monthFocusVal,
+    noteVal,
+    analysisVal
   ]]);
   sheet.getRange(targetRow, 1, 1, 2).setHorizontalAlignment('center').setVerticalAlignment('top');
-  sheet.getRange(targetRow, 3, 1, 5).setWrap(true).setVerticalAlignment('top');
+  sheet.getRange(targetRow, 3, 1, 7).setWrap(true).setVerticalAlignment('top');
 
   return readJournalPayload_(ss);
 }

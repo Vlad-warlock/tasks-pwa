@@ -2,6 +2,7 @@ import { MONTHS_SHORT, MONTHS_FULL, STORAGE_JOURNAL, escapeHtml, saveJson, getTo
 import { hasValidConfig, enqueueOfflineOrSend } from './api.js';
 import { audioFx } from './fx.js';
 import { renderRitualCarryBtn, renderDayTimelineCard } from './day-timeline.js';
+import { renderDayDiaryCard, runDayDiaryAnalysis, clearDayDiaryAnalysis, toggleDayDiaryDictation } from './day-diary.js';
 import {
   DEFAULT_HABITS,
   createDefaultJournal,
@@ -107,7 +108,7 @@ function renderHabitMatrix(journal, dateStr, todayStr, isOpen) {
 function renderJournalHistory(journal, selectedDate, todayStr, isOpen) {
   const activeCount = Math.max(1, journal.habits.filter((h) => h.active !== false).length);
   const items = Object.values(journal.entries || {})
-    .filter((e) => e && (e.focus || e.wins || e.blockers || e.rating !== null || (e.doneHabits && e.doneHabits.length > 0)))
+    .filter((e) => e && (e.focus || e.wins || e.blockers || e.note || e.analysis || e.rating !== null || (e.doneHabits && e.doneHabits.length > 0)))
     .sort((a, b) => b.date.localeCompare(a.date));
 
   const bodyHtml = items.length
@@ -115,16 +116,24 @@ function renderJournalHistory(journal, selectedDate, todayStr, isOpen) {
       const doneCnt = Array.isArray(e.doneHabits) ? e.doneHabits.length : 0;
       const lines = [];
       if (e.focus) lines.push(`<div class="history-line"><strong>Фокус:</strong> ${escapeHtml(e.focus)}</div>`);
+      if (e.note) {
+        const snippet = e.note.length > 160 ? `${e.note.slice(0, 160).trim()}…` : e.note;
+        lines.push(`<div class="history-line"><strong>Запис:</strong> ${escapeHtml(snippet)}</div>`);
+      }
       if (e.wins) lines.push(`<div class="history-line"><strong>Вдалося:</strong> ${escapeHtml(e.wins)}</div>`);
       if (e.blockers) lines.push(`<div class="history-line"><strong>Заважало:</strong> ${escapeHtml(e.blockers)}</div>`);
       const ratingBadge = e.rating
         ? `<span class="day-rating-pill" data-tone="${ratingTone(e.rating)}">${e.rating}/10</span>`
+        : '';
+      const aiBadge = e.analysis
+        ? '<span class="tab-badge day-ai-badge">ШІ</span>'
         : '';
       return `
         <button type="button" class="history-item${e.date === selectedDate ? ' is-selected' : ''}" data-action="day-select" data-date="${escapeHtml(e.date)}">
           <div class="history-head">
             <strong class="history-date">${escapeHtml(formatDayLabel(e.date, todayStr))}</strong>
             <div class="history-meta">
+              ${aiBadge}
               <span class="tab-badge">✓ ${doneCnt}/${activeCount}</span>
               ${ratingBadge}
             </div>
@@ -153,7 +162,7 @@ export function renderDayView(state, nowInfo) {
   const ymKey = dateStr.slice(0, 7);
   const monthIdx = Number(ymKey.split('-')[1]) - 1;
   const monthTitle = MONTHS_FULL[monthIdx] || '';
-  const entry = journal.entries[dateStr] || { date: dateStr, rating: null, focus: '', doneHabits: [], wins: '', blockers: '' };
+  const entry = journal.entries[dateStr] || { date: dateStr, rating: null, focus: '', doneHabits: [], wins: '', blockers: '', note: '', analysis: '' };
   const monthFocusVal = journal.monthFocus[ymKey] || '';
   const monthReviewVal = (journal.monthReview && journal.monthReview[ymKey]) || '';
 
@@ -267,6 +276,7 @@ export function renderDayView(state, nowInfo) {
         </details>
       </div>
 
+      ${renderDayDiaryCard(entry, dateStr)}
       ${renderHabitMatrix(journal, dateStr, nowInfo.date, isSectionOpen('matrix'))}
       ${renderJournalHistory(journal, dateStr, nowInfo.date, isSectionOpen('history'))}`;
 
@@ -316,7 +326,7 @@ export function createDayEventController(board, appCtx) {
     if (onJournalSaved) onJournalSaved(dateStr, e);
     enqueueOfflineOrSend(state, {
       action: 'saveJournalDay',
-      fields: { date: dateStr, rating: e.rating, focus: e.focus, doneHabits: e.doneHabits, wins: e.wins, blockers: e.blockers }
+      fields: { date: dateStr, rating: e.rating, focus: e.focus, doneHabits: e.doneHabits, wins: e.wins, blockers: e.blockers, note: e.note || '', analysis: e.analysis || '' }
     }, syncCallbacks);
   }
 
@@ -442,6 +452,16 @@ export function createDayEventController(board, appCtx) {
       audioFx.playClick();
       window.dispatchEvent(new CustomEvent('stealth-open-voice', { detail: { target: 'journal' } }));
       return;
+    }
+    if (act === 'day-diary-analyze') {
+      flush();
+      return runDayDiaryAnalysis(state, state.dayDate, { render, sendDay, onToast });
+    }
+    if (act === 'day-diary-clear-analysis') {
+      return clearDayDiaryAnalysis(state, state.dayDate, { render, sendDay, onToast });
+    }
+    if (act === 'day-diary-dictate') {
+      return toggleDayDiaryDictation(state, state.dayDate, { render, sendDay, onToast });
     }
     if (act === 'jump-day') { state.activeView = 'day'; state.dayDate = getTodayLocal().date; audioFx.playClick(); return render(); }
   }

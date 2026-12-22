@@ -47,7 +47,16 @@ export function normalizeJournal(raw) {
       const num = Number(val.rating);
       const rating = val.rating !== null && val.rating !== '' && Number.isFinite(num) && num >= 1 && num <= 10 ? Math.round(num) : null;
       const doneHabits = Array.isArray(val.doneHabits) ? [...new Set(val.doneHabits.map((x) => String(x || '').trim()).filter(Boolean))] : [];
-      entries[dateStr] = { date: dateStr, rating, focus: String(val.focus || ''), doneHabits, wins: String(val.wins || ''), blockers: String(val.blockers || '') };
+      entries[dateStr] = {
+        date: dateStr,
+        rating,
+        focus: String(val.focus || ''),
+        doneHabits,
+        wins: String(val.wins || ''),
+        blockers: String(val.blockers || ''),
+        note: String(val.note || ''),
+        analysis: String(val.analysis || '')
+      };
     }
   }
   return { habits: habits.length ? habits : createDefaultJournal().habits, monthFocus, monthReview, entries };
@@ -55,7 +64,7 @@ export function normalizeJournal(raw) {
 
 export function getOrCreateDayEntry(journal, dateStr) {
   if (!journal.entries[dateStr]) {
-    journal.entries[dateStr] = { date: dateStr, rating: null, focus: '', doneHabits: [], wins: '', blockers: '' };
+    journal.entries[dateStr] = { date: dateStr, rating: null, focus: '', doneHabits: [], wins: '', blockers: '', note: '', analysis: '' };
   }
   return journal.entries[dateStr];
 }
@@ -74,6 +83,8 @@ export function updateDayEntryFields(journal, dateStr, patch) {
   if (patch.focus !== undefined) entry.focus = String(patch.focus || '');
   if (patch.wins !== undefined) entry.wins = String(patch.wins || '');
   if (patch.blockers !== undefined) entry.blockers = String(patch.blockers || '');
+  if (patch.note !== undefined) entry.note = String(patch.note || '');
+  if (patch.analysis !== undefined) entry.analysis = String(patch.analysis || '');
   return entry;
 }
 

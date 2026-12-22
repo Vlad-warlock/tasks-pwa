@@ -412,7 +412,9 @@ export function createRulesController(ctx) {
           focus: entry.focus,
           doneHabits: entry.doneHabits,
           wins: entry.wins,
-          blockers: entry.blockers
+          blockers: entry.blockers,
+          note: entry.note || '',
+          analysis: entry.analysis || ''
         },
         successText: ''
       });

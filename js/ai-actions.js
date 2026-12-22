@@ -401,7 +401,7 @@ export function applyAiActions(actions, ctx) {
     const e = getOrCreateDayEntry(state.journal, d);
     enqueueOfflineOrSend(state, {
       action: 'saveJournalDay',
-      fields: { date: d, rating: e.rating, focus: e.focus, doneHabits: e.doneHabits, wins: e.wins, blockers: e.blockers }
+      fields: { date: d, rating: e.rating, focus: e.focus, doneHabits: e.doneHabits, wins: e.wins, blockers: e.blockers, note: e.note || '', analysis: e.analysis || '' }
     }, syncCallbacks);
   }
 

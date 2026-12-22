@@ -724,3 +724,93 @@ function handleAiTranscribe_(payload) {
   const result = callGeminiStructured_(apiKey, parts, null);
   return { transcript: String(result.transcript || '').trim() };
 }
+
+function handleAnalyzeJournalDay_(payload) {
+  const apiKey = getGeminiKey_();
+  if (!apiKey) throw new Error('Спочатку додайте Gemini API ключ у Налаштуваннях');
+
+  const p = payload || {};
+  const dateStr = String(p.date || '').trim();
+  const weekday = getUkWeekday_(dateStr);
+  const note = String(p.note || '').trim().slice(0, 6000);
+  const wins = String(p.wins || '').trim().slice(0, 1500);
+  const blockers = String(p.blockers || '').trim().slice(0, 1500);
+  const focus = String(p.focus || '').trim().slice(0, 300);
+  const monthFocus = String(p.monthFocus || '').trim().slice(0, 1000);
+  const rating = (p.rating !== null && p.rating !== undefined && p.rating !== '') ? Number(p.rating) : null;
+
+  if (!note && !wins && !blockers && !focus) {
+    throw new Error('Напишіть хоча б кілька речень у «Запис дня» або підсумок, щоб зробити аналіз');
+  }
+
+  const doneHabits = Array.isArray(p.doneHabits) ? p.doneHabits.slice(0, 20) : [];
+  const missedHabits = Array.isArray(p.missedHabits) ? p.missedHabits.slice(0, 20) : [];
+  const tasksDone = Array.isArray(p.tasksDone) ? p.tasksDone.slice(0, 12) : [];
+  const tasksOpen = Array.isArray(p.tasksOpen) ? p.tasksOpen.slice(0, 12) : [];
+  const recentDays = Array.isArray(p.recentDays) ? p.recentDays.slice(0, 7) : [];
+
+  const ctxLines = [
+    'Дата: ' + (dateStr || 'сьогодні') + (weekday ? ' (' + weekday + ')' : ''),
+    rating ? ('Оцінка дня: ' + rating + '/10') : 'Оцінка дня: не вказана',
+    focus ? ('Фокус дня: ' + focus) : '',
+    monthFocus ? ('Фокус місяця:\n' + monthFocus) : '',
+    doneHabits.length ? ('Виконані звички: ' + doneHabits.join(', ')) : '',
+    missedHabits.length ? ('Пропущені звички: ' + missedHabits.join(', ')) : '',
+    tasksDone.length ? ('Закриті задачі: ' + tasksDone.join('; ')) : '',
+    tasksOpen.length ? ('Активні/прострочені задачі: ' + tasksOpen.join('; ')) : '',
+    wins ? ('Що вдалося:\n' + wins) : '',
+    blockers ? ('Що заважало:\n' + blockers) : '',
+    note ? ('Вільний запис дня:\n' + note) : ''
+  ].filter(Boolean);
+
+  if (recentDays.length) {
+    const histLines = recentDays.map(function(d) {
+      const bits = [String(d.date || '')];
+      if (d.rating) bits.push('оцінка ' + d.rating + '/10');
+      if (d.habits) bits.push('звички ' + d.habits);
+      if (d.focus) bits.push('фокус: ' + String(d.focus).slice(0, 80));
+      if (d.blockers) bits.push('заважало: ' + String(d.blockers).slice(0, 100));
+      if (d.note) bits.push('запис: ' + String(d.note).slice(0, 140));
+      return '- ' + bits.join(' | ');
+    });
+    ctxLines.push('Контекст попередніх днів (для пошуку патернів):\n' + histLines.join('\n'));
+  }
+
+  const prompt = [
+    'Ти — уважний, чесний і практичний особистий коуч та аналітик щоденника.',
+    'Проаналізуй запис користувача за день у контексті його звичок, задач, фокусу місяця та попередніх днів.',
+    'Пиши живою українською, на «ти», конкретно, без води, без шаблонних компліментів і канцеляризмів.',
+    'Поверни СУВОРО валідний JSON без markdown-обгортки за такою структурою:',
+    '{',
+    '  "state": "1-2 речення про емоційний/енергетичний стан і головну причину такого тону дня",',
+    '  "insight": "2-3 речення: головний інсайт, повторюваний патерн або сліпа зона (спирайся на факти з тексту, звичок, задач чи попередніх днів)",',
+    '  "steps": ["1-й конкретний реалістичний крок на завтра", "2-й крок на завтра (за потреби)"],',
+    '  "questions": ["1 сильне чесне питання для саморефлексії", "2-ге питання (за потреби)"]',
+    '}'
+  ].join('\n');
+
+  const parts = [
+    { type: 'text', text: prompt },
+    { type: 'text', text: ctxLines.join('\n\n') }
+  ];
+
+  const result = callGeminiStructured_(apiKey, parts, null);
+  const stateTxt = String(result.state || '').trim();
+  const insightTxt = String(result.insight || '').trim();
+  const steps = Array.isArray(result.steps)
+    ? result.steps.map(function(s) { return String(s || '').trim(); }).filter(Boolean).slice(0, 3)
+    : [];
+  const questions = Array.isArray(result.questions)
+    ? result.questions.map(function(q) { return String(q || '').trim(); }).filter(Boolean).slice(0, 3)
+    : [];
+
+  const sections = [];
+  if (stateTxt) sections.push('Стан і емоції:\n' + stateTxt);
+  if (insightTxt) sections.push('Інсайт і патерн:\n' + insightTxt);
+  if (steps.length) sections.push('Кроки на завтра:\n' + steps.map(function(s) { return '• ' + s; }).join('\n'));
+  if (questions.length) sections.push('Питання для рефлексії:\n' + questions.map(function(q) { return '• ' + q; }).join('\n'));
+
+  const analysis = sections.join('\n\n').trim();
+  if (!analysis) throw new Error('Gemini повернув порожній аналіз. Спробуйте ще раз.');
+  return { analysis: analysis };
+}

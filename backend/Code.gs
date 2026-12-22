@@ -252,6 +252,15 @@ function doPost(e) {
     }
   }
 
+  if (action === 'analyzeJournalDay') {
+    try {
+      const anRes = handleAnalyzeJournalDay_(payload);
+      return jsonResponse_({ ok: true, analysis: anRes.analysis });
+    } catch (err) {
+      return jsonResponse_({ ok: false, error: err && err.message ? err.message : 'Помилка ШІ-аналізу дня' });
+    }
+  }
+
   if (action === 'setGeminiKey') {
     try {
       const keyRes = handleSetGeminiKey_(payload);

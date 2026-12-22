@@ -524,3 +524,80 @@
 .tb-block-time { font-size: 11px; font-weight: 700; color: var(--text-muted); font-variant-numeric: tabular-nums; flex-shrink: 0; }
 .tb-block-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--text-main); }
 .tb-block-meta { font-size: 11px; color: var(--text-muted); flex-shrink: 0; }
+
+/* Вільний «Запис дня» + ШІ-аналіз */
+.day-diary-card { display: flex; flex-direction: column; gap: 10px; }
+.day-diary-title-wrap { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.day-diary-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.day-analyze-btn { min-height: 30px; padding: 0 12px; font-size: 12.5px; }
+.day-dictate-btn.is-recording {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: #fda4af;
+}
+.day-diary-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+.day-diary-editor { display: flex; flex-direction: column; min-width: 0; }
+.day-diary-editor textarea {
+  flex: 1;
+  width: 100%;
+  min-height: 190px;
+  padding: 10px 12px;
+  background: var(--bg-card);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.55;
+  resize: vertical;
+  color-scheme: dark;
+  outline: none;
+}
+.day-diary-editor textarea:focus { border-color: var(--accent); }
+.day-diary-analysis {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 190px;
+  padding: 10px 12px;
+  background: var(--bg-app);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  min-width: 0;
+}
+.day-analysis-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.day-analysis-title { font-size: 12.5px; font-weight: 650; color: var(--text-main); }
+.day-analysis-empty {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-muted);
+  margin: auto 0;
+}
+.day-analysis-empty.is-loading { color: var(--accent-text); }
+.day-analysis-body { display: flex; flex-direction: column; gap: 10px; }
+.day-analysis-block { display: flex; flex-direction: column; gap: 3px; }
+.day-analysis-label { font-size: 12px; font-weight: 700; color: var(--accent-text); }
+.day-analysis-text { margin: 0; font-size: 13px; line-height: 1.5; color: var(--text-main); }
+.day-analysis-list { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.45; color: var(--text-main); }
+.day-ai-badge {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent-text);
+}
+
+@media (max-width: 860px) {
+  .day-diary-grid { grid-template-columns: 1fr; }
+  .day-diary-editor textarea, .day-diary-analysis { min-height: 150px; }
+}
