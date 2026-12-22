@@ -8,7 +8,8 @@ import {
   mapTaskToStats, mapHabitToStats, mapTimerToStats, awardKovchegXp,
   upgradeBuilding, computeIslandProgress, buildFallbackIslandPlan, addIslandFromPlan
 } from './kovcheg-store.js';
-import { renderDeckTab } from './kovcheg-deck.js';
+import { renderDeckTab, renderWorldHudTab } from './kovcheg-deck.js';
+import { controlArkCamera, focusArkSector } from './ark-scene.js';
 import { computeStormState, computeGuardianState, renderStormBanner, renderGuardianPanel } from './kovcheg-raids.js';
 import { computeTailwindStreak, createKovchegCrossTabHandlers } from './kovcheg-bridge.js';
 
@@ -266,19 +267,21 @@ function renderStatsTab(kov, ark) {
 export function renderKovchegView(state, nowInfo = getTodayLocal()) {
   const kov = state.kovcheg;
   const ark = getArkOverview(kov);
-  const sub = state.kovchegUi?.subtab || 'bridge';
+  const sub = state.kovchegUi?.subtab || 'world';
   const storm = computeStormState(state.tasks, kov, nowInfo);
   const courseCls = storm.mode === 'active' ? 'is-storm' : storm.mode === 'shielded' ? 'is-shield' : 'is-calm';
   const courseTxt = storm.mode === 'active' ? `Шторм (${storm.overdueCount})` : storm.mode === 'shielded' ? 'Щит активний' : 'Штиль';
 
-  const body = sub === 'deck'
-    ? renderDeckTab(kov, state.tasks, state.kovchegUi)
-    : sub === 'stats'
-      ? renderStatsTab(kov, ark)
-      : renderBridgeTab(state, kov, ark, nowInfo);
+  const body = sub === 'world'
+    ? renderWorldHudTab(kov, ark, storm, state.kovchegUi)
+    : sub === 'deck'
+      ? renderDeckTab(kov, state.tasks, state.kovchegUi)
+      : sub === 'stats'
+        ? renderStatsTab(kov, ark)
+        : renderBridgeTab(state, kov, ark, nowInfo);
 
   return `
-    <div class="kov-wrap">
+    <div class="kov-wrap${sub === 'world' ? ' is-world-3d' : ''}">
       <header class="kov-header">
         <div class="kov-captain-badge">
           <svg class="kov-helm-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5M4.9 4.9l3.5 3.5M15.6 15.6l3.5 3.5M19.1 4.9l-3.5 3.5M8.4 15.6l-3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
@@ -288,9 +291,10 @@ export function renderKovchegView(state, nowInfo = getTodayLocal()) {
           </div>
         </div>
         <div class="kov-subtabs" role="tablist" aria-label="Розділи Ковчега">
-          <button type="button" class="kov-tab${sub === 'bridge' ? ' is-active' : ''}" data-action="kov-subtab" data-sub="bridge">Місток</button>
+          <button type="button" class="kov-tab${sub === 'world' ? ' is-active' : ''}" data-action="kov-subtab" data-sub="world">Світ 3D</button>
+          <button type="button" class="kov-tab${sub === 'bridge' ? ' is-active' : ''}" data-action="kov-subtab" data-sub="bridge">Штурман</button>
           <button type="button" class="kov-tab${sub === 'deck' ? ' is-active' : ''}" data-action="kov-subtab" data-sub="deck">Палуба</button>
-          <button type="button" class="kov-tab${sub === 'stats' ? ' is-active' : ''}" data-action="kov-subtab" data-sub="stats">Характеристики</button>
+          <button type="button" class="kov-tab${sub === 'stats' ? ' is-active' : ''}" data-action="kov-subtab" data-sub="stats">Статистика</button>
         </div>
         <div class="kov-res-strip tabular">
           <span class="kov-res-pill is-wood" title="Деревина"><svg class="kov-res-ico" viewBox="0 0 16 16" aria-hidden="true"><polygon points="8,1.5 14,5 14,11 8,14.5 2,11 2,5" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.3"/></svg>Деревина <strong>${kov.resources.wood}</strong></span>
@@ -429,10 +433,12 @@ export function createKovchegController({ state, render, saveCache, saveKovchegC
   }
 
   function handleAction(act, actEl) {
-    if (act === 'kov-subtab') { state.kovchegUi.subtab = actEl.dataset.sub || 'bridge'; audioFx.playClick(); render(); return true; }
+    if (act === 'kov-subtab') { state.kovchegUi.subtab = actEl.dataset.sub || 'world'; audioFx.playClick(); render(); return true; }
+    if (act === 'kov-world-cam') { controlArkCamera(actEl.dataset.cam); audioFx.playClick(); return true; }
+    if (act === 'kov-toggle-hud-panel') { state.kovchegUi.hudCollapsed = !state.kovchegUi.hudCollapsed; audioFx.playClick(); render(); return true; }
     if (act === 'kov-jump-view') { state.activeView = actEl.dataset.view || 'board'; audioFx.playClick(); render(); return true; }
     if (act === 'kov-deck-mode') { state.kovchegUi.deckMode = ['map', '3d', 'grid'].includes(actEl.dataset.mode) ? actEl.dataset.mode : 'map'; audioFx.playClick(); render(); return true; }
-    if (act === 'kov-select-stat') { state.kovchegUi.selectedStat = actEl.dataset.stat || 'discipline'; audioFx.playClick(); render(); return true; }
+    if (act === 'kov-select-stat') { state.kovchegUi.selectedStat = actEl.dataset.stat || 'discipline'; state.kovchegUi.hudCollapsed = false; focusArkSector(state.kovchegUi.selectedStat); audioFx.playClick(); render(); return true; }
     if (act === 'kov-sprint-5') { startFocusTimer(5, 'Ковчег: 5-хв старт'); showToast('Запущено 5-хв антипрокрастинаційний спринт', 'success'); return true; }
     if (act === 'kov-repel-storm') { startFocusTimer(5, 'Відбиття шторму (5 хв)'); showToast('Запущено 5-хв відбиття шторму — завершіть таймер для щита й трофеїв', 'success'); return true; }
     if (act === 'kov-open-overdue') { state.quickFilter = 'overdue'; state.activeTag = ''; state.activeView = 'board'; audioFx.playClick(); render(); return true; }

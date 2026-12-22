@@ -1,252 +1,251 @@
-// Глобальний живий 3D-фон неба Ковчега (нуль CDN, автоматичний Eco-тротлінг)
+// Повноекранний 100vh WebGL 3D-світ Ковчега (Three.js, Zero-CDN, Orbit-камера з інерцією, Raycaster та Eco-режим)
+import * as THREE from '../vendor/three.module.min.js';
+import { createArk3DScene } from './ark-3d-ship.js';
+
 const STORAGE_BG3D_MODE = 'tasks_pwa_bg3d_mode';
 const VALID_BG3D_MODES = ['live', 'dim', 'off'];
 
-const THEME_PALETTES = {
-  obsidian: {
-    top: '#060a12', mid: '#0b1222', bot: '#101a2e',
-    nebulaA: 'rgba(56, 217, 192, 0.08)', nebulaB: 'rgba(216, 175, 96, 0.09)',
-    horizon: 'rgba(216, 175, 96, 0.10)', star: '#e2e8f0',
-    emberA: '#e2b866', emberB: '#38d9c0'
-  },
-  brass: {
-    top: '#0d0907', mid: '#17100b', bot: '#21160f',
-    nebulaA: 'rgba(218, 178, 108, 0.09)', nebulaB: 'rgba(180, 96, 42, 0.08)',
-    horizon: 'rgba(226, 184, 102, 0.12)', star: '#f5e6c8',
-    emberA: '#f59e0b', emberB: '#e2b866'
-  },
-  parchment: {
-    top: '#140e09', mid: '#22170f', bot: '#2e1f14',
-    nebulaA: 'rgba(232, 194, 118, 0.10)', nebulaB: 'rgba(155, 116, 62, 0.09)',
-    horizon: 'rgba(240, 206, 134, 0.13)', star: '#fae6be',
-    emberA: '#f3d285', emberB: '#d89b48'
-  },
-  oled: {
-    top: '#020406', mid: '#040a0e', bot: '#071217',
-    nebulaA: 'rgba(0, 229, 160, 0.07)', nebulaB: 'rgba(56, 189, 248, 0.07)',
-    horizon: 'rgba(0, 229, 160, 0.10)', star: '#d1fae5',
-    emberA: '#00e5a0', emberB: '#38bdf8'
-  }
-};
-
-const scene = {
+const st = {
   canvas: null,
-  ctx: null,
+  renderer: null,
+  camera: null,
+  world: null,
+  raycaster: new THREE.Raycaster(),
+  projVec: new THREE.Vector3(),
   rafId: 0,
-  width: 0,
-  height: 0,
-  dpr: 1,
+  lastAt: 0,
   mode: 'live',
   themeMode: 'obsidian',
   activeView: 'kovcheg',
+  interactive: false,
   hasStorm: false,
-  lastFrameAt: 0,
-  pointerX: 0,
-  pointerY: 0,
-  targetX: 0,
-  targetY: 0,
-  stars: [],
-  clouds: [],
-  embers: [],
-  stormFlash: 0,
-  nextFlashAt: 0
+  selectedStat: 'discipline',
+  onSelectStat: null,
+  // Smooth damped spherical orbit camera
+  yaw: -0.62, targetYaw: -0.62,
+  pitch: 0.44, targetPitch: 0.44,
+  radius: 10.6, targetRadius: 10.6,
+  lookAt: new THREE.Vector3(0, 0.35, 0),
+  targetLookAt: new THREE.Vector3(0, 0.35, 0),
+  autoSpin: true,
+  dragging: false,
+  moved: false,
+  lx: 0, ly: 0,
+  pinEls: {}
 };
 
-function buildEntities() {
-  scene.stars = Array.from({ length: 56 }, () => ({
-    x: Math.random(),
-    y: Math.random() * 0.78,
-    r: 0.6 + Math.random() * 1.4,
-    phase: Math.random() * Math.PI * 2,
-    speed: 0.5 + Math.random() * 1.3,
-    depth: 0.25 + Math.random() * 0.75
-  }));
-
-  scene.clouds = Array.from({ length: 8 }, (_, idx) => ({
-    x: (idx / 8) + Math.random() * 0.12,
-    y: 0.18 + (idx % 4) * 0.19 + Math.random() * 0.06,
-    rx: 0.22 + Math.random() * 0.18,
-    ry: 0.09 + Math.random() * 0.07,
-    vx: (0.002 + Math.random() * 0.004) * (idx % 2 === 0 ? 1 : -0.7),
-    depth: 0.35 + (idx % 3) * 0.3,
-    alt: idx % 2 === 0
-  }));
-
-  scene.embers = Array.from({ length: 28 }, (_, idx) => ({
-    x: Math.random(),
-    y: Math.random(),
-    vy: 0.012 + Math.random() * 0.022,
-    swayAmp: 0.008 + Math.random() * 0.014,
-    swayFreq: 0.6 + Math.random() * 1.1,
-    phase: Math.random() * Math.PI * 2,
-    r: 1.0 + Math.random() * 1.8,
-    depth: 0.4 + Math.random() * 0.8,
-    alt: idx % 3 === 0
-  }));
+function getViewportSize() {
+  return {
+    w: Math.max(320, window.innerWidth || 1280),
+    h: Math.max(320, window.innerHeight || 720)
+  };
 }
 
-function resizeCanvas() {
-  if (!scene.canvas) return;
-  scene.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-  scene.width = Math.max(320, window.innerWidth || 1280);
-  scene.height = Math.max(320, window.innerHeight || 720);
-  scene.canvas.width = Math.floor(scene.width * scene.dpr);
-  scene.canvas.height = Math.floor(scene.height * scene.dpr);
-  if (scene.ctx) scene.ctx.setTransform(scene.dpr, 0, 0, scene.dpr, 0, 0);
+function resizeRenderer() {
+  if (!st.renderer || !st.camera) return;
+  const { w, h } = getViewportSize();
+  st.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  st.renderer.setSize(w, h, false);
+  st.camera.aspect = w / h;
+  st.camera.updateProjectionMatrix();
 }
 
-function drawFrame(now, dtSec) {
-  const ctx = scene.ctx;
-  const w = scene.width;
-  const h = scene.height;
-  if (!ctx || !w || !h) return;
-
-  const pal = THEME_PALETTES[scene.themeMode] || THEME_PALETTES.obsidian;
-  const isHub = scene.activeView === 'kovcheg';
-  const intensity = scene.mode === 'dim' ? 0.55 : isHub ? 1 : 0.72;
-
-  scene.pointerX += (scene.targetX - scene.pointerX) * 0.06;
-  scene.pointerY += (scene.targetY - scene.pointerY) * 0.06;
-
-  // Sky gradient
-  const grad = ctx.createLinearGradient(0, 0, 0, h);
-  grad.addColorStop(0, pal.top);
-  grad.addColorStop(0.56, pal.mid);
-  grad.addColorStop(1, pal.bot);
-  ctx.globalAlpha = 1;
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, w, h);
-
-  // Horizon atmospheric glow
-  const horiz = ctx.createRadialGradient(
-    w * (0.5 + scene.pointerX * 0.04), h * 0.92, 20,
-    w * 0.5, h * 0.88, Math.max(w, h) * 0.68
-  );
-  horiz.addColorStop(0, pal.horizon);
-  horiz.addColorStop(1, 'transparent');
-  ctx.globalAlpha = intensity;
-  ctx.fillStyle = horiz;
-  ctx.fillRect(0, 0, w, h);
-
-  // Drifting volumetric clouds
-  for (const c of scene.clouds) {
-    c.x += c.vx * dtSec;
-    if (c.x > 1.28) c.x = -0.28;
-    if (c.x < -0.28) c.x = 1.28;
-    const cx = c.x * w + scene.pointerX * 26 * c.depth;
-    const cy = c.y * h + scene.pointerY * 14 * c.depth;
-    const rad = Math.max(w * c.rx, h * c.ry);
-    const cg = ctx.createRadialGradient(cx, cy, 4, cx, cy, rad);
-    cg.addColorStop(0, c.alt ? pal.nebulaA : pal.nebulaB);
-    cg.addColorStop(1, 'transparent');
-    ctx.globalAlpha = intensity;
-    ctx.fillStyle = cg;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, w * c.rx, h * c.ry, 0, 0, Math.PI * 2);
-    ctx.fill();
+function updateProjectedPins() {
+  const host = document.getElementById('ark3dPinsHost');
+  if (!host || !st.world || !st.camera) return;
+  if (!st.interactive) {
+    if (host.childElementCount) host.innerHTML = '';
+    st.pinEls = {};
+    return;
   }
+  const { w, h } = getViewportSize();
+  const compact = w < 640;
+  for (const [key, sec] of Object.entries(st.world.sectors)) {
+    let el = st.pinEls[key];
+    if (!el || !el.isConnected) {
+      el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'ark3d-pin';
+      el.dataset.action = 'kov-select-stat';
+      el.dataset.stat = key;
+      el.style.setProperty('--st-color', sec.st.color);
+      el.innerHTML = `<span class="ark3d-pin-dot"></span><span class="ark3d-pin-name"></span>`;
+      host.appendChild(el);
+      st.pinEls[key] = el;
+    }
+    const isSel = key === st.selectedStat;
+    el.classList.toggle('is-selected', isSel);
+    const nameEl = el.querySelector('.ark3d-pin-name');
+    const wantTxt = (compact && !isSel) ? sec.st.short : sec.st.building;
+    if (nameEl && nameEl.textContent !== wantTxt) nameEl.textContent = wantTxt;
 
-  // Twinkling stars
-  ctx.fillStyle = pal.star;
+    st.projVec.copy(sec.anchor);
+    st.world.shipRoot.localToWorld(st.projVec);
+    st.projVec.project(st.camera);
+    const visible = st.projVec.z < 1 && st.projVec.x > -1.05 && st.projVec.x < 1.05 && st.projVec.y > -1.05 && st.projVec.y < 1.05;
+    if (!visible) {
+      el.style.opacity = '0';
+      el.style.pointerEvents = 'none';
+    } else {
+      const px = Math.max(54, Math.min(w - 58, (st.projVec.x * 0.5 + 0.5) * w));
+      const py = Math.max(82, Math.min(h - 92, (-st.projVec.y * 0.5 + 0.5) * h));
+      el.style.opacity = '1';
+      el.style.pointerEvents = 'auto';
+      el.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) translate(-50%, -100%)`;
+    }
+  }
+}
+
+function renderOnce(now) {
+  if (!st.renderer || !st.world || !st.camera) return;
+  const dt = Math.min(0.08, Math.max(0.012, (now - (st.lastAt || now)) / 1000));
+  st.lastAt = now;
   const t = now * 0.001;
-  for (const s of scene.stars) {
-    const sx = ((s.x * w + scene.pointerX * 14 * s.depth) + w) % w;
-    const sy = s.y * h + scene.pointerY * 10 * s.depth;
-    const alpha = (0.22 + 0.55 * (0.5 + 0.5 * Math.sin(t * s.speed + s.phase))) * intensity;
-    ctx.globalAlpha = alpha;
-    ctx.beginPath();
-    ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
-    ctx.fill();
+
+  if (st.autoSpin && !st.dragging) {
+    st.targetYaw += (st.interactive ? 0.12 : 0.045) * dt;
   }
 
-  // Rising embers / sky fireflies
-  for (const e of scene.embers) {
-    e.y -= e.vy * dtSec;
-    if (e.y < -0.04) {
-      e.y = 1.04;
-      e.x = Math.random();
-    }
-    const ex = (e.x + Math.sin(t * e.swayFreq + e.phase) * e.swayAmp) * w + scene.pointerX * 22 * e.depth;
-    const ey = e.y * h + scene.pointerY * 16 * e.depth;
-    ctx.globalAlpha = 0.42 * intensity * (0.4 + 0.6 * Math.sin(t * 1.4 + e.phase));
-    ctx.fillStyle = e.alt ? pal.emberB : pal.emberA;
-    ctx.beginPath();
-    ctx.arc(ex, ey, e.r, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  // Smooth exponential damping
+  const damp = 1 - Math.exp(-7.5 * dt);
+  st.yaw += (st.targetYaw - st.yaw) * damp;
+  st.pitch += (st.targetPitch - st.pitch) * damp;
+  st.radius += (st.targetRadius - st.radius) * damp;
+  st.lookAt.lerp(st.targetLookAt, damp);
 
-  // Subtle distant storm sheet-lightning when storm raids exist
-  if (scene.hasStorm && scene.mode === 'live') {
-    if (now >= scene.nextFlashAt) {
-      scene.stormFlash = 0.14;
-      scene.nextFlashAt = now + 4800 + Math.random() * 6200;
-    }
-    if (scene.stormFlash > 0.004) {
-      ctx.globalAlpha = scene.stormFlash;
-      ctx.fillStyle = '#fca5a5';
-      ctx.fillRect(0, 0, w, h * 0.6);
-      scene.stormFlash *= 0.88;
-    }
-  }
-  ctx.globalAlpha = 1;
+  const cosP = Math.cos(st.pitch);
+  st.camera.position.set(
+    st.lookAt.x + Math.sin(st.yaw) * cosP * st.radius,
+    st.lookAt.y + Math.sin(st.pitch) * st.radius,
+    st.lookAt.z + Math.cos(st.yaw) * cosP * st.radius
+  );
+  st.camera.lookAt(st.lookAt);
+
+  st.world.update(t, dt, st.hasStorm);
+  st.renderer.render(st.world.scene, st.camera);
+  updateProjectedPins();
 }
 
 function tick(now) {
-  scene.rafId = 0;
-  if (scene.mode === 'off' || document.hidden) return;
-  const minInterval = (scene.mode === 'dim' || scene.activeView !== 'kovcheg') ? 45 : 16;
-  const elapsed = now - (scene.lastFrameAt || now);
-  if (elapsed >= minInterval) {
-    const dtSec = Math.min(0.1, Math.max(0.016, elapsed / 1000));
-    scene.lastFrameAt = now;
-    drawFrame(now, dtSec);
-  }
-  scene.rafId = requestAnimationFrame(tick);
+  st.rafId = 0;
+  if (st.mode === 'off' || document.hidden || !st.renderer) return;
+  const minMs = (st.mode === 'dim' || !st.interactive) ? 40 : 15;
+  if (now - st.lastAt >= minMs) renderOnce(now);
+  st.rafId = requestAnimationFrame(tick);
 }
 
 function ensureLoop() {
-  if (scene.mode === 'off' || document.hidden) {
-    if (scene.rafId) {
-      cancelAnimationFrame(scene.rafId);
-      scene.rafId = 0;
-    }
+  if (st.mode === 'off' || document.hidden || !st.renderer) {
+    if (st.rafId) { cancelAnimationFrame(st.rafId); st.rafId = 0; }
     return;
   }
-  if (!scene.rafId) {
-    scene.lastFrameAt = performance.now();
-    drawFrame(scene.lastFrameAt, 0.016);
-    scene.rafId = requestAnimationFrame(tick);
+  if (!st.rafId) {
+    st.lastAt = performance.now();
+    renderOnce(st.lastAt);
+    st.rafId = requestAnimationFrame(tick);
   }
 }
 
+function bindPointerEvents() {
+  const onDown = (e) => {
+    if (!st.interactive || st.mode === 'off') return;
+    if (e.target.closest('button, a, input, textarea, select, aside, .topbar, .stealth-sidebar, .kov-hud-panel, .kov-hud-bar, .kov-hub-nav, .modal-backdrop')) return;
+    st.dragging = true;
+    st.moved = false;
+    st.autoSpin = false;
+    st.lx = e.clientX;
+    st.ly = e.clientY;
+    document.body.classList.add('is-ark-dragging');
+  };
+  const onMove = (e) => {
+    if (!st.dragging) return;
+    const dx = e.clientX - st.lx;
+    const dy = e.clientY - st.ly;
+    if (Math.abs(dx) + Math.abs(dy) > 3) st.moved = true;
+    st.lx = e.clientX;
+    st.ly = e.clientY;
+    st.targetYaw -= dx * 0.0068;
+    st.targetPitch = Math.max(0.12, Math.min(1.22, st.targetPitch + dy * 0.0055));
+  };
+  const onUp = (e) => {
+    if (!st.dragging) return;
+    st.dragging = false;
+    document.body.classList.remove('is-ark-dragging');
+    if (!st.moved && st.world && st.camera && st.onSelectStat) {
+      const { w, h } = getViewportSize();
+      const ndc = new THREE.Vector2((e.clientX / w) * 2 - 1, -(e.clientY / h) * 2 + 1);
+      st.raycaster.setFromCamera(ndc, st.camera);
+      const hits = st.raycaster.intersectObjects(st.world.clickableMeshes, false);
+      const hitKey = hits[0]?.object?.userData?.statKey;
+      if (hitKey) st.onSelectStat(hitKey);
+    }
+  };
+  const onWheel = (e) => {
+    if (!st.interactive || st.mode === 'off') return;
+    if (e.target.closest('aside, .stealth-sidebar, .kov-hud-panel, .modal-backdrop')) return;
+    e.preventDefault();
+    st.targetRadius = Math.max(6.2, Math.min(17.5, st.targetRadius + (e.deltaY > 0 ? 0.85 : -0.85)));
+  };
+
+  window.addEventListener('pointerdown', onDown);
+  window.addEventListener('pointermove', onMove, { passive: true });
+  window.addEventListener('pointerup', onUp);
+  window.addEventListener('wheel', onWheel, { passive: false });
+}
+
 export function getArkSceneMode() {
-  return scene.mode;
+  return st.mode;
 }
 
 export function setArkSceneMode(mode) {
   const clean = VALID_BG3D_MODES.includes(mode) ? mode : 'live';
-  scene.mode = clean;
+  st.mode = clean;
   document.body.dataset.bg3dMode = clean;
   try { localStorage.setItem(STORAGE_BG3D_MODE, clean); } catch (_) {}
   ensureLoop();
   return clean;
 }
 
-export function syncArkSceneState({ activeView, themeMode, hasStorm } = {}) {
-  let dirty = false;
-  if (activeView && activeView !== scene.activeView) {
-    scene.activeView = activeView;
-    dirty = true;
+export function controlArkCamera(cmd) {
+  if (cmd === 'in') st.targetRadius = Math.max(6.2, st.targetRadius - 1.4);
+  else if (cmd === 'out') st.targetRadius = Math.min(17.5, st.targetRadius + 1.4);
+  else if (cmd === 'spin') st.autoSpin = !st.autoSpin;
+  else if (cmd === 'reset') {
+    st.targetYaw = -0.62;
+    st.targetPitch = 0.44;
+    st.targetRadius = st.interactive ? 10.2 : 13.4;
+    st.targetLookAt.set(0, 0.35, 0);
+    st.autoSpin = true;
   }
-  if (themeMode && themeMode !== scene.themeMode) {
-    scene.themeMode = THEME_PALETTES[themeMode] ? themeMode : 'obsidian';
-    dirty = true;
+}
+
+export function focusArkSector(statKey) {
+  st.selectedStat = statKey || 'discipline';
+  const sec = st.world?.sectors?.[st.selectedStat];
+  if (sec && st.interactive) {
+    st.targetLookAt.set(sec.anchor.x * 0.45, 0.45, sec.anchor.z * 0.45);
   }
-  if (typeof hasStorm === 'boolean' && hasStorm !== scene.hasStorm) {
-    scene.hasStorm = hasStorm;
-    dirty = true;
+}
+
+export function setArkWorldSelectionHandler(fn) {
+  st.onSelectStat = typeof fn === 'function' ? fn : null;
+}
+
+export function syncArkSceneState({ activeView, themeMode, hasStorm, interactive, selectedStat } = {}) {
+  if (activeView) st.activeView = activeView;
+  if (typeof interactive === 'boolean') {
+    st.interactive = interactive;
+    document.body.dataset.arkInteractive = interactive ? '1' : '0';
+    st.targetRadius = interactive ? Math.min(st.targetRadius, 11.0) : 13.4;
+    if (!interactive) st.targetLookAt.set(0, 0.35, 0);
   }
-  if (dirty && scene.mode !== 'off') drawFrame(performance.now(), 0.016);
+  if (selectedStat) st.selectedStat = selectedStat;
+  if (themeMode && themeMode !== st.themeMode) {
+    st.themeMode = themeMode;
+    st.world?.applyTheme(themeMode);
+  }
+  if (typeof hasStorm === 'boolean') st.hasStorm = hasStorm;
+  if (st.mode !== 'off' && st.renderer) renderOnce(performance.now());
 }
 
 export function initArkScene() {
@@ -258,29 +257,27 @@ export function initArkScene() {
     canvas.setAttribute('aria-hidden', 'true');
     document.body.prepend(canvas);
   }
-  scene.canvas = canvas;
-  scene.ctx = canvas.getContext('2d', { alpha: false });
-  buildEntities();
-  resizeCanvas();
+  st.canvas = canvas;
 
   let saved = '';
   try { saved = localStorage.getItem(STORAGE_BG3D_MODE) || ''; } catch (_) {}
-  if (!VALID_BG3D_MODES.includes(saved)) {
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    saved = reduce ? 'dim' : 'live';
-  }
-  scene.mode = saved;
+  if (!VALID_BG3D_MODES.includes(saved)) saved = 'live';
+  st.mode = saved;
   document.body.dataset.bg3dMode = saved;
 
-  window.addEventListener('resize', resizeCanvas);
-  document.addEventListener('visibilitychange', ensureLoop);
-
-  if (window.matchMedia?.('(pointer: fine)').matches) {
-    window.addEventListener('pointermove', (e) => {
-      scene.targetX = (e.clientX / (scene.width || 1) - 0.5) * 2;
-      scene.targetY = (e.clientY / (scene.height || 1) - 0.5) * 2;
-    }, { passive: true });
+  try {
+    st.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+    st.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    st.renderer.toneMappingExposure = 1.12;
+    const { w, h } = getViewportSize();
+    st.camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 120);
+    st.world = createArk3DScene({}, document.body.dataset.themeMode || 'obsidian');
+    resizeRenderer();
+    bindPointerEvents();
+    window.addEventListener('resize', resizeRenderer);
+    document.addEventListener('visibilitychange', ensureLoop);
+    ensureLoop();
+  } catch (err) {
+    console.warn('WebGL 3D world unavailable:', err);
   }
-
-  ensureLoop();
 }

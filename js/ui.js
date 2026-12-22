@@ -21,6 +21,7 @@ import { renderRulesView } from './rules-view.js';
 import { renderPlanningView } from './planning-view.js';
 import { renderKovchegView } from './kovcheg-view.js';
 import { mountKovcheg3d, cleanupKovcheg3d } from './kovcheg-3d.js';
+import { setArkWorldSelectionHandler } from './ark-scene.js';
 import { findTaskIsland, updateSidebarArkBadge } from './kovcheg-bridge.js';
 import { syncMobileChrome } from './mobile-ux.js';
 
@@ -394,11 +395,14 @@ export function renderAll(state) {
   }
   if (state.activeView === 'kovcheg') {
     board.innerHTML = renderKovchegView(state, nowInfo);
-    mountKovcheg3d(board, state, (statKey) => {
+    const onPick = (statKey) => {
       board.querySelector(`[data-action="kov-select-stat"][data-stat="${statKey}"]`)?.click();
-    });
+    };
+    setArkWorldSelectionHandler(onPick);
+    mountKovcheg3d(board, state, onPick);
     return;
   }
+  setArkWorldSelectionHandler(null);
   cleanupKovcheg3d();
 
   if (state.isInitialLoading && state.tasks.length === 0) {

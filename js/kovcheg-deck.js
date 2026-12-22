@@ -137,6 +137,53 @@ function renderBuildingCardBody(m, res, extraClass = '') {
     </div>`;
 }
 
+export function renderWorldHudTab(kov, ark, storm, ui = {}) {
+  const res = kov.resources || { wood: 0, essence: 0, crystals: 0 };
+  const selectedKey = STAT_MAP[ui.selectedStat] ? ui.selectedStat : 'discipline';
+  const model = buildSectorModel(STAT_MAP[selectedKey] || KOVCHEG_STATS[0], kov, res);
+  const sprintAct = storm.mode === 'active' ? 'kov-repel-storm' : 'kov-sprint-5';
+  const sprintLbl = storm.mode === 'active' ? 'Відбити атаку (5 хв)' : 'Повний вперед (5 хв)';
+  const collapsed = ui.hudCollapsed === undefined ? (window.innerWidth <= 720) : Boolean(ui.hudCollapsed);
+
+  return `
+    <div class="kov-world-hud">
+      <div id="ark3dPinsHost" class="ark3d-pins-host" aria-label="Сектори 3D-Ковчега"></div>
+
+      <div class="kov-world-side">
+        ${collapsed
+          ? `<button type="button" class="kov-hud-chip" data-action="kov-toggle-hud-panel">Інспектор · ${escapeHtml(model.st.building)}</button>`
+          : `<aside class="kov-hud-panel">
+               <div class="kov-hud-panel-head">
+                 <span class="kov-hud-kicker tabular">Сектор Ковчега · Рів. ${model.bLvl}</span>
+                 <button type="button" class="kov-cam-btn" data-action="kov-toggle-hud-panel" title="Сховати панель">×</button>
+               </div>
+               ${renderBuildingCardBody(model, res, 'is-inspector')}
+             </aside>`}
+      </div>
+
+      <div class="kov-hud-bottom">
+        <div class="kov-hud-bar">
+          <div class="kov-cam-group" aria-label="Керування 3D-камерою">
+            <button type="button" class="kov-cam-btn" data-action="kov-world-cam" data-cam="out" title="Віддалити">−</button>
+            <button type="button" class="kov-cam-btn" data-action="kov-world-cam" data-cam="in" title="Наблизити">+</button>
+            <button type="button" class="kov-cam-btn" data-action="kov-world-cam" data-cam="spin" title="Автообертання">360°</button>
+            <button type="button" class="kov-cam-btn" data-action="kov-world-cam" data-cam="reset" title="Скинути камеру">Скинути</button>
+          </div>
+          <span class="kov-hud-hint">Тягни 360° · Колесо — зум · Клік по будівлі</span>
+        </div>
+
+        <nav class="kov-hub-nav kov-hud-nav" aria-label="Швидкі переходи з 3D-Ковчега">
+          <button type="button" class="kov-hub-pill" data-action="kov-jump-view" data-view="board">Дошка</button>
+          <button type="button" class="kov-hub-pill" data-action="kov-jump-view" data-view="day">День</button>
+          <button type="button" class="kov-hub-pill" data-action="kov-jump-view" data-view="planning">Планування</button>
+          <button type="button" class="kov-hub-pill" data-action="kov-jump-view" data-view="rules">Правила</button>
+          <button type="button" class="kov-hub-pill" data-action="kov-jump-view" data-view="calendar">Календар</button>
+          <button type="button" class="kov-hub-pill is-accent" data-action="${sprintAct}">${sprintLbl}</button>
+        </nav>
+      </div>
+    </div>`;
+}
+
 export function renderDeckTab(kov, tasks = [], ui = {}) {
   const res = kov.resources || { wood: 0, essence: 0, crystals: 0 };
   const islands = kov.islands || [];

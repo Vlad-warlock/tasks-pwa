@@ -243,8 +243,11 @@ export function syncStealthShell(state) {
   const view = state.activeView || 'kovcheg';
   const sphere = state.activeSphere || 'Усі';
   saveLastView(view);
+  const isWorld3d = view === 'kovcheg' && (state.kovchegUi?.subtab || 'world') === 'world';
   syncArkSceneState({
     activeView: view,
+    interactive: isWorld3d,
+    selectedStat: state.kovchegUi?.selectedStat || 'discipline',
     themeMode: document.body.dataset.themeMode || 'obsidian',
     hasStorm: Number($('statOverdue')?.textContent || 0) > 0
   });

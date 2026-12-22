@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tasks-pwa-v64';
+const CACHE_NAME = 'tasks-pwa-v65';
 const APP_SHELL = [
   './',
   './index.html',
@@ -11,7 +11,7 @@ const APP_SHELL = [
   './ai-companion.css?v=48',
   './responsive.css?v=48',
   './stealth-sidebar.css?v=63',
-  './kovcheg.css?v=64',
+  './kovcheg.css?v=65',
   './atlas-theme.css?v=63',
   './assets/kovcheg/sky-backdrop.webp',
   './assets/kovcheg/storm-backdrop.webp',
@@ -67,7 +67,9 @@ const APP_SHELL = [
   './js/quick-parser.js',
   './js/command-palette.js',
   './js/day-timeline.js',
+  './vendor/three.module.min.js',
   './js/stealth-shell.js',
+  './js/ark-3d-ship.js',
   './js/ark-scene.js',
   './js/kovcheg-store.js',
   './js/kovcheg-3d.js',
