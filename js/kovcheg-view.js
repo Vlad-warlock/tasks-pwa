@@ -15,27 +15,7 @@ import { computeTailwindStreak, createKovchegCrossTabHandlers } from './kovcheg-
 const PRESET_GOALS = ['Скинути 10 кг', 'Запустити власний IT-проєкт', 'Системне вивчення англійської'];
 
 function renderSkyshipSvg() {
-  return `
-    <svg class="kov-ship-svg" viewBox="0 0 360 230" fill="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="kovHull" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#6b442a"/><stop offset="55%" stop-color="#472b19"/><stop offset="100%" stop-color="#2a180d"/></linearGradient>
-        <linearGradient id="kovSail" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#67e8f9" stop-opacity="0.72"/><stop offset="100%" stop-color="#0284c7" stop-opacity="0.24"/></linearGradient>
-        <linearGradient id="kovJet" x1="1" y1="0.5" x2="0" y2="0.5"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="45%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/></linearGradient>
-      </defs>
-      <g class="kov-thruster"><ellipse cx="64" cy="172" rx="44" ry="7" fill="url(#kovJet)"/><ellipse cx="78" cy="187" rx="34" ry="5.5" fill="url(#kovJet)" opacity="0.82"/></g>
-      <line x1="145" y1="142" x2="145" y2="34" stroke="#7c5338" stroke-width="4.5" stroke-linecap="round"/>
-      <line x1="205" y1="144" x2="205" y2="20" stroke="#8a5c3d" stroke-width="5" stroke-linecap="round"/>
-      <line x1="262" y1="146" x2="262" y2="54" stroke="#7c5338" stroke-width="4" stroke-linecap="round"/>
-      <path d="M148 42 Q184 68 182 130 L148 132 Z" fill="url(#kovSail)" stroke="#7dd3fc" stroke-width="1.3"/>
-      <path d="M208 26 Q254 62 248 134 L208 136 Z" fill="url(#kovSail)" stroke="#7dd3fc" stroke-width="1.4"/>
-      <path d="M264 60 Q296 84 292 132 L264 134 Z" fill="url(#kovSail)" stroke="#7dd3fc" stroke-width="1.2"/>
-      <path d="M88 142 L292 142 L326 128 L292 182 Q205 200 102 180 L74 152 Z" fill="url(#kovHull)" stroke="#9a6b49" stroke-width="1.5"/>
-      <rect x="86" y="128" width="52" height="20" rx="4" fill="#51321e" stroke="#9a6b49" stroke-width="1.3"/>
-      <path d="M96 153 Q198 166 300 148" stroke="#f59e0b" stroke-width="1.8" opacity="0.65"/>
-      <circle cx="164" cy="162" r="4.5" fill="#fbbf24"/><circle cx="188" cy="164" r="4.5" fill="#fbbf24"/><circle cx="212" cy="164" r="4.5" fill="#fbbf24"/><circle cx="236" cy="162" r="4.5" fill="#fbbf24"/>
-      <rect x="92" y="164" width="36" height="15" rx="6" fill="#334155" stroke="#38bdf8" stroke-width="1.3"/>
-      <rect x="104" y="180" width="28" height="12" rx="5" fill="#334155" stroke="#38bdf8" stroke-width="1.3"/>
-    </svg>`;
+  return `<img class="kov-ship-svg" src="./assets/kovcheg/skyship.webp" alt="Небесний Ковчег" width="440" height="360" decoding="async">`;
 }
 
 function renderOctagonRadar(kovcheg) {
