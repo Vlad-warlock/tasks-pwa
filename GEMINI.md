@@ -60,3 +60,13 @@ d:\Google PWA\
     ├── modals.js         # Контролер модалок задач, чеклістів, повторів і налаштувань
     └── app.js            # Головний контролер стану, подій, Drag & Drop і хоткеїв
 ```
+
+## 6. Контекстні правила, аудит та NO-GO
+- **Контекстні glob-правила:** `.agents/rules/backend-gas.md` (`backend/**/*.gs`), `.agents/rules/frontend-js.md` (`js/**/*.js, sw.js`), `.agents/rules/frontend-ui.md` (`*.css, index.html`).
+- **Консолідований аудит:** `python audit_suite.py` (перевіряє `<= 500 LOC` у `/js`, відсутність секретів/приватних URL у коді, синхронність `sw.js` ↔ `index.html` ↔ `/js` та синтаксис JS через `node --check`).
+- **Відомі граблі та NO-GO:**
+  - **Кеш iPhone Safari (`sw.js`):** змінив CSS або додав JS-модуль — обов'язково онови `?v=` в `index.html`, список `APP_SHELL` та `CACHE_NAME` у `sw.js`.
+  - **Нуль секретів у репо:** ніколи не хардкодити `script.google.com/macros/s/.../exec`, `SECRET_PIN`, Telegram/GitHub/Gemini токени чи `sheetUrl` у відстежуваних файлах.
+  - **Нуль GET для PIN і мутацій:** усі виклики до Apps Script — виключно `POST`; мутації в GAS — лише під `LockService.getScriptLock()` із `expectedTask`.
+  - **Екранування формул і DOM:** перед записом у Sheets екранувати префікси `=`, `+`, `-`, `@`; у DOM — жодного сирого динамічного тексту без `escapeHtml()` і жодних посилань без `safeUrl()`.
+  - **Zero-Build / Zero-CDN:** не додавати npm-збирачі, фреймворки або зовнішні CDN-скрипти — проєкт має відкриватись напряму з GitHub Pages і працювати офлайн.

@@ -505,12 +505,12 @@
 }
 
 @media (max-width: 640px) {
-  .kov-viewport { height: 185px; }
-  .kov-ship-wrap { width: 130px; }
-  .kov-island-node { min-width: 118px; padding: 6px 8px; }
-  .kov-island-node.slot-0 { left: 42%; top: 10%; }
-  .kov-island-node.slot-1 { left: 48%; top: 46%; }
-  .kov-island-node.slot-2 { left: 42%; bottom: 4%; }
+  .kov-viewport { height: 248px; }
+  .kov-ship-wrap { width: 120px; }
+  .kov-island-node { min-width: 112px; max-width: 54%; padding: 5px 8px; }
+  .kov-island-node.slot-0 { left: 42%; top: 6%; }
+  .kov-island-node.slot-1 { left: 44%; top: 39%; }
+  .kov-island-node.slot-2 { left: 42%; bottom: 5%; }
   .kov-nav-form { flex-direction: column; }
   .kov-bldg-grid { grid-template-columns: 1fr; }
 }
@@ -687,6 +687,9 @@
 
 .kov-ark-map {
   position: relative;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   min-height: 370px;
   aspect-ratio: 16 / 9;
   border-radius: var(--radius, 6px);
@@ -997,7 +1000,7 @@
 }
 
 @media (max-width: 640px) {
-  .kov-ark-map { min-height: 270px; aspect-ratio: 4 / 3; }
+  .kov-ark-map { width: 100%; max-width: 100%; min-height: 0; aspect-ratio: 4 / 3; }
   .kov-ark-pin { padding: 2px 5px; font-size: 9.5px; gap: 3px; }
   .kov-pin-name { max-width: 64px; overflow: hidden; text-overflow: ellipsis; }
   .kov-sector-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }

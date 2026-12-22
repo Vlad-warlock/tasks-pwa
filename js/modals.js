@@ -1,12 +1,7 @@
 import {
-  STORAGE_CONFIG,
-  STORAGE_CACHE,
-  STORAGE_QUEUE,
   STORAGE_PREFS,
   escapeHtml,
   saveJson,
-  safeApiUrl,
-  safeSheetUrl,
   getOffsetDateStr,
   normalizeStatus,
   reconcileClientDoneStatus
@@ -14,14 +9,15 @@ import {
 import { WEEKDAYS, parseTaskMeta, serializeTaskMeta, extractTags } from './notes-meta.js';
 import { audioFx } from './fx.js';
 import { startFocusTimer } from './timers-dock.js';
-import { apiPost, setLastServerSnapshot, savePendingQueue, enqueueOfflineOrSend } from './api.js';
-import { setSyncIndicator, updateLastSyncText, showToast, openModal, closeModal } from './ui.js';
+import { enqueueOfflineOrSend } from './api.js';
+import { showToast, openModal, closeModal } from './ui.js';
 import { syncModalOrderBtns } from './reorder.js';
-import { syncTelegramUi, initTelegramSettings } from './telegram-ui.js';
-import { syncObsidianUi, initObsidianSettings } from './obsidian-ui.js';
 import { setBotSkin } from './voice-bot.js';
 import { renderModalIslandChips } from './kovcheg-bridge.js';
 import { applyBotSettings } from './bot-roam.js';
+import { resetLogoutConfirm, openSettingsModal, initSettingsModal } from './settings-modal.js';
+
+export { resetLogoutConfirm, openSettingsModal };
 
 const $ = (id) => document.getElementById(id);
 
@@ -32,16 +28,6 @@ export function resetDeleteConfirm(state) {
   if (delBtn) {
     delBtn.classList.remove('is-confirming');
     delBtn.textContent = 'Видалити';
-  }
-}
-
-export function resetLogoutConfirm(state) {
-  if (state.logoutConfirmTimer) clearTimeout(state.logoutConfirmTimer);
-  state.logoutConfirmTimer = null;
-  const btn = $('btnLogoutDevice');
-  if (btn) {
-    btn.classList.remove('is-confirming');
-    btn.textContent = 'Вийти і очистити пристрій';
   }
 }
 
@@ -106,31 +92,6 @@ function updateExtraSummaryBadge(state) {
   if ($('fieldPinned')?.checked) parts.push('📌');
   if ($('fieldAddToCalendar')?.checked) parts.push('📅');
   badge.textContent = parts.join(' · ');
-}
-
-function syncGeminiKeyBadge(state) {
-  const el = $('geminiKeyStatus');
-  if (!el) return;
-  const ok = Boolean(state.hasGeminiKey);
-  el.textContent = ok ? 'Підключено ✓' : 'Не налаштовано';
-  el.classList.toggle('is-ok', ok);
-}
-
-export function openSettingsModal(ctx) {
-  const { state } = ctx;
-  $('fieldApiUrl').value = state.config.url || '';
-  $('fieldPin').value = state.config.pin || '';
-  $('fieldSheetUrl').value = state.config.sheetUrl || '';
-  $('fieldGeminiKey').value = '';
-  $('fieldSoundEnabled').checked = Boolean(state.prefs.soundEnabled);
-  if ($('fieldBotSkin')) $('fieldBotSkin').value = state.prefs.botSkin || 'svg';
-  if ($('fieldBotCompanion')) $('fieldBotCompanion').checked = state.prefs.botCompanion !== false;
-  syncGeminiKeyBadge(state);
-  syncTelegramUi(state);
-  syncObsidianUi(state);
-  resetLogoutConfirm(state);
-  updateLastSyncText(state.lastSyncAt);
-  openModal('settingsModal');
 }
 
 export function openTaskModal(ctx, task = null, opts = {}) {
@@ -228,7 +189,7 @@ export function deleteTaskWithUndo(ctx, row) {
 }
 
 export function initModals(ctx) {
-  const { state, saveCache, render, ensureConfigured, refreshFromServer, syncCallbacks, nextTempRow } = ctx;
+  const { state, saveCache, render, ensureConfigured, syncCallbacks, nextTempRow } = ctx;
   const findByRow = (r) => state.tasks.find((t) => t.row === Number(r));
 
   $('repeatWeekdaysWrap').innerHTML = WEEKDAYS.map(
@@ -418,83 +379,7 @@ export function initModals(ctx) {
     deleteTaskWithUndo(ctx, row);
   });
 
-  $('settingsForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const cleanUrl = safeApiUrl($('fieldApiUrl').value);
-    const pin = $('fieldPin').value.trim();
-    const manualSheet = safeSheetUrl($('fieldSheetUrl').value);
-    if (!cleanUrl) { $('fieldApiUrl').focus(); return showToast('Вкажіть URL Google Apps Script (script.google.com)', 'error'); }
-    if (!pin) { $('fieldPin').focus(); return showToast('Введіть секретний PIN', 'error'); }
-
-    state.config = { url: cleanUrl, pin, sheetUrl: manualSheet || state.config.sheetUrl || '' };
-    saveJson(STORAGE_CONFIG, state.config);
-
-    const btn = $('btnSaveSettings');
-    btn.disabled = true; btn.textContent = 'Перевірка...';
-    const ok = await refreshFromServer(true);
-    btn.disabled = false; btn.textContent = 'Зберегти і підключити';
-    if (ok) {
-      render(); closeModal('settingsModal', () => resetLogoutConfirm(state));
-      audioFx.playSuccess(); showToast('Таблицю підключено', 'success');
-    }
-  });
-
-  $('btnSyncAllCalendar').addEventListener('click', () => {
-    if (!ensureConfigured()) return;
-    const pendingCount = state.tasks.filter((t) => !t.done && !t.inCalendar && t.deadline).length;
-    if (!pendingCount) return showToast('Немає активних задач із дедлайном без Календаря');
-    state.tasks.forEach((t) => { if (!t.done && !t.inCalendar && t.deadline) t.inCalendar = true; });
-    saveCache(); render(); closeModal('settingsModal', () => resetLogoutConfirm(state));
-    enqueueOfflineOrSend(state, { action: 'syncCalendar', targetRow: null, fields: {}, successText: `Додано подій у Календар: ${pendingCount}` }, syncCallbacks);
-  });
-
-  $('btnLogoutDevice').addEventListener('click', () => {
-    const btn = $('btnLogoutDevice');
-    if (!btn.classList.contains('is-confirming')) {
-      btn.classList.add('is-confirming');
-      btn.textContent = 'Підтвердити очищення?';
-      state.logoutConfirmTimer = setTimeout(() => resetLogoutConfirm(state), 3200);
-      return;
-    }
-    localStorage.removeItem(STORAGE_CONFIG);
-    localStorage.removeItem(STORAGE_CACHE);
-    localStorage.removeItem(STORAGE_QUEUE);
-    state.config = { url: '', pin: '', sheetUrl: '' };
-    state.tasks = []; state.pendingQueue = []; state.lastSyncAt = null;
-    setLastServerSnapshot(null); savePendingQueue([]); render();
-    openSettingsModal(ctx);
-    setSyncIndicator('', 'Не підключено');
-    showToast('Дані та PIN видалено з цього пристрою', 'success');
-  });
-
-  $('btnTogglePin').addEventListener('click', (e) => {
-    const input = $('fieldPin');
-    const show = input.type === 'password';
-    input.type = show ? 'text' : 'password';
-    e.currentTarget.textContent = show ? 'Сховати' : 'Показати';
-  });
-
-  $('btnSaveGeminiKey')?.addEventListener('click', async () => {
-    if (!ensureConfigured()) return;
-    const key = $('fieldGeminiKey').value.trim();
-    const btn = $('btnSaveGeminiKey');
-    btn.disabled = true; btn.textContent = '...';
-    try {
-      const res = await apiPost(state.config, { action: 'setGeminiKey', geminiApiKey: key });
-      state.hasGeminiKey = Boolean(res.hasGeminiKey);
-      saveCache(); syncGeminiKeyBadge(state);
-      $('fieldGeminiKey').value = '';
-      audioFx.playSuccess();
-      showToast(state.hasGeminiKey ? 'Gemini API ключ збережено' : 'Gemini API ключ видалено', 'success');
-    } catch (err) {
-      showToast(err?.message || 'Не вдалося зберегти Gemini ключ', 'error');
-    } finally {
-      btn.disabled = false; btn.textContent = 'Зберегти';
-    }
-  });
-
-  initTelegramSettings(ctx);
-  initObsidianSettings(ctx);
+  initSettingsModal(ctx);
   document.querySelectorAll('[data-close]').forEach((btn) => btn.addEventListener('click', () => closeModal(btn.dataset.close, () => resetDeleteConfirm(state))));
   document.querySelectorAll('.modal-backdrop').forEach((bd) => bd.addEventListener('click', (e) => { if (e.target === bd) closeModal(bd.id, () => resetDeleteConfirm(state)); }));
 }

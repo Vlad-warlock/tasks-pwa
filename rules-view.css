@@ -484,24 +484,23 @@
   .rules-head {
     padding: 8px 10px;
     gap: 8px;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
   }
   .rules-metrics {
+    flex: 1 1 100%;
     gap: 5px;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
+    flex-wrap: wrap;
   }
-  .rules-metrics::-webkit-scrollbar { display: none; }
   .rules-metric {
     padding: 3px 7px;
     font-size: 11.5px;
     white-space: nowrap;
   }
   .rules-head-actions {
-    width: auto;
+    width: 100%;
+    justify-content: flex-end;
     flex-shrink: 0;
-    gap: 5px;
+    gap: 6px;
   }
   .rules-head-actions .btn {
     min-height: 30px;
