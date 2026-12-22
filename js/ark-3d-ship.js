@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
 import { KOVCHEG_STATS } from './kovcheg-store.js';
+import { createArkWorldEnv } from './ark-world-env.js';
 
 export const SHIP_THEME_PALETTES = {
   obsidian:  { bg: 0x060b14, fog: 0x080f1c, hull: 0x162133, deck: 0x1e2c42, gold: 0xd8af60, glow: 0x38d9c0, sky: 0x3b82f6, ground: 0x0a101c, key: 0xffe4b5, rim: 0x38d9c0 },
@@ -238,85 +239,6 @@ function buildSectorStructure(st, lvl, mats) {
   return { group: g, anim, topY: 0.72 + 1.1 * hScale };
 }
 
-function buildSkyIslandsAndClouds(mats) {
-  const env = new THREE.Group();
-  const clouds = [];
-  for (let i = 0; i < 12; i++) {
-    const c = new THREE.Group();
-    const ang = (i / 12) * Math.PI * 2 + (i % 3) * 0.2;
-    const rad = 6.2 + (i % 3) * 2.4;
-    c.position.set(Math.cos(ang) * rad, -1.6 + (i % 4) * 0.85, Math.sin(ang) * rad);
-    for (let p = 0; p < 3; p++) {
-      const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(0.55 + (p === 1 ? 0.35 : 0.1), 0), mats.cloud);
-      puff.scale.set(1.45, 0.55, 1.1);
-      puff.position.set((p - 1) * 0.65, (p === 1 ? 0.16 : 0), (p - 1) * 0.18);
-      c.add(puff);
-    }
-    clouds.push({ mesh: c, ang, rad, speed: 0.015 + (i % 3) * 0.008, baseY: c.position.y });
-    env.add(c);
-  }
-
-  // 3 Floating distant Sky-Islands + curved golden navigation arcs
-  const islandSpecs = [
-    { pos: [6.4, 0.8, -5.2], color: 0xf59e0b },
-    { pos: [-6.8, 1.1, -4.4], color: 0x38bdf8 },
-    { pos: [5.6, -0.2, 5.4], color: 0x34d399 }
-  ];
-  const orbs = [];
-  for (const sp of islandSpecs) {
-    const isl = new THREE.Group();
-    isl.position.set(...sp.pos);
-    const rock = new THREE.Mesh(new THREE.ConeGeometry(0.95, 1.45, 6), mats.hull);
-    rock.rotation.x = Math.PI;
-    rock.position.y = -0.5;
-    isl.add(rock);
-    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.82, 0.24, 6), mats.deck);
-    isl.add(top);
-    const spire = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), mat(sp.color, { emissive: sp.color, emissiveIntensity: 0.9 }));
-    spire.position.y = 0.52;
-    isl.add(spire);
-    env.add(isl);
-
-    const curve = new THREE.QuadraticBezierCurve3(
-      new THREE.Vector3(0, 0.5, 0),
-      new THREE.Vector3(sp.pos[0] * 0.5, sp.pos[1] + 1.8, sp.pos[2] * 0.5),
-      new THREE.Vector3(sp.pos[0], sp.pos[1] + 0.3, sp.pos[2])
-    );
-    const arc = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.022, 5, false), mats.ring);
-    env.add(arc);
-    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 6), mat(sp.color, { emissive: sp.color, emissiveIntensity: 1.4 }));
-    env.add(orb);
-    orbs.push({ orb, curve, t: Math.random() });
-  }
-
-  // Two concentric orbital compass rings under the ship
-  const ring1 = new THREE.Mesh(new THREE.TorusGeometry(4.85, 0.025, 6, 72), mats.ring);
-  ring1.rotation.x = Math.PI / 2;
-  ring1.position.y = -1.15;
-  env.add(ring1);
-  const ring2 = new THREE.Mesh(new THREE.TorusGeometry(6.15, 0.018, 6, 72), mats.ring);
-  ring2.rotation.x = Math.PI / 2;
-  ring2.position.y = -1.25;
-  env.add(ring2);
-
-  // 3D Starfield + rising embers
-  const starPos = new Float32Array(180 * 3);
-  for (let i = 0; i < 180; i++) {
-    const r = 14 + Math.random() * 20;
-    const th = Math.random() * Math.PI * 2;
-    const ph = (Math.random() - 0.35) * Math.PI;
-    starPos[i * 3] = Math.cos(th) * Math.cos(ph) * r;
-    starPos[i * 3 + 1] = Math.sin(ph) * r + 3;
-    starPos[i * 3 + 2] = Math.sin(th) * Math.cos(ph) * r;
-  }
-  const starGeo = new THREE.BufferGeometry();
-  starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
-  const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xe2e8f0, size: 0.14, transparent: true, opacity: 0.72 }));
-  env.add(stars);
-
-  return { env, clouds, orbs, ring1, ring2, stars };
-}
-
 export function createArk3DScene(kovState = {}, themeMode = 'obsidian') {
   const pal = SHIP_THEME_PALETTES[themeMode] || SHIP_THEME_PALETTES.obsidian;
   const scene = new THREE.Scene();
@@ -435,13 +357,13 @@ export function createArk3DScene(kovState = {}, themeMode = 'obsidian') {
   }, undefined, () => { /* keep procedural fallback if GLB unavailable */ });
   scene.add(shipRoot);
 
-  const envObj = buildSkyIslandsAndClouds(mats);
-  scene.add(envObj.env);
+  const worldEnv = createArkWorldEnv({ scene, gltfLoader, lights: { hemi, key, rim }, themeMode });
 
   function applyTheme(nextTheme) {
     activeTheme = nextTheme;
     const p = SHIP_THEME_PALETTES[nextTheme] || SHIP_THEME_PALETTES.obsidian;
     tintGlb(p);
+    worldEnv.setTheme(nextTheme);
     scene.background.setHex(p.bg); scene.fog.color.setHex(p.fog);
     hemi.color.setHex(p.sky); hemi.groundColor.setHex(p.ground);
     key.color.setHex(p.key); rim.color.setHex(p.rim); coreLight.color.setHex(p.gold);
@@ -451,10 +373,15 @@ export function createArk3DScene(kovState = {}, themeMode = 'obsidian') {
     mats.ring.color.setHex(p.gold); mats.ring.emissive.setHex(p.gold);
   }
 
-  function update(t, dt, hasStorm) {
-    shipRoot.position.y = Math.sin(t * 1.15) * 0.16;
-    shipRoot.rotation.z = Math.sin(t * 0.72) * 0.028;
-    shipRoot.rotation.x = Math.cos(t * 0.65) * 0.018;
+  function update(t, dt, envOpts = {}) {
+    const opts = typeof envOpts === 'boolean' ? { hasStorm: envOpts } : (envOpts || {});
+    const isSprint = Boolean(opts.isSprint);
+    const hasStorm = Boolean(opts.hasStorm);
+    const bobRate = isSprint ? 1.65 : (hasStorm ? 1.45 : 1.15);
+    const rollAmp = hasStorm ? 0.044 : (isSprint ? 0.022 : 0.028);
+    shipRoot.position.y = Math.sin(t * bobRate) * 0.16;
+    shipRoot.rotation.z = Math.sin(t * 0.72) * rollAmp;
+    shipRoot.rotation.x = Math.cos(t * 0.65) * (isSprint ? 0.032 : 0.018);
     hullObj.sail.rotation.y = Math.sin(t * 1.4) * 0.04;
     hullObj.bowGem.rotation.y = t * 1.2;
     for (const th of hullObj.thrusters) {
@@ -462,10 +389,10 @@ export function createArk3DScene(kovState = {}, themeMode = 'obsidian') {
       th.flame.scale.set(1, 0.88 + Math.sin(t * 6.5) * 0.16, 1);
     }
     if (glbRefs.root) {
-      const fs = 0.88 + Math.sin(t * 6.8) * 0.18;
+      const fs = (isSprint ? 1.32 : 0.92) + Math.sin(t * (isSprint ? 12.0 : 6.8)) * 0.18;
       for (const fl of glbRefs.flames) fl.scale.set(1, fs, 1);
-      for (const sl of glbRefs.sails) sl.rotation.y = Math.sin(t * 1.35) * 0.035;
-      if (glbRefs.bowGem) glbRefs.bowGem.rotation.y = t * 1.3;
+      for (const sl of glbRefs.sails) sl.rotation.y = Math.sin(t * (isSprint ? 2.4 : 1.35)) * (isSprint ? 0.055 : 0.035);
+      if (glbRefs.bowGem) glbRefs.bowGem.rotation.y = t * (isSprint ? 2.4 : 1.3);
       if (glbRefs.gear) glbRefs.gear.rotation.z = t * 1.1;
       if (glbRefs.blimp) glbRefs.blimp.mesh.position.y = glbRefs.blimp.baseY + Math.sin(t * 1.8) * 0.12;
       if (glbRefs.fire) glbRefs.fire.scale.setScalar(0.9 + Math.sin(t * 8.2) * 0.14);
@@ -479,19 +406,8 @@ export function createArk3DScene(kovState = {}, themeMode = 'obsidian') {
       if (sec.anim.spinZ) sec.anim.spinZ.rotation.z = t * 1.2;
       if (sec.anim.pulseMesh) sec.anim.pulseMesh.scale.setScalar(0.9 + Math.sin(t * 3.4) * 0.14);
     }
-    for (const c of envObj.clouds) {
-      c.ang += c.speed * dt;
-      c.mesh.position.set(Math.cos(c.ang) * c.rad, c.baseY + Math.sin(t * 0.5 + c.ang) * 0.14, Math.sin(c.ang) * c.rad);
-    }
-    for (const o of envObj.orbs) {
-      o.t = (o.t + dt * 0.12) % 1;
-      o.orb.position.copy(o.curve.getPoint(o.t));
-    }
-    envObj.ring1.rotation.z = t * 0.08;
-    envObj.ring2.rotation.z = -t * 0.05;
-    envObj.stars.rotation.y = t * 0.012;
-    rim.intensity = hasStorm ? 0.9 + (Math.sin(t * 9) > 0.94 ? 2.2 : 0) : 0.9;
+    worldEnv.update(t, dt, opts);
   }
 
-  return { scene, shipRoot, sectors, clickableMeshes, applyTheme, update };
+  return { scene, shipRoot, sectors, clickableMeshes, applyTheme, setAtmosphere: worldEnv.setAtmosphere, update };
 }

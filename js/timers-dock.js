@@ -61,6 +61,7 @@ function updateTopbarTimerBtn() {
 
   btn.classList.toggle('has-running', running.length > 0);
   btn.classList.toggle('has-done', finished.length > 0 && running.length === 0);
+  document.body.dataset.focusSprint = running.length > 0 ? '1' : '0';
 
   if (running.length > 0) {
     const nearest = running.reduce((a, b) => (getRemMs(a, now) < getRemMs(b, now) ? a : b));

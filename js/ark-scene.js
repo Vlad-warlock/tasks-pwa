@@ -1,8 +1,10 @@
 // Повноекранний 100vh WebGL 3D-світ Ковчега (Three.js, Zero-CDN, Orbit-камера з інерцією, Raycaster та Eco-режим)
 import * as THREE from '../vendor/three.module.min.js';
 import { createArk3DScene } from './ark-3d-ship.js';
+import { ATMOSPHERE_MODES } from './ark-world-env.js';
 
 const STORAGE_BG3D_MODE = 'tasks_pwa_bg3d_mode';
+const STORAGE_ARK_ATMO = 'tasks_pwa_ark_atmo';
 const VALID_BG3D_MODES = ['live', 'dim', 'off'];
 
 const st = {
@@ -19,6 +21,8 @@ const st = {
   activeView: 'kovcheg',
   interactive: false,
   hasStorm: false,
+  hasActiveIsland: false,
+  atmosphere: 'auto',
   selectedStat: 'discipline',
   onSelectStat: null,
   // Smooth damped spherical orbit camera (hero 3/4 starboard-bow angle)
@@ -163,7 +167,11 @@ function renderOnce(now) {
   );
   st.camera.lookAt(st.lookAt);
 
-  st.world.update(t, dt, st.hasStorm);
+  st.world.update(t, dt, {
+    hasStorm: st.hasStorm,
+    isSprint: document.body.dataset.focusSprint === '1',
+    hasActiveIsland: st.hasActiveIsland
+  });
   st.renderer.render(st.world.scene, st.camera);
   updateProjectedPins();
 }
@@ -306,7 +314,26 @@ export function setArkWorldSelectionHandler(fn) {
   st.onSelectStat = typeof fn === 'function' ? fn : null;
 }
 
-export function syncArkSceneState({ activeView, themeMode, hasStorm, interactive, selectedStat } = {}) {
+export function getArkAtmosphere() {
+  return ATMOSPHERE_MODES.find((m) => m.id === st.atmosphere) || ATMOSPHERE_MODES[0];
+}
+
+export function setArkAtmosphere(modeId) {
+  const found = ATMOSPHERE_MODES.find((m) => m.id === modeId) || ATMOSPHERE_MODES[0];
+  st.atmosphere = found.id;
+  try { localStorage.setItem(STORAGE_ARK_ATMO, found.id); } catch (_) {}
+  st.world?.setAtmosphere?.(found.id);
+  if (st.mode !== 'off' && st.renderer) renderOnce(performance.now());
+  return found;
+}
+
+export function cycleArkAtmosphere() {
+  const idx = ATMOSPHERE_MODES.findIndex((m) => m.id === st.atmosphere);
+  const next = ATMOSPHERE_MODES[(idx + 1) % ATMOSPHERE_MODES.length];
+  return setArkAtmosphere(next.id);
+}
+
+export function syncArkSceneState({ activeView, themeMode, hasStorm, hasActiveIsland, interactive, selectedStat } = {}) {
   if (activeView) st.activeView = activeView;
   if (typeof interactive === 'boolean') {
     st.interactive = interactive;
@@ -320,6 +347,7 @@ export function syncArkSceneState({ activeView, themeMode, hasStorm, interactive
     st.world?.applyTheme(themeMode);
   }
   if (typeof hasStorm === 'boolean') st.hasStorm = hasStorm;
+  if (typeof hasActiveIsland === 'boolean') st.hasActiveIsland = hasActiveIsland;
   if (st.mode !== 'off' && st.renderer) renderOnce(performance.now());
 }
 
@@ -346,8 +374,12 @@ export function initArkScene() {
     st.renderer.toneMapping = THREE.NeutralToneMapping;
     st.renderer.toneMappingExposure = 1.06;
     const { w, h } = getViewportSize();
-    st.camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 120);
+    st.camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 260);
     st.world = createArk3DScene({}, document.body.dataset.themeMode || 'obsidian');
+    let savedAtmo = 'auto';
+    try { savedAtmo = localStorage.getItem(STORAGE_ARK_ATMO) || 'auto'; } catch (_) {}
+    if (ATMOSPHERE_MODES.some((m) => m.id === savedAtmo)) st.atmosphere = savedAtmo;
+    st.world.setAtmosphere?.(st.atmosphere);
     applySceneEnvMap();
     canvas.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tasks-pwa-v75';
+const CACHE_NAME = 'tasks-pwa-v76';
 const APP_SHELL = [
   './',
   './index.html',
@@ -25,6 +25,8 @@ const APP_SHELL = [
   './assets/kovcheg/arena.glb?v=1',
   './assets/kovcheg/garden.glb?v=1',
   './assets/kovcheg/dock.glb?v=1',
+  './assets/kovcheg/sky-island-citadel.glb?v=1',
+  './assets/kovcheg/sky-island-spire.glb?v=1',
   './assets/kovcheg/ark-deck-map.webp',
   './assets/kovcheg/garden-banner.webp',
   './assets/kovcheg/buildings/body.webp',
@@ -81,6 +83,8 @@ const APP_SHELL = [
   './vendor/BufferGeometryUtils.js',
   './js/stealth-shell.js',
   './js/ark-3d-ship.js',
+  './js/ark-world-shaders.js',
+  './js/ark-world-env.js',
   './js/ark-scene.js',
   './js/kovcheg-store.js',
   './js/kovcheg-3d.js',

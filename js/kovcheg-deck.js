@@ -1,5 +1,6 @@
 // Підвкладка «Палуба»: Інтерактивна карта Ковчега-Острова (Black Ark), інспектор сектору, Сад перемог та журнал XP
 import { escapeHtml } from './utils.js';
+import { getArkAtmosphere } from './ark-scene.js';
 import {
   KOVCHEG_STATS, STAT_MAP, MAX_BUILDING_LVL,
   getStatProgress, getBuildingXpBonusPct, getBuildingUpgradeCost,
@@ -168,6 +169,7 @@ export function renderWorldHudTab(kov, ark, storm, ui = {}) {
             <button type="button" class="kov-cam-btn" data-action="kov-world-cam" data-cam="in" title="Наблизити">+</button>
             <button type="button" class="kov-cam-btn" data-action="kov-world-cam" data-cam="spin" title="Автообертання">360°</button>
             <button type="button" class="kov-cam-btn" data-action="kov-world-cam" data-cam="reset" title="Скинути камеру">Скинути</button>
+            <button type="button" class="kov-cam-btn" data-action="kov-world-atmo" title="Атмосфера та час доби">Світ: ${escapeHtml(getArkAtmosphere().label)}</button>
           </div>
           <span class="kov-hud-hint">Тягни 360° · Колесо — зум · Клік по будівлі</span>
         </div>

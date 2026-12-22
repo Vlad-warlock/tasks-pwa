@@ -9,7 +9,7 @@ import {
   upgradeBuilding, computeIslandProgress, buildFallbackIslandPlan, addIslandFromPlan
 } from './kovcheg-store.js';
 import { renderDeckTab, renderWorldHudTab } from './kovcheg-deck.js';
-import { controlArkCamera, focusArkSector } from './ark-scene.js';
+import { controlArkCamera, focusArkSector, cycleArkAtmosphere } from './ark-scene.js';
 import { computeStormState, computeGuardianState, renderStormBanner, renderGuardianPanel } from './kovcheg-raids.js';
 import { computeTailwindStreak, createKovchegCrossTabHandlers } from './kovcheg-bridge.js';
 
@@ -435,6 +435,7 @@ export function createKovchegController({ state, render, saveCache, saveKovchegC
   function handleAction(act, actEl) {
     if (act === 'kov-subtab') { state.kovchegUi.subtab = actEl.dataset.sub || 'world'; audioFx.playClick(); render(); return true; }
     if (act === 'kov-world-cam') { controlArkCamera(actEl.dataset.cam); audioFx.playClick(); return true; }
+    if (act === 'kov-world-atmo') { const m = cycleArkAtmosphere(); actEl.textContent = `Світ: ${m.label}`; audioFx.playClick(); return true; }
     if (act === 'kov-toggle-hud-panel') { state.kovchegUi.hudCollapsed = !state.kovchegUi.hudCollapsed; audioFx.playClick(); render(); return true; }
     if (act === 'kov-jump-view') { state.activeView = actEl.dataset.view || 'board'; audioFx.playClick(); render(); return true; }
     if (act === 'kov-deck-mode') { state.kovchegUi.deckMode = ['map', '3d', 'grid'].includes(actEl.dataset.mode) ? actEl.dataset.mode : 'map'; audioFx.playClick(); render(); return true; }

@@ -249,7 +249,8 @@ export function syncStealthShell(state) {
     interactive: isWorld3d,
     selectedStat: state.kovchegUi?.selectedStat || 'discipline',
     themeMode: document.body.dataset.themeMode || 'obsidian',
-    hasStorm: Number($('statOverdue')?.textContent || 0) > 0
+    hasStorm: Number($('statOverdue')?.textContent || 0) > 0,
+    hasActiveIsland: (state.kovcheg?.islands || []).some((i) => i && i.status === 'active')
   });
 
   document.querySelectorAll('#stealthSidebar [data-sb-view]').forEach((btn) => {
