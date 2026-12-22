@@ -22,7 +22,21 @@ function renderCompanionPortrait(st) {
 }
 
 function renderArkDeckVisual() {
-  return `<img class="kov-ark-art" src="./assets/kovcheg/ark-deck-map.webp" alt="Палуба Ковчега-Острова" decoding="async">`;
+  return `
+    <img class="kov-ark-art" src="./assets/kovcheg/ark-deck-map.webp" alt="Палуба Ковчега-Острова" width="1344" height="756" decoding="async">
+    <div class="kov-ark-clouds" aria-hidden="true"></div>
+    <div class="kov-ark-fx" aria-hidden="true">
+      <span class="kov-ark-halo" style="left:50%;top:22%;--hx:#d4a853"></span>
+      <span class="kov-ark-halo" style="left:23%;top:28%;--hx:#38bdf8;animation-delay:-1.4s"></span>
+      <span class="kov-ark-halo" style="left:36%;top:50%;--hx:#f59e0b;animation-delay:-2.6s"></span>
+      <span class="kov-ark-halo" style="left:79%;top:64%;--hx:#34d399;animation-delay:-0.8s"></span>
+      <span class="kov-ark-spark" style="left:35%;top:52%;--sx:#fbbf24;--sd:5.6s;animation-delay:-0.5s"></span>
+      <span class="kov-ark-spark" style="left:38%;top:48%;--sx:#f97316;--sd:6.8s;animation-delay:-2.9s"></span>
+      <span class="kov-ark-spark" style="left:50%;top:25%;--sx:#fde68a;--sd:7.4s;animation-delay:-1.8s"></span>
+      <span class="kov-ark-spark" style="left:76%;top:31%;--sx:#fb923c;--sd:6.2s;animation-delay:-3.4s"></span>
+      <span class="kov-ark-spark" style="left:80%;top:66%;--sx:#6ee7b7;--sd:7.1s;animation-delay:-1.1s"></span>
+      <span class="kov-ark-spark" style="left:24%;top:30%;--sx:#7dd3fc;--sd:6.5s;animation-delay:-4.1s"></span>
+    </div>`;
 }
 
 function renderVictoryTreeSvg(color, stageCount) {

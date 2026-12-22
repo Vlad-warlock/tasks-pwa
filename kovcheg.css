@@ -134,11 +134,12 @@
   inset: 0;
   pointer-events: none;
   background-image:
-    radial-gradient(1.5px 1.5px at 14% 24%, rgba(226, 232, 240, 0.7), transparent),
-    radial-gradient(1px 1px at 36% 18%, rgba(125, 211, 252, 0.7), transparent),
-    radial-gradient(1.5px 1.5px at 64% 28%, rgba(226, 232, 240, 0.6), transparent),
-    radial-gradient(1px 1px at 84% 16%, rgba(167, 243, 208, 0.65), transparent),
-    radial-gradient(1.2px 1.2px at 52% 62%, rgba(226, 232, 240, 0.5), transparent);
+    radial-gradient(1.5px 1.5px at 14% 24%, rgba(226, 232, 240, 0.78), transparent),
+    radial-gradient(1px 1px at 36% 18%, rgba(125, 211, 252, 0.78), transparent),
+    radial-gradient(1.5px 1.5px at 64% 28%, rgba(226, 232, 240, 0.68), transparent),
+    radial-gradient(1px 1px at 84% 16%, rgba(167, 243, 208, 0.72), transparent),
+    radial-gradient(1.2px 1.2px at 52% 62%, rgba(226, 232, 240, 0.58), transparent);
+  animation: kovTwinkle 5.5s ease-in-out infinite;
 }
 
 .kov-stage-bar {
@@ -199,30 +200,69 @@
 
 .kov-route-line {
   fill: none;
-  stroke: rgba(125, 211, 252, 0.35);
+  stroke: rgba(253, 230, 138, 0.55);
   stroke-width: 2;
-  stroke-dasharray: 6 6;
+  stroke-dasharray: 7 7;
+  animation: kovRouteFlow 18s linear infinite;
 }
 
 .kov-ship-wrap {
   position: absolute;
   left: 3%;
   bottom: 10px;
-  width: 190px;
-  animation: kovFloat 7s ease-in-out infinite;
+  width: 196px;
+  animation: kovFloat 5.6s ease-in-out infinite;
   will-change: transform;
   pointer-events: none;
 }
 
-.kov-ship-svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.55)); }
+.kov-ship-svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.6)); }
 
 @keyframes kovFloat {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(0, -4px, 0); }
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-0.8deg); }
+  50% { transform: translate3d(0, -6px, 0) rotate(1.1deg); }
+}
+@keyframes kovRouteFlow {
+  from { stroke-dashoffset: 140; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes kovTwinkle {
+  0%, 100% { opacity: 0.65; }
+  50% { opacity: 1; }
+}
+@keyframes kovCloudDrift {
+  0%, 100% { transform: translate3d(-2%, 0, 0); opacity: 0.42; }
+  50% { transform: translate3d(2.5%, -1.5%, 0); opacity: 0.62; }
+}
+@keyframes kovHaloPulse {
+  0%, 100% { transform: translate(-50%, -50%) scale(0.9); opacity: 0.24; }
+  50% { transform: translate(-50%, -50%) scale(1.18); opacity: 0.48; }
+}
+@keyframes kovSparkRise {
+  0% { transform: translate3d(0, 8px, 0) scale(0.55); opacity: 0; }
+  20% { opacity: 0.9; }
+  80% { opacity: 0.7; }
+  100% { transform: translate3d(6px, -42px, 0) scale(1.05); opacity: 0; }
+}
+@keyframes kovBeaconPulse {
+  0%, 100% { transform: scale(1); opacity: 0.85; }
+  50% { transform: scale(1.28); opacity: 1; }
+}
+@keyframes kovAuraPulse {
+  0%, 100% { box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45), 0 0 8px color-mix(in srgb, var(--st-color, #d4a853) 35%, transparent); }
+  50% { box-shadow: 0 2px 12px rgba(0, 0, 0, 0.5), 0 0 18px color-mix(in srgb, var(--st-color, #d4a853) 65%, transparent); }
+}
+@keyframes kovGardenSheen {
+  0%, 72% { transform: translateX(-130%) skewX(-22deg); opacity: 0; }
+  84% { opacity: 0.35; }
+  100% { transform: translateX(220%) skewX(-22deg); opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .kov-ship-wrap { animation: none; }
+  .kov-ship-wrap, .kov-route-line, .kov-stars, .kov-ark-clouds,
+  .kov-ark-halo, .kov-ark-spark, .kov-pin-beacon,
+  .kov-bldg-card.is-inspector .kov-companion-img,
+  .kov-garden-banner::after { animation: none !important; }
 }
 
 .kov-island-node {
@@ -655,17 +695,12 @@
     radial-gradient(ellipse 85% 65% at 50% 42%, rgba(28, 42, 68, 0.58), rgba(7, 10, 16, 0.98)),
     #070a10;
   overflow: hidden;
-  perspective: 1050px;
-  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.65);
+  box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.58);
 }
 
 .kov-ark-plane {
   position: absolute;
   inset: 0;
-  transform: rotateX(7deg) scale(1.01);
-  transform-origin: 50% 54%;
-  transform-style: preserve-3d;
-  filter: drop-shadow(0 22px 20px rgba(0, 0, 0, 0.72));
 }
 
 .kov-ark-art {
@@ -675,7 +710,48 @@
   height: 100%;
   object-fit: cover;
   pointer-events: none;
-  filter: brightness(0.94) contrast(1.04);
+  image-rendering: auto;
+}
+
+.kov-ark-clouds {
+  position: absolute;
+  inset: -4% -6%;
+  pointer-events: none;
+  z-index: 1;
+  background:
+    radial-gradient(ellipse 38% 18% at 14% 88%, rgba(148, 163, 184, 0.16), transparent 72%),
+    radial-gradient(ellipse 42% 20% at 86% 16%, rgba(148, 163, 184, 0.14), transparent 72%),
+    radial-gradient(ellipse 30% 14% at 82% 86%, rgba(56, 217, 192, 0.1), transparent 72%);
+  animation: kovCloudDrift 24s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.kov-ark-fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  overflow: hidden;
+}
+
+.kov-ark-halo {
+  position: absolute;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--hx, #d4a853) 0%, transparent 68%);
+  mix-blend-mode: screen;
+  animation: kovHaloPulse 4.6s ease-in-out infinite;
+}
+
+.kov-ark-spark {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--sx, #fde68a);
+  box-shadow: 0 0 8px 2px var(--sx, #fde68a);
+  animation: kovSparkRise var(--sd, 6.5s) ease-in-out infinite;
 }
 
 .kov-bldg-head-wrap {
@@ -705,6 +781,10 @@
   height: 100%;
   object-fit: cover;
   display: block;
+  transition: transform 0.35s ease;
+}
+.kov-bldg-card:hover .kov-bldg-art img {
+  transform: scale(1.06);
 }
 .kov-bldg-card.is-inspector .kov-bldg-head-wrap {
   flex-direction: column;
@@ -712,7 +792,7 @@
 }
 .kov-bldg-card.is-inspector .kov-bldg-art {
   width: 100%;
-  height: 132px;
+  height: 142px;
 }
 .kov-bldg-card.is-inspector .kov-bldg-art img {
   object-fit: contain;
@@ -720,23 +800,39 @@
 }
 
 .kov-companion-img {
-  width: 46px;
-  height: 46px;
+  width: 48px;
+  height: 48px;
   flex-shrink: 0;
   border-radius: var(--radius, 6px);
   object-fit: cover;
   border: 1px solid color-mix(in srgb, var(--st-color, #d4a853) 55%, rgba(212, 168, 83, 0.4));
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
   background: #0b0f17;
+  transition: transform 0.28s ease;
+}
+.kov-bldg-card:hover .kov-companion-img {
+  transform: scale(1.06);
+}
+.kov-bldg-card.is-inspector .kov-companion-img {
+  animation: kovAuraPulse 3.8s ease-in-out infinite;
 }
 
 .kov-garden-banner {
   position: relative;
   border-radius: var(--radius, 6px);
   overflow: hidden;
-  height: 108px;
+  height: 116px;
   border: 1px solid rgba(212, 168, 83, 0.36);
   margin-bottom: 4px;
+}
+.kov-garden-banner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 42%;
+  background: linear-gradient(90deg, transparent, rgba(254, 243, 199, 0.35), transparent);
+  pointer-events: none;
+  animation: kovGardenSheen 9s ease-in-out infinite;
 }
 .kov-garden-banner img {
   width: 100%;
@@ -774,23 +870,22 @@
 
 .kov-ark-pin {
   position: absolute;
-  transform: translate(-50%, -50%) translateZ(26px) rotateX(-22deg);
-  transform-style: preserve-3d;
+  transform: translate(-50%, -50%);
   z-index: 3;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 5px 9px;
   border-radius: var(--radius, 6px);
-  background: linear-gradient(180deg, rgba(19, 26, 40, 0.95), rgba(9, 13, 22, 0.95));
-  border: 1px solid rgba(148, 163, 184, 0.36);
-  color: #e2e8f0;
+  background: linear-gradient(180deg, rgba(19, 26, 40, 0.94), rgba(9, 13, 22, 0.94));
+  border: 1px solid rgba(148, 163, 184, 0.38);
+  color: #f1f5f9;
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  box-shadow: 0 12px 18px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.1);
-  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
 }
 .kov-ark-pin::after {
   content: '';
@@ -798,7 +893,7 @@
   left: 50%;
   top: 100%;
   width: 2px;
-  height: 15px;
+  height: 14px;
   transform: translateX(-50%);
   background: linear-gradient(to bottom, var(--st-color, #d4a853), transparent);
   pointer-events: none;
@@ -807,31 +902,31 @@
   content: '';
   position: absolute;
   left: 50%;
-  top: calc(100% + 12px);
+  top: calc(100% + 11px);
   width: 10px;
   height: 5px;
   transform: translateX(-50%);
   border-radius: 50%;
   background: var(--st-color, #d4a853);
-  opacity: 0.45;
+  opacity: 0.55;
   box-shadow: 0 0 10px var(--st-color, #d4a853);
   pointer-events: none;
 }
 .kov-ark-pin:hover {
   border-color: var(--st-color, #d4a853);
-  transform: translate(-50%, -56%) translateZ(38px) rotateX(-22deg);
+  transform: translate(-50%, calc(-50% - 4px));
 }
 .kov-ark-pin.is-selected {
   background: linear-gradient(180deg, rgba(28, 36, 54, 0.98), rgba(12, 16, 26, 0.98));
   border-color: var(--st-color, #d4a853);
-  box-shadow: 0 0 0 1px var(--st-color, #d4a853), 0 14px 24px rgba(0, 0, 0, 0.72), 0 0 20px rgba(212, 168, 83, 0.24);
+  box-shadow: 0 0 0 1px var(--st-color, #d4a853), 0 12px 22px rgba(0, 0, 0, 0.72), 0 0 18px color-mix(in srgb, var(--st-color, #d4a853) 38%, transparent);
   color: #ffffff;
-  transform: translate(-50%, -56%) translateZ(40px) rotateX(-22deg);
+  transform: translate(-50%, calc(-50% - 4px));
   z-index: 5;
 }
 .kov-ark-pin.is-ready {
-  border-color: rgba(212, 168, 83, 0.9);
-  box-shadow: 0 12px 20px rgba(0, 0, 0, 0.65), 0 0 16px rgba(212, 168, 83, 0.34);
+  border-color: rgba(212, 168, 83, 0.92);
+  box-shadow: 0 10px 18px rgba(0, 0, 0, 0.65), 0 0 16px rgba(212, 168, 83, 0.38);
 }
 .kov-pin-beacon {
   width: 8px;
@@ -840,6 +935,7 @@
   background: var(--st-color, #38d9c0);
   box-shadow: 0 0 8px var(--st-color, #38d9c0);
   flex-shrink: 0;
+  animation: kovBeaconPulse 2.8s ease-in-out infinite;
 }
 .kov-pin-lvl {
   font-size: 10.5px;

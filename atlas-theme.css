@@ -271,6 +271,13 @@ body[data-theme-mode="atlas"] .kov-bldg-card .btn-primary {
   background: linear-gradient(180deg, #e7c57c 0%, #bd8d3f 100%);
   color: #211408;
 }
+body[data-theme-mode="atlas"] .kov-bldg-card .btn-secondary,
+body[data-theme-mode="atlas"] .kov-bldg-card .kov-upg-btn:disabled {
+  background: rgba(54, 40, 26, 0.85);
+  border-color: rgba(186, 146, 84, 0.45);
+  color: #d6c29f;
+  opacity: 0.82;
+}
 body[data-theme-mode="atlas"] .kov-radar-card {
   background: linear-gradient(180deg, #221912 0%, #150f0b 100%);
   color: #f3e7cf;
