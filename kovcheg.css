@@ -901,9 +901,9 @@
 }
 
 @media (max-width: 640px) {
-  .kov-ark-map { min-height: 245px; aspect-ratio: 4 / 3; }
-  .kov-ark-pin { padding: 3px 6px; font-size: 10.5px; gap: 4px; }
-  .kov-pin-name { max-width: 72px; overflow: hidden; text-overflow: ellipsis; }
+  .kov-ark-map { min-height: 270px; aspect-ratio: 4 / 3; }
+  .kov-ark-pin { padding: 2px 5px; font-size: 9.5px; gap: 3px; }
+  .kov-pin-name { max-width: 64px; overflow: hidden; text-overflow: ellipsis; }
   .kov-sector-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
