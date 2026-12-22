@@ -382,7 +382,7 @@ export function createArk3DScene(kovState = {}, themeMode = 'obsidian') {
     { url: './assets/kovcheg/dock.glb?v=1', key: 'home', scale: 0.24, pos: [-0.12, 0.46, -2.68], rotY: Math.PI * 0.52 },
   ];
   const gltfLoader = new GLTFLoader();
-  gltfLoader.load('./assets/kovcheg/ark-ship.glb?v=2', (gltf) => {
+  gltfLoader.load('./assets/kovcheg/ark-ship.glb?v=3', (gltf) => {
     const model = gltf.scene;
     clickableMeshes.length = 0;
     const oldByKey = {};

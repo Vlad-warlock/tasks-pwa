@@ -1321,7 +1321,7 @@ body[data-ark-interactive="1"] .kov-hud-nav {
   flex-wrap: wrap;
   gap: 8px;
   margin-top: auto;
-  padding-right: 92px;
+  padding-right: 136px;
 }
 .kov-hud-bar {
   display: inline-flex;
