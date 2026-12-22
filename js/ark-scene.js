@@ -31,8 +31,50 @@ const st = {
   dragging: false,
   moved: false,
   lx: 0, ly: 0,
-  pinEls: {}
+  pinEls: {},
+  envMap: null,
+  contextLost: false,
+  pointers: new Map(),
+  pinchDist: 0
 };
+
+function buildProceduralEnvMap(renderer) {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envScene = new THREE.Scene();
+  envScene.background = new THREE.Color(0x162238);
+  const tmpGeos = [];
+  const tmpMats = [];
+  const addLightPanel = (color, intensity, pos, scale, rot = [0, 0, 0]) => {
+    const g = new THREE.PlaneGeometry(scale[0], scale[1]);
+    const c = new THREE.Color(color).multiplyScalar(intensity);
+    const m = new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide });
+    const mesh = new THREE.Mesh(g, m);
+    mesh.position.set(...pos);
+    mesh.rotation.set(...rot);
+    mesh.lookAt(0, 0, 0);
+    envScene.add(mesh);
+    tmpGeos.push(g);
+    tmpMats.push(m);
+  };
+  // Warm sky-sun key, cool sky zenith, teal aether rim, and warm deck bounce
+  addLightPanel(0xffdfa8, 3.6, [8, 9, 6], [10, 10]);
+  addLightPanel(0x7aa9e8, 1.9, [0, 12, 0], [16, 16]);
+  addLightPanel(0x3ce0c8, 2.2, [-9, 4, -7], [9, 7]);
+  addLightPanel(0x6e4726, 0.9, [0, -8, 2], [14, 14]);
+  const rt = pmrem.fromScene(envScene, 0.04);
+  for (const g of tmpGeos) g.dispose();
+  for (const m of tmpMats) m.dispose();
+  pmrem.dispose();
+  return rt.texture;
+}
+
+function applySceneEnvMap() {
+  if (!st.renderer || !st.world?.scene) return;
+  if (st.envMap) st.envMap.dispose();
+  st.envMap = buildProceduralEnvMap(st.renderer);
+  st.world.scene.environment = st.envMap;
+  st.world.scene.environmentIntensity = 0.72;
+}
 
 function getViewportSize() {
   return {
@@ -128,14 +170,14 @@ function renderOnce(now) {
 
 function tick(now) {
   st.rafId = 0;
-  if (st.mode === 'off' || document.hidden || !st.renderer) return;
+  if (st.mode === 'off' || document.hidden || !st.renderer || st.contextLost) return;
   const minMs = (st.mode === 'dim' || !st.interactive) ? 40 : 15;
   if (now - st.lastAt >= minMs) renderOnce(now);
   st.rafId = requestAnimationFrame(tick);
 }
 
 function ensureLoop() {
-  if (st.mode === 'off' || document.hidden || !st.renderer) {
+  if (st.mode === 'off' || document.hidden || !st.renderer || st.contextLost) {
     if (st.rafId) { cancelAnimationFrame(st.rafId); st.rafId = 0; }
     return;
   }
@@ -147,9 +189,22 @@ function ensureLoop() {
 }
 
 function bindPointerEvents() {
+  const getPinchDist = () => {
+    const pts = [...st.pointers.values()];
+    return pts.length >= 2 ? Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) : 0;
+  };
   const onDown = (e) => {
     if (!st.interactive || st.mode === 'off') return;
     if (e.target.closest('button, a, input, textarea, select, aside, .topbar, .stealth-sidebar, .kov-hud-panel, .kov-hud-bar, .kov-hub-nav, .modal-backdrop')) return;
+    st.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (st.pointers.size >= 2) {
+      st.dragging = false;
+      st.moved = true;
+      st.autoSpin = false;
+      st.pinchDist = getPinchDist();
+      document.body.classList.remove('is-ark-dragging');
+      return;
+    }
     st.dragging = true;
     st.moved = false;
     st.autoSpin = false;
@@ -158,6 +213,17 @@ function bindPointerEvents() {
     document.body.classList.add('is-ark-dragging');
   };
   const onMove = (e) => {
+    if (st.pointers.has(e.pointerId)) {
+      st.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+    if (st.pointers.size >= 2) {
+      const dist = getPinchDist();
+      if (st.pinchDist > 0 && dist > 0) {
+        st.targetRadius = Math.max(6.2, Math.min(17.5, st.targetRadius - (dist - st.pinchDist) * 0.024));
+      }
+      st.pinchDist = dist;
+      return;
+    }
     if (!st.dragging) return;
     const dx = e.clientX - st.lx;
     const dy = e.clientY - st.ly;
@@ -168,6 +234,8 @@ function bindPointerEvents() {
     st.targetPitch = Math.max(0.12, Math.min(1.22, st.targetPitch + dy * 0.0055));
   };
   const onUp = (e) => {
+    st.pointers.delete(e.pointerId);
+    if (st.pointers.size < 2) st.pinchDist = 0;
     if (!st.dragging) return;
     st.dragging = false;
     document.body.classList.remove('is-ark-dragging');
@@ -180,6 +248,12 @@ function bindPointerEvents() {
       if (hitKey) st.onSelectStat(hitKey);
     }
   };
+  const onCancel = (e) => {
+    st.pointers.delete(e.pointerId);
+    st.pinchDist = 0;
+    st.dragging = false;
+    document.body.classList.remove('is-ark-dragging');
+  };
   const onWheel = (e) => {
     if (!st.interactive || st.mode === 'off') return;
     if (e.target.closest('aside, .stealth-sidebar, .kov-hud-panel, .modal-backdrop')) return;
@@ -190,6 +264,7 @@ function bindPointerEvents() {
   window.addEventListener('pointerdown', onDown);
   window.addEventListener('pointermove', onMove, { passive: true });
   window.addEventListener('pointerup', onUp);
+  window.addEventListener('pointercancel', onCancel);
   window.addEventListener('wheel', onWheel, { passive: false });
 }
 
@@ -267,11 +342,24 @@ export function initArkScene() {
 
   try {
     st.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
-    st.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    st.renderer.toneMappingExposure = 1.12;
+    st.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    st.renderer.toneMapping = THREE.NeutralToneMapping;
+    st.renderer.toneMappingExposure = 1.06;
     const { w, h } = getViewportSize();
     st.camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 120);
     st.world = createArk3DScene({}, document.body.dataset.themeMode || 'obsidian');
+    applySceneEnvMap();
+    canvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      st.contextLost = true;
+      if (st.rafId) { cancelAnimationFrame(st.rafId); st.rafId = 0; }
+    });
+    canvas.addEventListener('webglcontextrestored', () => {
+      st.contextLost = false;
+      applySceneEnvMap();
+      resizeRenderer();
+      ensureLoop();
+    });
     resizeRenderer();
     bindPointerEvents();
     window.addEventListener('resize', resizeRenderer);

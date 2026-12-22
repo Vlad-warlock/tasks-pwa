@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tasks-pwa-v69';
+const CACHE_NAME = 'tasks-pwa-v74';
 const APP_SHELL = [
   './',
   './index.html',
@@ -19,6 +19,12 @@ const APP_SHELL = [
   './assets/kovcheg/ark-ship.glb?v=2',
   './assets/kovcheg/citadel.glb?v=1',
   './assets/kovcheg/observatory.glb?v=1',
+  './assets/kovcheg/campfire.glb?v=1',
+  './assets/kovcheg/forge.glb?v=1',
+  './assets/kovcheg/workshop.glb?v=1',
+  './assets/kovcheg/arena.glb?v=1',
+  './assets/kovcheg/garden.glb?v=1',
+  './assets/kovcheg/dock.glb?v=1',
   './assets/kovcheg/ark-deck-map.webp',
   './assets/kovcheg/garden-banner.webp',
   './assets/kovcheg/buildings/body.webp',
