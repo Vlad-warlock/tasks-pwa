@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tasks-pwa-v65';
+const CACHE_NAME = 'tasks-pwa-v69';
 const APP_SHELL = [
   './',
   './index.html',
@@ -11,11 +11,14 @@ const APP_SHELL = [
   './ai-companion.css?v=48',
   './responsive.css?v=48',
   './stealth-sidebar.css?v=63',
-  './kovcheg.css?v=65',
+  './kovcheg.css?v=66',
   './atlas-theme.css?v=63',
   './assets/kovcheg/sky-backdrop.webp',
   './assets/kovcheg/storm-backdrop.webp',
   './assets/kovcheg/skyship.webp',
+  './assets/kovcheg/ark-ship.glb?v=2',
+  './assets/kovcheg/citadel.glb?v=1',
+  './assets/kovcheg/observatory.glb?v=1',
   './assets/kovcheg/ark-deck-map.webp',
   './assets/kovcheg/garden-banner.webp',
   './assets/kovcheg/buildings/body.webp',
@@ -68,6 +71,8 @@ const APP_SHELL = [
   './js/command-palette.js',
   './js/day-timeline.js',
   './vendor/three.module.min.js',
+  './vendor/GLTFLoader.js',
+  './vendor/BufferGeometryUtils.js',
   './js/stealth-shell.js',
   './js/ark-3d-ship.js',
   './js/ark-scene.js',

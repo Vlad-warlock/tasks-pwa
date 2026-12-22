@@ -1,5 +1,6 @@
 // Скульптурна 3D-модель летючого Ковчега-корабля, 8 унікальних споруд, 3D-хмари та острови (Three.js)
 import * as THREE from '../vendor/three.module.min.js';
+import { GLTFLoader } from '../vendor/GLTFLoader.js';
 import { KOVCHEG_STATS } from './kovcheg-store.js';
 
 export const SHIP_THEME_PALETTES = {
@@ -10,15 +11,31 @@ export const SHIP_THEME_PALETTES = {
 };
 
 const SECTOR_POS = {
-  discipline: [ 0.00, 0.38, -0.15],
-  intellect:  [-1.25, 0.34, -0.85],
-  body:       [-1.32, 0.34,  0.85],
-  finance:    [-0.55, 0.34,  1.05],
-  craft:      [ 0.62, 0.34,  1.05],
-  home:       [ 0.00, 0.44,  2.45],
-  social:     [ 1.25, 0.34, -0.85],
-  energy:     [ 1.32, 0.34,  0.85]
+  discipline: [ 0.35, 1.62,  3.15],
+  intellect:  [-1.15, 1.40,  1.95],
+  social:     [ 0.95, 1.40,  1.90],
+  finance:    [-0.42, 0.98,  0.85],
+  craft:      [ 0.85, 0.98,  0.78],
+  body:       [-0.05, 0.48, -0.72],
+  energy:     [ 2.05, 0.54, -0.52],
+  home:       [ 0.00, 0.48, -2.65]
 };
+
+const GLB_PIN_ANCHORS = {
+  discipline: [ 0.35, 4.15,  3.15],
+  intellect:  [-1.15, 3.05,  1.95],
+  social:     [ 0.95, 2.20,  1.90],
+  finance:    [-0.42, 2.45,  0.85],
+  craft:      [ 0.85, 2.25,  0.78],
+  body:       [-0.05, 1.35, -0.72],
+  energy:     [ 2.05, 1.75, -0.52],
+  home:       [ 0.00, 1.55, -2.65]
+};
+
+const GLB_PREFIX_TO_STAT = [
+  ['Sec_Cit', 'discipline'], ['Sec_Obs', 'intellect'], ['Sec_Camp', 'social'], ['Sec_Tent', 'social'],
+  ['Sec_Forge', 'finance'], ['Sec_Work', 'craft'], ['Sec_Arena', 'body'], ['Sec_Garden', 'energy'], ['Sec_Dock', 'home']
+];
 
 function mat(color, opts = {}) {
   return new THREE.MeshStandardMaterial({
@@ -327,8 +344,10 @@ export function createArk3DScene(kovState = {}, themeMode = 'obsidian') {
   };
 
   const shipRoot = new THREE.Group();
+  const fallbackGroup = new THREE.Group();
   const hullObj = buildHull(mats);
-  shipRoot.add(hullObj.group);
+  fallbackGroup.add(hullObj.group);
+  shipRoot.add(fallbackGroup);
 
   const sectors = {};
   const clickableMeshes = [];
@@ -337,17 +356,75 @@ export function createArk3DScene(kovState = {}, themeMode = 'obsidian') {
     const lvl = Number(kovState?.stats?.[st.key]?.buildingLvl) || 1;
     const built = buildSectorStructure(st, lvl, mats);
     built.group.position.set(...pos);
-    shipRoot.add(built.group);
+    fallbackGroup.add(built.group);
     built.group.traverse((o) => { if (o.isMesh) clickableMeshes.push(o); });
-    sectors[st.key] = { ...built, st, anchor: new THREE.Vector3(pos[0], pos[1] + built.topY, pos[2]) };
+    const pinPos = GLB_PIN_ANCHORS[st.key] || [pos[0], pos[1] + built.topY, pos[2]];
+    sectors[st.key] = { ...built, st, anchor: new THREE.Vector3(...pinPos) };
   }
+
+  // Load full-reference Blender 5.3.1 GLB Skyship (replaces procedural hull + boxy sectors)
+  const glbRefs = { root: null, mats: {}, flames: [], sails: [], bowGem: null, gear: null, blimp: null, fire: null };
+  let activeTheme = themeMode;
+  function tintGlb(p) {
+    const gm = glbRefs.mats;
+    if (gm.Mat_HullWood) gm.Mat_HullWood.color.setHex(p.hull).multiplyScalar(1.35);
+    if (gm.Mat_BrassGold) { gm.Mat_BrassGold.color.setHex(p.gold); gm.Mat_BrassGold.emissive.setHex(p.gold); gm.Mat_BrassGold.emissiveIntensity = 0.12; }
+    if (gm.Mat_AetherGlow) { gm.Mat_AetherGlow.color.setHex(p.glow); gm.Mat_AetherGlow.emissive.setHex(p.glow); gm.Mat_AetherGlow.emissiveIntensity = 1.45; }
+  }
+  const gltfLoader = new GLTFLoader();
+  gltfLoader.load('./assets/kovcheg/ark-ship.glb?v=2', (gltf) => {
+    const model = gltf.scene;
+    clickableMeshes.length = 0;
+    const oldCitadelMeshes = [];
+    const oldObsMeshes = [];
+    model.traverse((obj) => {
+      if (!obj.isMesh) return;
+      if (obj.material?.name) glbRefs.mats[obj.material.name] = obj.material;
+      if (obj.name.startsWith('Ark_ThrusterFlame')) glbRefs.flames.push(obj);
+      else if (obj.name.includes('Sail')) glbRefs.sails.push(obj);
+      else if (obj.name === 'Ark_BowCrystal') glbRefs.bowGem = obj;
+      else if (obj.name === 'Sec_Work_Gear') glbRefs.gear = obj;
+      else if (obj.name === 'Sec_Dock_MiniBlimp') glbRefs.blimp = { mesh: obj, baseY: obj.position.y };
+      else if (obj.name === 'Sec_Camp_Fire') glbRefs.fire = obj;
+      if (obj.name.startsWith('Sec_Cit')) oldCitadelMeshes.push(obj);
+      else if (obj.name.startsWith('Sec_Obs')) oldObsMeshes.push(obj);
+      for (const [pref, key] of GLB_PREFIX_TO_STAT) {
+        if (obj.name.startsWith(pref)) {
+          obj.userData.statKey = key;
+          clickableMeshes.push(obj);
+          break;
+        }
+      }
+    });
+    glbRefs.root = model;
+    tintGlb(SHIP_THEME_PALETTES[activeTheme] || SHIP_THEME_PALETTES.obsidian);
+    fallbackGroup.visible = false;
+    shipRoot.add(model);
+
+    // Mount standalone high-detail GLB buildings onto their deck stations
+    const mountBuilding = (url, statKey, scale, pos, rotY, oldList) => {
+      gltfLoader.load(url, (g) => {
+        const m = g.scene;
+        m.scale.setScalar(scale);
+        m.position.set(...pos);
+        m.rotation.y = rotY;
+        for (const o of oldList) o.visible = false;
+        m.traverse((obj) => { if (obj.isMesh) { obj.userData.statKey = statKey; clickableMeshes.push(obj); } });
+        shipRoot.add(m);
+      }, undefined, () => {});
+    };
+    mountBuilding('./assets/kovcheg/citadel.glb?v=1', 'discipline', 0.30, [0.35, 1.60, 3.15], Math.PI / 2, oldCitadelMeshes);
+    mountBuilding('./assets/kovcheg/observatory.glb?v=1', 'intellect', 0.25, [-1.15, 1.40, 1.95], Math.PI * 0.65, oldObsMeshes);
+  }, undefined, () => { /* keep procedural fallback if GLB unavailable */ });
   scene.add(shipRoot);
 
   const envObj = buildSkyIslandsAndClouds(mats);
   scene.add(envObj.env);
 
   function applyTheme(nextTheme) {
+    activeTheme = nextTheme;
     const p = SHIP_THEME_PALETTES[nextTheme] || SHIP_THEME_PALETTES.obsidian;
+    tintGlb(p);
     scene.background.setHex(p.bg);
     scene.fog.color.setHex(p.fog);
     hemi.color.setHex(p.sky);
@@ -375,6 +452,15 @@ export function createArk3DScene(kovState = {}, themeMode = 'obsidian') {
       th.ring.rotation.z = t * 1.8;
       const s = 0.88 + Math.sin(t * 6.5) * 0.16;
       th.flame.scale.set(1, s, 1);
+    }
+    if (glbRefs.root) {
+      const fs = 0.88 + Math.sin(t * 6.8) * 0.18;
+      for (const fl of glbRefs.flames) fl.scale.set(1, fs, 1);
+      for (const sl of glbRefs.sails) sl.rotation.y = Math.sin(t * 1.35) * 0.035;
+      if (glbRefs.bowGem) glbRefs.bowGem.rotation.y = t * 1.3;
+      if (glbRefs.gear) glbRefs.gear.rotation.z = t * 1.1;
+      if (glbRefs.blimp) glbRefs.blimp.mesh.position.y = glbRefs.blimp.baseY + Math.sin(t * 1.8) * 0.12;
+      if (glbRefs.fire) glbRefs.fire.scale.setScalar(0.9 + Math.sin(t * 8.2) * 0.14);
     }
     for (const sec of Object.values(sectors)) {
       if (sec.anim.floatMesh) {

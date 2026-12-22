@@ -21,12 +21,12 @@ const st = {
   hasStorm: false,
   selectedStat: 'discipline',
   onSelectStat: null,
-  // Smooth damped spherical orbit camera
-  yaw: -0.62, targetYaw: -0.62,
-  pitch: 0.44, targetPitch: 0.44,
-  radius: 10.6, targetRadius: 10.6,
-  lookAt: new THREE.Vector3(0, 0.35, 0),
-  targetLookAt: new THREE.Vector3(0, 0.35, 0),
+  // Smooth damped spherical orbit camera (hero 3/4 starboard-bow angle)
+  yaw: 0.92, targetYaw: 0.92,
+  pitch: 0.42, targetPitch: 0.42,
+  radius: 14.2, targetRadius: 14.2,
+  lookAt: new THREE.Vector3(0, 0.95, 0),
+  targetLookAt: new THREE.Vector3(0, 0.95, 0),
   autoSpin: true,
   dragging: false,
   moved: false,
@@ -211,10 +211,10 @@ export function controlArkCamera(cmd) {
   else if (cmd === 'out') st.targetRadius = Math.min(17.5, st.targetRadius + 1.4);
   else if (cmd === 'spin') st.autoSpin = !st.autoSpin;
   else if (cmd === 'reset') {
-    st.targetYaw = -0.62;
-    st.targetPitch = 0.44;
-    st.targetRadius = st.interactive ? 10.2 : 13.4;
-    st.targetLookAt.set(0, 0.35, 0);
+    st.targetYaw = 0.92;
+    st.targetPitch = 0.42;
+    st.targetRadius = st.interactive ? 14.2 : 15.8;
+    st.targetLookAt.set(0, 0.95, 0);
     st.autoSpin = true;
   }
 }
@@ -236,8 +236,8 @@ export function syncArkSceneState({ activeView, themeMode, hasStorm, interactive
   if (typeof interactive === 'boolean') {
     st.interactive = interactive;
     document.body.dataset.arkInteractive = interactive ? '1' : '0';
-    st.targetRadius = interactive ? Math.min(st.targetRadius, 11.0) : 13.4;
-    if (!interactive) st.targetLookAt.set(0, 0.35, 0);
+    st.targetRadius = interactive ? Math.min(st.targetRadius, 14.2) : 15.8;
+    if (!interactive) st.targetLookAt.set(0, 0.95, 0);
   }
   if (selectedStat) st.selectedStat = selectedStat;
   if (themeMode && themeMode !== st.themeMode) {
