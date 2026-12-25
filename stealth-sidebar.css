@@ -127,6 +127,10 @@ body[data-theme-mode="oled"] {
     gap: 0;
     justify-content: center;
   }
+  body.sidebar-collapsed .sb-more-list {
+    padding-left: 0;
+    border-left: 0;
+  }
   body.sidebar-collapsed .sb-timer-card:not(.is-running) .sb-timer-val {
     display: none;
   }
@@ -264,6 +268,10 @@ body[data-theme-mode="oled"] {
   body.has-stealth-sidebar .sb-item-left {
     gap: 0;
     justify-content: center;
+  }
+  body.has-stealth-sidebar .sb-more-list {
+    padding-left: 0;
+    border-left: 0;
   }
   body.has-stealth-sidebar .sb-timer-card:not(.is-running) .sb-timer-val {
     display: none;
@@ -603,6 +611,34 @@ body[data-theme-mode="oled"] {
 .sb-count {
   font-size: 11px;
   color: var(--text-muted);
+}
+
+.sb-more {
+  margin: 0;
+  padding: 0;
+}
+.sb-more-toggle {
+  list-style: none;
+  cursor: pointer;
+}
+.sb-more-toggle::-webkit-details-marker {
+  display: none;
+}
+.sb-more-chev {
+  font-size: 11px;
+  color: var(--text-muted);
+  transition: transform 150ms ease;
+}
+.sb-more[open] .sb-more-chev {
+  transform: rotate(180deg);
+}
+.sb-more-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 2px;
+  padding-left: 8px;
+  border-left: 1px solid var(--border-subtle);
 }
 
 /* Obsidian PKM Quick Card */

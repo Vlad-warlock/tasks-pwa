@@ -256,6 +256,10 @@ export function syncStealthShell(state) {
   document.querySelectorAll('#stealthSidebar [data-sb-view]').forEach((btn) => {
     btn.classList.toggle('is-active', btn.dataset.sbView === view);
   });
+  if (['planning', 'rules', 'dashboard'].includes(view)) {
+    const more = $('sbMoreGroup');
+    if (more && !more.open) more.open = true;
+  }
   document.querySelectorAll('#stealthSidebar [data-sb-sphere]').forEach((btn) => {
     btn.classList.toggle('is-active', btn.dataset.sbSphere === sphere);
   });

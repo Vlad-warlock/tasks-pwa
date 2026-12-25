@@ -5,59 +5,6 @@
   gap: 14px;
 }
 
-.gh-hero-strip {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  flex-wrap: wrap;
-  padding: 14px 16px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius, 8px);
-}
-
-.gh-hero-title {
-  margin: 0 0 3px;
-  font-size: 1.08rem;
-  font-weight: 700;
-  color: var(--text-main);
-}
-
-.gh-hero-sub {
-  margin: 0;
-  font-size: 0.84rem;
-  color: var(--text-muted);
-}
-
-.gh-hero-metrics {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.gh-metric-pill {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  padding: 6px 12px;
-  min-width: 92px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius, 6px);
-}
-
-.gh-metric-pill span {
-  font-size: 0.72rem;
-  color: var(--text-muted);
-}
-
-.gh-metric-pill strong {
-  font-size: 0.98rem;
-  color: var(--text-main);
-}
-
 /* Полиця з 3 красавцями */
 .gh-shelf-grid {
   display: grid;
@@ -488,13 +435,7 @@
   justify-content: center;
 }
 
-/* Нижній блок: раціон + стрічка годівлі */
-.gh-bottom-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-  gap: 14px;
-}
-
+/* Нижній блок: стрічка годівлі + опційний довідник раціону */
 .gh-panel {
   padding: 14px 16px;
   background: var(--bg-card);
@@ -502,11 +443,50 @@
   border-radius: var(--radius, 8px);
 }
 
+.gh-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
 .gh-panel-title {
-  margin: 0 0 10px;
+  margin: 0;
   font-size: 0.92rem;
   font-weight: 700;
   color: var(--text-main);
+}
+
+.gh-ration-toggle {
+  padding: 4px 10px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius, 6px);
+  cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
+}
+
+.gh-ration-toggle:hover,
+.gh-ration-toggle.is-open {
+  color: var(--accent, #f59e0b);
+  border-color: var(--accent, #f59e0b);
+  background: rgba(245, 158, 11, 0.08);
+}
+
+.gh-ration-drawer {
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.gh-ration-hint {
+  margin: 0 0 8px;
+  font-size: 0.76rem;
+  color: var(--text-muted);
 }
 
 .gh-caliber-grid {
@@ -622,9 +602,6 @@
 @media (max-width: 1080px) {
   .gh-shelf-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .gh-bottom-grid {
-    grid-template-columns: 1fr;
   }
 }
 

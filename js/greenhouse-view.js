@@ -209,6 +209,7 @@ function renderPlantCard(plant, kov, ui, idx) {
 
 export function renderGreenhouseTab(state, kov, ark, storm) {
   const ui = state.kovchegUi || {};
+  const rationOpen = Boolean(ui.ghShowRation);
   const cardsHtml = GREENHOUSE_PLANTS.map((p, idx) => renderPlantCard(p, kov, ui, idx)).join('');
 
   const caliberLegendHtml = FEED_CALIBERS.map((c) => `
@@ -220,7 +221,7 @@ export function renderGreenhouseTab(state, kov, ark, storm) {
       </div>
     </button>`).join('');
 
-  const recentFeed = (kov?.log || []).slice(0, 8);
+  const recentFeed = (kov?.log || []).slice(0, 5);
   const feedHtml = recentFeed.length
     ? recentFeed.map((entry) => {
         const cal = getCaliberForXp(entry.xp);
@@ -244,33 +245,22 @@ export function renderGreenhouseTab(state, kov, ark, storm) {
     <section class="gh-wrap">
       ${renderStormBanner(storm)}
 
-      <div class="gh-hero-strip">
-        <div class="gh-hero-info">
-          <h2 class="gh-hero-title">Оранжерея хижаків · Рівень ${ark.level}</h2>
-          <p class="gh-hero-sub">Закривай задачі, звички та фокус-таймери — годуй красавців справами різного калібру й качай Октагон.</p>
-        </div>
-        <div class="gh-hero-metrics tabular">
-          <div class="gh-metric-pill"><span>Всього XP</span><strong>${ark.totalXp}</strong></div>
-          <div class="gh-metric-pill"><span>5-хв стартів</span><strong>${kov.sprintsDone || 0}</strong></div>
-          <div class="gh-metric-pill"><span>Відбито штормів</span><strong>${kov.raidsRepelled || 0}</strong></div>
-        </div>
-      </div>
-
       <div class="gh-shelf-grid">
         ${cardsHtml}
       </div>
 
-      <div class="gh-bottom-grid">
-        <article class="gh-panel">
-          <h3 class="gh-panel-title">Раціон Оранжереї (натисни для тесту)</h3>
-          <div class="gh-caliber-grid">${caliberLegendHtml}</div>
-        </article>
-
-        <article class="gh-panel">
+      <article class="gh-panel gh-feed-panel">
+        <div class="gh-panel-head">
           <h3 class="gh-panel-title">Останні годівлі</h3>
-          <div class="gh-feed-list">${feedHtml}</div>
-        </article>
-      </div>
+          <button type="button" class="gh-ration-toggle${rationOpen ? ' is-open' : ''}" data-action="gh-toggle-ration" aria-expanded="${rationOpen ? 'true' : 'false'}">? Раціон</button>
+        </div>
+        ${rationOpen ? `
+          <div class="gh-ration-drawer">
+            <p class="gh-ration-hint">Калібри здобичі за XP · натисни на будь-який, щоб перевірити анімацію</p>
+            <div class="gh-caliber-grid">${caliberLegendHtml}</div>
+          </div>` : ''}
+        <div class="gh-feed-list">${feedHtml}</div>
+      </article>
     </section>`;
 }
 
@@ -326,6 +316,12 @@ export function handleGreenhouseAction(act, actEl, { state, render, startFocusTi
         playGreenhouseFeedFx(p.id, { caliber: cal.id, text: `${cal.icon} Тест: ${cal.name}!`, silent: idx > 0 });
       }, idx * 110);
     });
+    return true;
+  }
+  if (act === 'gh-toggle-ration') {
+    state.kovchegUi.ghShowRation = !state.kovchegUi.ghShowRation;
+    audioFx?.playClick?.();
+    render();
     return true;
   }
   if (act === 'gh-open-sphere') {
