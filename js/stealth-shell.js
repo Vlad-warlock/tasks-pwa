@@ -27,7 +27,7 @@ const VIEW_LABELS = {
   rules: 'Правила',
   calendar: 'Календар',
   dashboard: 'Дашборд',
-  kovcheg: 'Небесний Ковчег'
+  kovcheg: 'Оранжерея'
 };
 
 const TARGET_PLACEHOLDERS = {

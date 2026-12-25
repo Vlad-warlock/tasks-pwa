@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { createArk3DScene } from './ark-3d-ship.js';
 import { ATMOSPHERE_MODES } from './ark-world-env.js';
 
-const STORAGE_BG3D_MODE = 'tasks_pwa_bg3d_mode';
+const STORAGE_BG3D_MODE = 'tasks_pwa_bg3d_mode_v2';
 const STORAGE_ARK_ATMO = 'tasks_pwa_ark_atmo';
 const VALID_BG3D_MODES = ['live', 'dim', 'off'];
 
@@ -16,7 +16,7 @@ const st = {
   projVec: new THREE.Vector3(),
   rafId: 0,
   lastAt: 0,
-  mode: 'live',
+  mode: 'off',
   themeMode: 'obsidian',
   activeView: 'kovcheg',
   interactive: false,
@@ -280,13 +280,11 @@ export function getArkSceneMode() {
   return st.mode;
 }
 
-export function setArkSceneMode(mode) {
-  const clean = VALID_BG3D_MODES.includes(mode) ? mode : 'live';
-  st.mode = clean;
-  document.body.dataset.bg3dMode = clean;
-  try { localStorage.setItem(STORAGE_BG3D_MODE, clean); } catch (_) {}
-  ensureLoop();
-  return clean;
+export function setArkSceneMode() {
+  st.mode = 'off';
+  document.body.dataset.bg3dMode = 'off';
+  if (st.rafId) { cancelAnimationFrame(st.rafId); st.rafId = 0; }
+  return 'off';
 }
 
 export function controlArkCamera(cmd) {
@@ -351,23 +349,9 @@ export function syncArkSceneState({ activeView, themeMode, hasStorm, hasActiveIs
   if (st.mode !== 'off' && st.renderer) renderOnce(performance.now());
 }
 
-export function initArkScene() {
-  let canvas = document.getElementById('arkWorldCanvas');
-  if (!canvas) {
-    canvas = document.createElement('canvas');
-    canvas.id = 'arkWorldCanvas';
-    canvas.className = 'ark-world-canvas';
-    canvas.setAttribute('aria-hidden', 'true');
-    document.body.prepend(canvas);
-  }
-  st.canvas = canvas;
-
-  let saved = '';
-  try { saved = localStorage.getItem(STORAGE_BG3D_MODE) || ''; } catch (_) {}
-  if (!VALID_BG3D_MODES.includes(saved)) saved = 'live';
-  st.mode = saved;
-  document.body.dataset.bg3dMode = saved;
-
+function ensureWebGLInit() {
+  if (st.renderer || !st.canvas) return;
+  const canvas = st.canvas;
   try {
     st.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
     st.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -396,8 +380,16 @@ export function initArkScene() {
     bindPointerEvents();
     window.addEventListener('resize', resizeRenderer);
     document.addEventListener('visibilitychange', ensureLoop);
-    ensureLoop();
   } catch (err) {
     console.warn('WebGL 3D world unavailable:', err);
   }
+}
+
+export function initArkScene() {
+  const existing = document.getElementById('arkWorldCanvas');
+  if (existing) existing.remove();
+  st.canvas = null;
+  st.mode = 'off';
+  document.body.dataset.bg3dMode = 'off';
+  try { localStorage.setItem(STORAGE_BG3D_MODE, 'off'); } catch (_) {}
 }

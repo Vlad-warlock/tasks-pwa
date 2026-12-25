@@ -1,0 +1,647 @@
+/* ==================== Оранжерея хижаків (2D-діорами + живі CSS-анімації) ==================== */
+.gh-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.gh-hero-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius, 8px);
+}
+
+.gh-hero-title {
+  margin: 0 0 3px;
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.gh-hero-sub {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+.gh-hero-metrics {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.gh-metric-pill {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 12px;
+  min-width: 92px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius, 6px);
+}
+
+.gh-metric-pill span {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.gh-metric-pill strong {
+  font-size: 0.98rem;
+  color: var(--text-main);
+}
+
+/* Полиця з 3 красавцями */
+.gh-shelf-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.gh-plant-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.025) 0%, rgba(10, 14, 22, 0.45) 100%), var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius, 8px);
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.gh-plant-card:hover {
+  border-color: var(--gh-accent);
+}
+
+.gh-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.gh-card-top > div {
+  min-width: 0;
+}
+
+.gh-sphere-badge {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--gh-accent);
+  margin-bottom: 2px;
+}
+
+.gh-plant-name {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gh-mood-pill {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.gh-mood-pill.is-fed {
+  color: #34d399;
+  border-color: rgba(52, 211, 153, 0.35);
+  background: rgba(16, 185, 129, 0.1);
+}
+
+.gh-mood-pill.is-alert {
+  color: #fbbf24;
+  border-color: rgba(251, 191, 36, 0.35);
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.gh-mood-pill.is-hungry {
+  color: #fb7185;
+  border-color: rgba(251, 113, 133, 0.35);
+  background: rgba(244, 63, 94, 0.1);
+}
+
+/* Вітрина рослини + дихання + анімація хрум/поливу */
+.gh-stage-viewport {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 1 / 0.92;
+  padding: 8px 6px 4px;
+  background: radial-gradient(ellipse 68% 42% at 50% 82%, var(--gh-glow) 0%, rgba(10, 14, 22, 0.2) 66%, transparent 100%);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: var(--radius, 8px);
+  cursor: pointer;
+  overflow: hidden;
+  perspective: 680px;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.gh-fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.gh-3d-host {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.gh-3d-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.gh-stage-viewport.is-3d-ready .gh-plant-rig {
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.gh-3d-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 3;
+  padding: 2px 7px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #34d399;
+  background: rgba(10, 14, 22, 0.72);
+  border: 1px solid rgba(52, 211, 153, 0.38);
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+.gh-plant-rig {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 90%;
+  height: 90%;
+  transform: translate3d(var(--gh-tx, 0px), var(--gh-ty, 0px), 0) rotateX(var(--gh-rx, 0deg)) rotateY(var(--gh-ry, 0deg));
+  transform-style: preserve-3d;
+  transition: transform 0.08s linear;
+  pointer-events: none;
+}
+
+.gh-pedestal-glow {
+  position: absolute;
+  bottom: 8px;
+  width: 66%;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--gh-glow), transparent 100%);
+  filter: blur(6px);
+  pointer-events: none;
+}
+
+.gh-plant-img {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  max-width: 295px;
+  max-height: 295px;
+  object-fit: contain;
+  transform-origin: 50% 92%;
+  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.55));
+  animation: gh-breathe 4.4s ease-in-out var(--gh-delay, 0s) infinite;
+  will-change: transform;
+}
+
+.gh-stage-viewport:hover .gh-plant-img {
+  filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.65)) drop-shadow(0 0 14px var(--gh-glow));
+}
+
+.gh-stage-viewport.is-chomping .gh-plant-img {
+  animation: gh-chomp 0.64s cubic-bezier(0.22, 1.32, 0.36, 1) 1;
+}
+
+.gh-stage-viewport.is-watering .gh-plant-img {
+  animation: gh-water 0.72s ease-out 1;
+}
+
+.gh-stage-viewport.is-twitch .gh-plant-img {
+  animation: gh-twitch 0.58s ease-in-out 1;
+}
+
+.gh-flying-prey {
+  position: absolute;
+  top: 8%;
+  left: 16%;
+  z-index: 4;
+  font-size: 1.75rem;
+  line-height: 1;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.6));
+  animation: gh-prey-arc 0.27s cubic-bezier(0.32, 0, 0.75, 0.25) forwards;
+}
+
+.gh-flying-prey.is-water {
+  left: 50%;
+  top: 4%;
+  animation: gh-drop-fall 0.26s ease-in forwards;
+}
+
+@keyframes gh-prey-arc {
+  0% { transform: translate(-20px, -14px) scale(1.25) rotate(-18deg); opacity: 0.95; }
+  60% { transform: translate(78px, 34px) scale(1.05) rotate(12deg); opacity: 1; }
+  100% { transform: translate(118px, 98px) scale(0.45) rotate(28deg); opacity: 0.15; }
+}
+
+@keyframes gh-drop-fall {
+  0% { transform: translate(-50%, -10px) scale(1.1); opacity: 0.95; }
+  100% { transform: translate(-50%, 104px) scale(0.75); opacity: 0.2; }
+}
+
+@keyframes gh-twitch {
+  0%, 100% { transform: scale(1, 1) rotate(0deg); }
+  25% { transform: scale(1.03, 0.96) rotate(-2.2deg); }
+  55% { transform: scale(0.97, 1.05) rotate(2deg); }
+  80% { transform: scale(1.01, 0.99) rotate(-0.8deg); }
+}
+
+.gh-pop-badge {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  padding: 4px 10px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #fff;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid var(--gh-accent);
+  border-radius: 999px;
+  pointer-events: none;
+  white-space: nowrap;
+  animation: gh-pop-float 1.2s ease-out forwards;
+}
+
+@keyframes gh-breathe {
+  0%, 100% { transform: scaleY(1) scaleX(1) rotate(0deg); }
+  45% { transform: scaleY(1.028) scaleX(0.988) rotate(0.7deg); }
+  75% { transform: scaleY(0.992) scaleX(1.008) rotate(-0.6deg); }
+}
+
+@keyframes gh-chomp {
+  0% { transform: scale(1, 1) translateY(0); }
+  22% { transform: scale(1.08, 0.88) translateY(5px); }
+  48% { transform: scale(0.93, 1.12) translateY(-10px) rotate(-2deg); }
+  72% { transform: scale(1.04, 0.95) translateY(2px) rotate(1.2deg); }
+  100% { transform: scale(1, 1) translateY(0); }
+}
+
+@keyframes gh-water {
+  0% { transform: scale(1, 1); filter: brightness(1); }
+  35% { transform: scale(1.04, 0.95); filter: brightness(1.18) drop-shadow(0 0 18px rgba(56, 189, 248, 0.55)); }
+  70% { transform: scale(0.98, 1.05); filter: brightness(1.1); }
+  100% { transform: scale(1, 1); filter: brightness(1); }
+}
+
+@keyframes gh-pop-float {
+  0% { opacity: 0; transform: translate(-50%, 10px) scale(0.9); }
+  18% { opacity: 1; transform: translate(-50%, 0) scale(1.04); }
+  80% { opacity: 1; transform: translate(-50%, -10px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -18px) scale(0.96); }
+}
+
+/* Стадії та XP-прогрес */
+.gh-stage-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gh-stage-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.gh-stage-meta strong {
+  font-size: 0.82rem;
+  color: var(--text-main);
+}
+
+.gh-stage-meta span {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.gh-stage-dots {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.gh-stage-dot {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: var(--radius, 6px);
+  border: 1px solid var(--border-color);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.gh-stage-dot.is-active {
+  border-color: var(--gh-accent);
+  color: #fff;
+  background: var(--gh-glow);
+}
+
+.gh-stage-dot.is-locked {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.gh-xp-track {
+  height: 6px;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.07);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.gh-xp-fill {
+  height: 100%;
+  background: var(--gh-accent);
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+
+.gh-stats-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 24px;
+}
+
+.gh-stat-chips {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.gh-stat-chip {
+  font-size: 0.71rem;
+  padding: 2px 6px;
+  border-radius: var(--radius, 5px);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.gh-stat-chip strong {
+  color: var(--st-c, var(--text-main));
+}
+
+.gh-total-xp {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--gh-accent);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.gh-last-feed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  font-size: 0.78rem;
+  color: var(--text-main);
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: var(--radius, 6px);
+}
+
+.gh-last-feed > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gh-last-feed.is-empty {
+  color: var(--text-muted);
+}
+
+.gh-ago {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.gh-card-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.gh-btn {
+  padding: 7px 10px;
+  font-size: 0.8rem;
+  justify-content: center;
+}
+
+/* Нижній блок: раціон + стрічка годівлі */
+.gh-bottom-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 14px;
+}
+
+.gh-panel {
+  padding: 14px 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius, 8px);
+}
+
+.gh-panel-title {
+  margin: 0 0 10px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.gh-caliber-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.gh-caliber-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius, 6px);
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, transform 0.12s ease;
+}
+
+.gh-caliber-item:hover {
+  border-color: var(--accent, #f59e0b);
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.gh-caliber-item:active {
+  transform: scale(0.98);
+}
+
+.gh-caliber-ico {
+  font-size: 1.25rem;
+  line-height: 1.1;
+}
+
+.gh-caliber-txt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.gh-caliber-txt strong {
+  font-size: 0.82rem;
+  color: var(--text-main);
+}
+
+.gh-caliber-txt span {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  line-height: 1.3;
+}
+
+.gh-feed-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gh-feed-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 9px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: var(--radius, 6px);
+}
+
+.gh-feed-ico {
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
+.gh-feed-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.gh-feed-main strong {
+  font-size: 0.82rem;
+  color: var(--text-main);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gh-feed-main span {
+  font-size: 0.72rem;
+}
+
+.gh-feed-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+}
+
+.gh-feed-xp {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #34d399;
+}
+
+.gh-empty-log {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+@media (max-width: 1080px) {
+  .gh-shelf-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gh-bottom-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .gh-shelf-grid {
+    grid-template-columns: 1fr;
+  }
+  .gh-caliber-grid {
+    grid-template-columns: 1fr;
+  }
+  .gh-stage-viewport {
+    aspect-ratio: 1 / 0.82;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gh-plant-img {
+    animation: none !important;
+  }
+}

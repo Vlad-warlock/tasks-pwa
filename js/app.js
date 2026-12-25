@@ -27,6 +27,7 @@ import { parseQuickTaskInput } from './quick-parser.js';
 import { initCommandPalette, isCommandPaletteOpen, closeCommandPalette } from './command-palette.js';
 import { rescheduleOverdueToToday } from './day-timeline.js';
 import { initStealthShell, syncStealthShell, getInitialView } from './stealth-shell.js';
+import { mountGreenhouseFx, unmountGreenhouseFx } from './greenhouse-fx.js';
 
 const $ = (id) => document.getElementById(id);
 const nowInit = new Date();
@@ -61,7 +62,7 @@ const state = {
   planning: normalizePlanningState(loadJson(STORAGE_PLANNING, null)),
   planningUi: { stage: 'active', sphere: 'Усі', query: '', draftText: '', draftSphere: '', promoteCol: 'Sort', loading: false, composing: false, busyId: '', editingId: '', deleteConfirmId: '' },
   kovcheg: normalizeKovchegState(loadJson(STORAGE_KOVCHEG, null)),
-  kovchegUi: { subtab: 'world', goalDraft: '', planning: false, draftPlan: null },
+  kovchegUi: { subtab: 'greenhouse', goalDraft: '', planning: false, draftPlan: null },
   rulesCategory: 'Усі', rulesType: 'Усі', rulesStatus: 'active', rulesAddingCat: false,
   dayDate: getTodayLocal().date, dayEditHabits: false, mobileDayOpen: { month: false, matrix: false, history: false },
   dashRange: '14', dashTagScope: 'all', quickFilter: 'all', searchQuery: '', editingRow: null, modalChecklist: [],
@@ -76,7 +77,7 @@ const saveJournalCache = () => saveJson(STORAGE_JOURNAL, state.journal);
 const saveRulesCache = () => saveJson(STORAGE_RULES, state.rules);
 const savePlanningCache = () => saveJson(STORAGE_PLANNING, state.planning);
 const saveKovchegCache = () => saveJson(STORAGE_KOVCHEG, state.kovcheg);
-const render = () => { renderAll(state); updateVoiceFabBadge(state); syncStealthShell(state); if (state.activeView === 'planning') planCtrlRef?.loadFromServer(false); };
+const render = () => { renderAll(state); updateVoiceFabBadge(state); syncStealthShell(state); if (state.activeView === 'kovcheg' && (state.kovchegUi?.subtab || 'greenhouse') === 'greenhouse') mountGreenhouseFx(); else unmountGreenhouseFx(); if (state.activeView === 'planning') planCtrlRef?.loadFromServer(false); };
 const isEditingInBoard = () => Boolean(document.activeElement && $('board')?.contains(document.activeElement) && document.activeElement.closest('input, textarea, select, [contenteditable="true"]'));
 const safeBackgroundRender = () => { if (isEditingInBoard()) { deferredRender = true; return; } deferredRender = false; render(); };
 const findTaskByRow = (row) => state.tasks.find((t) => t.row === Number(row));
