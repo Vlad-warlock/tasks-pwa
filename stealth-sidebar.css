@@ -800,14 +800,6 @@ body[data-theme-mode="oled"] {
 
 /* ===== MOBILE CENTER VOICE BUTTON IN TABBAR ===== */
 @media (max-width: 720px) {
-  .mobile-tabbar {
-    grid-template-columns: 1fr 1fr 54px 1fr 1fr !important;
-    align-items: center;
-    gap: 2px;
-  }
-  .mobile-tab-btn {
-    font-size: 11px;
-  }
   .fab-group .fab-voice {
     display: none !important;
   }
@@ -817,10 +809,10 @@ body[data-theme-mode="oled"] {
 }
 
 .mobile-voice-center-btn {
-  width: 44px;
-  height: 44px;
+  width: 46px;
+  height: 46px;
   justify-self: center;
-  margin-top: -12px;
+  margin-top: -10px;
   border-radius: 14px;
   border: 2px solid var(--bg-app);
   background: linear-gradient(135deg, #38bdf8, var(--accent));
@@ -828,6 +820,8 @@ body[data-theme-mode="oled"] {
   display: inline-grid;
   place-items: center;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   box-shadow: 0 8px 20px rgba(56, 189, 248, 0.34);
   flex-shrink: 0;
   transition: transform 140ms ease;

@@ -4,6 +4,7 @@ import { audioFx, haptic } from './fx.js';
 const $ = (id) => document.getElementById(id);
 let lastScrolledStatus = null;
 const MORE_VIEWS = new Set(['calendar', 'dashboard', 'rules', 'kovcheg']);
+const MORE_TAB_LABELS = { calendar: 'Календ.', dashboard: 'Стат.', rules: 'Правила', kovcheg: 'Оранж.' };
 const MOBILE_VIEW_TITLES = {
   board: 'Дошка',
   planning: 'Планування',
@@ -11,7 +12,7 @@ const MOBILE_VIEW_TITLES = {
   rules: 'Правила',
   calendar: 'Календар',
   dashboard: 'Статистика',
-  kovcheg: 'Ковчег'
+  kovcheg: 'Оранжерея'
 };
 
 export function isMobileViewport() {
@@ -81,9 +82,22 @@ export function syncMobileChrome(state, stats) {
   }
 
   document.querySelectorAll('#mobileTabBar [data-view]').forEach((btn) => {
-    btn.classList.toggle('is-active', btn.dataset.view === state.activeView);
+    const active = btn.dataset.view === state.activeView;
+    btn.classList.toggle('is-active', active);
+    if (active) btn.setAttribute('aria-current', 'page');
+    else btn.removeAttribute('aria-current');
   });
-  $('btnMobileMoreTab')?.classList.toggle('is-active', MORE_VIEWS.has(state.activeView));
+  const moreActive = MORE_VIEWS.has(state.activeView);
+  const moreTabBtn = $('btnMobileMoreTab');
+  if (moreTabBtn) {
+    moreTabBtn.classList.toggle('is-active', moreActive);
+    if (moreActive) moreTabBtn.setAttribute('aria-current', 'page');
+    else moreTabBtn.removeAttribute('aria-current');
+  }
+  const moreLabel = $('mobileMoreTabLabel');
+  if (moreLabel) moreLabel.textContent = MORE_TAB_LABELS[state.activeView] || 'Ще';
+  const moreDot = $('tabbarMoreDot');
+  if (moreDot) moreDot.hidden = !moreActive;
 
   document.querySelectorAll('#mobileMoreModal [data-more-view]').forEach((btn) => {
     btn.classList.toggle('is-active', btn.dataset.moreView === state.activeView);
@@ -91,6 +105,10 @@ export function syncMobileChrome(state, stats) {
   document.querySelectorAll('#mobileMoreModal [data-more-sphere]').forEach((btn) => {
     btn.classList.toggle('is-active', btn.dataset.moreSphere === state.activeSphere);
   });
+  for (const sp of SPHERES) {
+    const cnt = document.querySelector(`[data-more-sphere-count="${sp}"]`);
+    if (cnt) cnt.textContent = String(stats.sphereCounts[sp] ?? 0);
+  }
 
   const addFab = $('btnAdd');
   if (addFab) {
@@ -180,9 +198,15 @@ export function clearFilterKey(state, key, onSortChange) {
 export function initMobileUx({ state, render, dayCtrl, openModal, closeModal, closeVoiceModal, onResetTask, onResetSettings, onSortChange }) {
   $('mobileTabBar')?.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-view]');
-    if (!btn || state.activeView === btn.dataset.view) return;
+    if (!btn) return;
+    if (state.activeView === btn.dataset.view) {
+      haptic(6);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     dayCtrl.flush();
     audioFx.playClick();
+    haptic(8);
     state.activeView = btn.dataset.view;
     render();
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -339,14 +363,23 @@ export function initMobileUx({ state, render, dayCtrl, openModal, closeModal, cl
     const dt = Date.now() - touchStart.time;
     touchStart = null;
 
-    if (dt > 550 || Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.45) return;
+    if (dt > 600 || Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.35) return;
     const idx = STATUS_COLUMNS.indexOf(state.activeStatus);
     if (idx === -1) return;
     const nextIdx = dx < 0 ? idx + 1 : idx - 1;
     if (nextIdx < 0 || nextIdx >= STATUS_COLUMNS.length) return;
     state.activeStatus = STATUS_COLUMNS[nextIdx];
     audioFx.playClick();
+    haptic(10);
     render();
+    const activeCol = board.querySelector('.column.is-active');
+    if (activeCol) {
+      const animCls = dx < 0 ? 'is-swipe-from-right' : 'is-swipe-from-left';
+      activeCol.classList.add(animCls);
+      const cleanup = () => activeCol.classList.remove(animCls);
+      activeCol.addEventListener('animationend', cleanup, { once: true });
+      setTimeout(cleanup, 220);
+    }
   }, { passive: true });
 
   board?.addEventListener('toggle', (e) => {

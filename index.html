@@ -20,10 +20,10 @@
   <link rel="stylesheet" href="./day-view.css?v=63">
   <link rel="stylesheet" href="./rules-view.css?v=62">
   <link rel="stylesheet" href="./planning-view.css?v=48">
-  <link rel="stylesheet" href="./mobile.css?v=48">
+  <link rel="stylesheet" href="./mobile.css?v=49">
   <link rel="stylesheet" href="./ai-companion.css?v=48">
   <link rel="stylesheet" href="./responsive.css?v=48">
-  <link rel="stylesheet" href="./stealth-sidebar.css?v=64">
+  <link rel="stylesheet" href="./stealth-sidebar.css?v=65">
   <link rel="stylesheet" href="./kovcheg.css?v=67">
   <link rel="stylesheet" href="./greenhouse.css?v=4">
   <link rel="stylesheet" href="./atlas-theme.css?v=63">
@@ -290,22 +290,22 @@
 
       <nav class="status-tabs" id="statusTabs" aria-label="Колонки статусу">
         <button type="button" class="status-tab" data-status="Sort">
-          <span>Sort</span><span class="tab-badge" data-status-count="Sort">0</span>
+          <span class="col-dot" data-col-dot="Sort" aria-hidden="true"></span><span>Sort</span><span class="tab-badge" data-status-count="Sort">0</span>
         </button>
         <button type="button" class="status-tab" data-status="Short">
-          <span>Short</span><span class="tab-badge" data-status-count="Short">0</span>
+          <span class="col-dot" data-col-dot="Short" aria-hidden="true"></span><span>Short</span><span class="tab-badge" data-status-count="Short">0</span>
         </button>
         <button type="button" class="status-tab" data-status="Mid">
-          <span>Mid</span><span class="tab-badge" data-status-count="Mid">0</span>
+          <span class="col-dot" data-col-dot="Mid" aria-hidden="true"></span><span>Mid</span><span class="tab-badge" data-status-count="Mid">0</span>
         </button>
         <button type="button" class="status-tab" data-status="Long">
-          <span>Long</span><span class="tab-badge" data-status-count="Long">0</span>
+          <span class="col-dot" data-col-dot="Long" aria-hidden="true"></span><span>Long</span><span class="tab-badge" data-status-count="Long">0</span>
         </button>
         <button type="button" class="status-tab is-active" data-status="Фокус">
-          <span>Фокус</span><span class="tab-badge" data-status-count="Фокус">0</span>
+          <span class="col-dot" data-col-dot="Фокус" aria-hidden="true"></span><span>Фокус</span><span class="tab-badge" data-status-count="Фокус">0</span>
         </button>
         <button type="button" class="status-tab" data-status="Готово">
-          <span>Готово</span><span class="tab-badge" data-status-count="Готово">0</span>
+          <span class="col-dot" data-col-dot="Готово" aria-hidden="true"></span><span>Готово</span><span class="tab-badge" data-status-count="Готово">0</span>
         </button>
       </nav>
     </div>
@@ -352,7 +352,8 @@
       <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M3.5 6h13M3.5 10h13M3.5 14h13"/>
       </svg>
-      <span>Ще</span>
+      <span id="mobileMoreTabLabel">Ще</span>
+      <span class="tabbar-more-dot" id="tabbarMoreDot" hidden></span>
     </button>
   </nav>
 
@@ -1031,30 +1032,30 @@
       <div class="modal-body mobile-more-body">
         <div class="mobile-more-grid">
           <button type="button" class="mobile-more-tile" data-more-view="calendar">
-            <span class="mobile-more-ico" aria-hidden="true">◷</span>
-            <span>Календар</span>
+            <span class="mobile-more-tile-top"><span class="mobile-more-ico" aria-hidden="true">◷</span><span>Календар</span></span>
+            <span class="mobile-more-sub">Місяць і дедлайни</span>
           </button>
           <button type="button" class="mobile-more-tile" data-more-view="dashboard">
-            <span class="mobile-more-ico" aria-hidden="true">◔</span>
-            <span>Статистика</span>
+            <span class="mobile-more-tile-top"><span class="mobile-more-ico" aria-hidden="true">◔</span><span>Статистика</span></span>
+            <span class="mobile-more-sub">Прогрес і графіки</span>
           </button>
           <button type="button" class="mobile-more-tile" data-more-view="rules">
-            <span class="mobile-more-ico" aria-hidden="true">✦</span>
-            <span>Правила</span>
+            <span class="mobile-more-tile-top"><span class="mobile-more-ico" aria-hidden="true">✦</span><span>Правила</span></span>
+            <span class="mobile-more-sub">Звички й принципи</span>
           </button>
           <button type="button" class="mobile-more-tile" data-more-view="kovcheg">
-            <span class="mobile-more-ico" aria-hidden="true">🪴</span>
-            <span>Оранжерея</span>
+            <span class="mobile-more-tile-top"><span class="mobile-more-ico" aria-hidden="true">🪴</span><span>Оранжерея</span></span>
+            <span class="mobile-more-sub">Сад і прогресія</span>
           </button>
         </div>
 
         <div class="mobile-more-sec">
           <div class="mobile-more-label">Сфера</div>
           <div class="mobile-more-spheres">
-            <button type="button" class="mobile-more-sphere is-active" data-more-sphere="Усі">Усі</button>
-            <button type="button" class="mobile-more-sphere" data-more-sphere="Крипта">Крипта</button>
-            <button type="button" class="mobile-more-sphere" data-more-sphere="Навчання">Навчання</button>
-            <button type="button" class="mobile-more-sphere" data-more-sphere="Життя">Життя</button>
+            <button type="button" class="mobile-more-sphere is-active" data-more-sphere="Усі"><span>Усі</span><span class="mobile-more-sp-count" data-more-sphere-count="Усі">0</span></button>
+            <button type="button" class="mobile-more-sphere" data-more-sphere="Крипта"><span>Крипта</span><span class="mobile-more-sp-count" data-more-sphere-count="Крипта">0</span></button>
+            <button type="button" class="mobile-more-sphere" data-more-sphere="Навчання"><span>Навчання</span><span class="mobile-more-sp-count" data-more-sphere-count="Навчання">0</span></button>
+            <button type="button" class="mobile-more-sphere" data-more-sphere="Життя"><span>Життя</span><span class="mobile-more-sp-count" data-more-sphere-count="Життя">0</span></button>
           </div>
         </div>
 
@@ -1070,6 +1071,6 @@
 
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js?v=63"></script>
+  <script type="module" src="./js/app.js?v=64"></script>
 </body>
 </html>
