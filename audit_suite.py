@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import py_compile
 import re
 import shutil
 import subprocess
@@ -145,6 +146,23 @@ def check_js_syntax(repo_root: Path = REPO_ROOT) -> CheckResult:
     return CheckResult("JS Syntax (node)", True, f"checked {len(targets)} files")
 
 
+def check_py_syntax(repo_root: Path = REPO_ROOT) -> CheckResult:
+    """Compile-check audit_suite.py and tests/*.py using stdlib py_compile."""
+    targets = [repo_root / "audit_suite.py", *sorted((repo_root / "tests").glob("*.py"))]
+    errors: list[str] = []
+    for path in targets:
+        if not path.is_file():
+            continue
+        try:
+            py_compile.compile(str(path), doraise=True)
+        except py_compile.PyCompileError as exc:
+            rel = path.relative_to(repo_root).as_posix()
+            errors.append(f"{rel}: {exc.msg}")
+    if errors:
+        return CheckResult("Python Syntax", False, "; ".join(errors))
+    return CheckResult("Python Syntax", True, f"checked {len(targets)} files")
+
+
 def run_audit(*, skip_syntax: bool = False) -> list[CheckResult]:
     results = [
         check_loc_limit(),
@@ -154,6 +172,7 @@ def run_audit(*, skip_syntax: bool = False) -> list[CheckResult]:
     ]
     if not skip_syntax:
         results.append(check_js_syntax())
+        results.append(check_py_syntax())
     return results
 
 
