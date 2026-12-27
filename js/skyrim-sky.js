@@ -114,21 +114,26 @@ function projectStars3D(def, cx, cy, sc, rel, idx, isSel, eco) {
   });
 }
 
-function flushPendingEvents(statKey, horizons, pts, cx, cy, color) {
+function flushPendingEvents(statKey, def, horizons, pts, cx, cy, color) {
   if (!cam.pendingEvents.length) return;
   for (let i = cam.pendingEvents.length - 1; i >= 0; i--) {
     const ev = cam.pendingEvents[i];
     if (ev.stat !== statKey) continue;
     cam.pendingEvents.splice(i, 1);
-    const hIdx = ev.horizon ? horizons.findIndex((h) => h.id === ev.horizon) : 0;
-    const pt = pts[hIdx >= 0 ? hIdx : 0] || [cx, cy];
-    const [sx, sy] = pt;
+    const hIdx = ev.horizon ? Math.max(0, horizons.findIndex((h) => h.id === ev.horizon)) : 0;
+    const [sx, sy] = pts[hIdx] || [cx, cy];
     const col = ev.kind === 'supernova' ? '#fde047' : color;
     cam.shockwaves.push({ x: sx, y: sy, color: col, life: 1, maxR: ev.kind === 'supernova' ? 64 : 44 });
-    cam.sparks.push({ x1: sx, y1: sy, x2: cx, y2: cy, color: col, progress: 0, speed: 2.2 });
-    if (ev.kind === 'supernova' || ev.kind === 'goal-done') {
-      spawnSupernovaBurst(sx, sy, col);
+    let bestNb = null, bestD = Math.hypot(sx - cx, sy - cy);
+    for (const [a, b] of def.edges) {
+      const nb = a === hIdx ? b : b === hIdx ? a : -1;
+      const d = nb >= 0 && pts[nb] ? Math.hypot(pts[nb][0] - cx, pts[nb][1] - cy) : bestD;
+      if (d < bestD) { bestD = d; bestNb = pts[nb]; }
     }
+    cam.sparks.push(bestNb
+      ? { x1: sx, y1: sy, x2: bestNb[0], y2: bestNb[1], color: col, progress: 0, speed: 3.1, next: [cx, cy] }
+      : { x1: sx, y1: sy, x2: cx, y2: cy, color: col, progress: 0, speed: 2.3 });
+    if (ev.kind === 'supernova' || ev.kind === 'goal-done') spawnSupernovaBurst(sx, sy, col);
   }
 }
 
@@ -184,7 +189,7 @@ function renderSkyFrame(canvas, ctx, stateCtx, eco) {
     drawMythicSilhouette(ctx, def, cx, cy, sc * 0.96, def.nebula[0], silOp);
 
     const pts = projectStars3D(def, cx, cy, sc, lay.rel, idx, isSel, eco);
-    flushPendingEvents(st.key, horizons, pts, cx, cy, st.color);
+    flushPendingEvents(st.key, def, horizons, pts, cx, cy, st.color);
 
     const starMeta = pts.map((_, sIdx) => {
       const hObj = horizons[sIdx] || null;
@@ -345,7 +350,8 @@ export function mountSkyrimSky(canvas, stateCtx) {
       const sp = cam.sparks[i];
       sp.progress += dt * sp.speed;
       if (sp.progress >= 1) {
-        cam.shockwaves.push({ x: sp.x2, y: sp.y2, color: sp.color, life: 0.72, maxR: 30 });
+        if (sp.next) cam.sparks.push({ x1: sp.x2, y1: sp.y2, x2: sp.next[0], y2: sp.next[1], color: sp.color, progress: 0, speed: 2.8 });
+        else cam.shockwaves.push({ x: sp.x2, y: sp.y2, color: sp.color, life: 0.72, maxR: 30 });
         cam.sparks.splice(i, 1);
       }
     }

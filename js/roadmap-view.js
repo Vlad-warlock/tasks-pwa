@@ -489,12 +489,10 @@ export function createRoadmapHandlers({ state, render, saveCache, syncKovcheg, e
     const nextVision = String(area.value || '').trim().slice(0, 400);
     const cell = ensureCell(state.kovcheg, stat, horizon);
     if (cell.vision === nextVision) return true;
-    cell.vision = nextVision;
-    state.kovcheg.updatedAt = Date.now();
-    syncKovcheg();
+    cell.vision = nextVision; state.kovcheg.updatedAt = Date.now(); syncKovcheg();
+    if (nextVision) triggerStarEvent({ stat, horizon, kind: 'goal-add' });
     showToast('Візію збережено', 'success');
     return true;
   }
-
   return { handleAction, handleSubmit, handleChange, stepSphere, stepHorizon, toggleGoalById };
 }
