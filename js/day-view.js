@@ -4,7 +4,7 @@ import { audioFx } from './fx.js';
 import { renderRitualCarryBtn, renderDayTimelineCard } from './day-timeline.js';
 import { renderDayDiaryCard, runDayDiaryAnalysis, clearDayDiaryAnalysis, toggleDayDiaryDictation } from './day-diary.js';
 import { renderDayGlassCard, renderDayCyclesCard, handleDayGlassAction } from './day-glass.js';
-import { renderNextEventCard, renderUpcomingDeadlinesCard, renderQuickNoteBar, handleDayFeedAction, handleQuickNoteSubmit } from './day-feed.js';
+import { renderNextEventCard, renderUpcomingDeadlinesCard, renderQuickNoteBar, renderSphereBalanceCard, handleDayFeedAction, handleQuickNoteSubmit } from './day-feed.js';
 import {
   DEFAULT_HABITS,
   createDefaultJournal,
@@ -240,6 +240,7 @@ export function renderDayView(state, nowInfo) {
         ${editorHtml}
         <div class="habits-list">${habitsListHtml}</div>
       </section>
+      ${renderSphereBalanceCard(state, nowInfo)}
       ${renderQuickNoteBar(entry, dateStr)}
       ${renderDayTimelineCard(state, dateStr, nowInfo, Boolean(openMap.timeline))}`;
 

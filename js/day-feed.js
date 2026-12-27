@@ -183,3 +183,45 @@ export function handleQuickNoteSubmit(form, { state, render, sendDay, onToast })
   if (onToast) onToast('Записано в щоденник', 'success');
   return true;
 }
+
+export function renderSphereBalanceCard(state, nowInfo) {
+  const tasks = state.tasks || [];
+  if (!tasks.length) return '';
+
+  const spheres = ['Крипта', 'Навчання', 'Життя'];
+  let dipCount = 0;
+
+  const tilesHtml = spheres.map((sp) => {
+    const items = tasks.filter((t) => t.sphere === sp);
+    const done = items.filter((t) => t.done).length;
+    const active = items.length - done;
+    const overdue = items.filter((t) => !t.done && t.deadline && t.deadline < nowInfo.date).length;
+    const pct = items.length ? Math.round((done / items.length) * 100) : 0;
+    const isDip = overdue > 0 || (active > 0 && done === 0);
+    if (isDip) dipCount += 1;
+    const subText = overdue > 0 ? `${overdue} простр.` : items.length ? `${done}/${items.length} закр.` : 'Порожньо';
+
+    return `
+      <button type="button" class="sb-tile${isDip ? ' is-dip' : ''}" data-action="jump-sphere" data-sphere="${escapeHtml(sp)}">
+        <div class="sb-head">
+          <span class="sb-name"><span class="sb-dot" data-sphere="${escapeHtml(sp)}"></span>${escapeHtml(sp)}</span>
+          ${isDip ? '<span class="sb-dip" title="Є прострочені або 0 закритих">!</span>' : ''}
+        </div>
+        <div class="sb-bar"><span class="sb-bar-fill" data-sphere="${escapeHtml(sp)}" style="width:${pct}%"></span></div>
+        <div class="sb-sub${overdue > 0 ? ' is-overdue' : ''}">${escapeHtml(subText)}</div>
+      </button>`;
+  }).join('');
+
+  const statusHint = dipCount > 0
+    ? `<span class="sb-head-alert">${dipCount} потребує уваги</span>`
+    : '<span class="day-hint">Рівно</span>';
+
+  return `
+    <section class="day-card day-balance-card">
+      <div class="day-card-head">
+        <h3 class="day-card-title">Баланс сфер</h3>
+        ${statusHint}
+      </div>
+      <div class="sphere-balance-grid">${tilesHtml}</div>
+    </section>`;
+}
