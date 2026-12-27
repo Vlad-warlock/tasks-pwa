@@ -134,3 +134,45 @@ export function formatRepeatBadge(repeat) {
   }
   return '';
 }
+
+function parseIsoParts(dateStr) {
+  const m = String(dateStr || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+}
+
+export function doesRepeatOccurOnDate(baseDeadline, repeat, dateStr, todayStr = '') {
+  if (!repeat || !repeat.type || repeat.type === 'none') return false;
+  const target = parseIsoParts(dateStr);
+  if (!target) return false;
+  const baseStr = baseDeadline || todayStr;
+  if (!baseStr) return false;
+  if (baseDeadline ? dateStr <= baseDeadline : dateStr < baseStr) return false;
+
+  const base = parseIsoParts(baseStr);
+  if (!base) return false;
+  const targetUtc = Date.UTC(target[0], target[1] - 1, target[2]);
+  const baseUtc = Date.UTC(base[0], base[1] - 1, base[2]);
+  const diffDays = Math.round((targetUtc - baseUtc) / 86400000);
+  if (baseDeadline ? diffDays <= 0 : diffDays < 0) return false;
+
+  if (repeat.type === 'daily') return true;
+  if (repeat.type === 'every_n') {
+    const step = Math.max(1, parseInt(repeat.value, 10) || 1);
+    return diffDays % step === 0;
+  }
+  if (repeat.type === 'weekly') {
+    const dt = new Date(targetUtc);
+    const isoWd = dt.getUTCDay() === 0 ? 7 : dt.getUTCDay();
+    const days = String(repeat.value || '').split(',').map(Number).filter((d) => d >= 1 && d <= 7);
+    if (days.length) return days.includes(isoWd);
+    const baseDt = new Date(baseUtc);
+    const baseWd = baseDt.getUTCDay() === 0 ? 7 : baseDt.getUTCDay();
+    return isoWd === baseWd;
+  }
+  if (repeat.type === 'monthly') {
+    const wantedDay = Math.max(1, Math.min(31, parseInt(repeat.value, 10) || base[2]));
+    const lastDay = new Date(Date.UTC(target[0], target[1], 0)).getUTCDate();
+    return target[2] === Math.min(wantedDay, lastDay);
+  }
+  return false;
+}

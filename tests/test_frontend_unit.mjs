@@ -8,7 +8,7 @@ import {
 } from '../js/utils.js';
 import {
   parseTaskMeta, serializeTaskMeta, toggleChecklistItemInRaw,
-  formatRepeatBadge, extractTags
+  formatRepeatBadge, extractTags, doesRepeatOccurOnDate
 } from '../js/notes-meta.js';
 import { parseQuickTaskInput } from '../js/quick-parser.js';
 import {
@@ -114,6 +114,15 @@ test('notes-meta.js: parse, serialize roundtrip, tags, checklist toggle, repeat 
   assert.equal(formatRepeatBadge({ type: 'daily' }), 'щодня');
   assert.equal(formatRepeatBadge({ type: 'every_n', value: '4' }), 'кожні 4 дн');
   assert.deepEqual(extractTags('#a #A #b/c'), ['#a', '#b/c']);
+
+  // Calendar repeat projection (future dates strictly after baseDeadline)
+  assert.equal(doesRepeatOccurOnDate('2026-12-27', { type: 'daily', value: '' }, '2026-12-27'), false);
+  assert.equal(doesRepeatOccurOnDate('2026-12-27', { type: 'daily', value: '' }, '2026-12-28'), true);
+  assert.equal(doesRepeatOccurOnDate('2026-12-27', { type: 'weekly', value: '1,3,5' }, '2026-12-28'), true);
+  assert.equal(doesRepeatOccurOnDate('2026-12-27', { type: 'weekly', value: '1,3,5' }, '2026-12-29'), false);
+  assert.equal(doesRepeatOccurOnDate('2026-12-27', { type: 'every_n', value: '3' }, '2026-12-30'), true);
+  assert.equal(doesRepeatOccurOnDate('2026-12-27', { type: 'every_n', value: '3' }, '2026-12-29'), false);
+  assert.equal(doesRepeatOccurOnDate('2027-01-31', { type: 'monthly', value: '31' }, '2027-02-28'), true);
 });
 
 test('quick-parser.js: natural dates, time, priority, sphere, tags, edge inputs', () => {

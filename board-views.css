@@ -187,12 +187,17 @@ progress.tm-progress::-webkit-progress-value { background: var(--amber); border-
 
 /* Режим «Календар» */
 .calendar-view { display: flex; flex-direction: column; gap: 12px; max-width: 1320px; margin: 0 auto; width: 100%; }
-.cal-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cal-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.cal-toolbar-right { display: flex; align-items: center; gap: 8px; }
+.cal-mode-switch { display: inline-flex; align-items: center; padding: 2px; border-radius: var(--radius); background: var(--bg-panel); border: 1px solid var(--border-color); }
+.cal-mode-btn { height: 26px; padding: 0 9px; border: none; border-radius: calc(var(--radius) - 2px); background: transparent; color: var(--text-muted); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.cal-mode-btn.is-active { background: var(--accent-soft-strong); color: var(--text-main); }
 .cal-nav-group { display: flex; align-items: center; gap: 8px; }
 .cal-month-title { margin: 0; font-size: 16px; font-weight: 700; min-width: 140px; text-align: center; }
 .cal-weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .cal-wd-head { text-align: center; font-size: 11.5px; font-weight: 600; color: var(--text-muted); padding: 4px 0; }
 .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.cal-grid.is-week-mode .cal-cell { min-height: 220px; }
 .cal-cell {
   min-height: 96px;
   padding: 6px;
@@ -231,6 +236,8 @@ progress.tm-progress::-webkit-progress-value { background: var(--amber); border-
 .cal-task-chip[data-sphere="Життя"] { border-left: 2.5px solid var(--success); }
 .cal-task-chip.is-overdue { background: var(--danger-bg); border-color: var(--danger-border); color: #fda4af; }
 .cal-task-chip.is-done { opacity: 0.5; text-decoration: line-through; }
+.cal-task-chip.is-repeat-proj { border-style: dashed; opacity: 0.82; }
+.cal-chip-rep { color: #c7d2fe; font-size: 10.5px; flex-shrink: 0; }
 .cal-chip-time { color: var(--text-dim); font-size: 10px; flex-shrink: 0; }
 .cal-chip-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cal-more { font-size: 10.5px; color: var(--text-dim); padding-left: 4px; }

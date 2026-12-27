@@ -14,6 +14,7 @@ import { parseTaskMeta, serializeTaskMeta } from './notes-meta.js';
 import { audioFx, initTactile3D } from './fx.js';
 import { initTimersDock } from './timers-dock.js';
 import { apiListTasks, hasValidConfig, loadPendingQueue, enqueueOfflineOrSend, flushQueue } from './api.js';
+import { handleCalendarAction } from './views.js';
 import { setSyncIndicator, updateLastSyncText, showToast, openModal, closeModal, renderAll } from './ui.js';
 import { initMobileUx, clearFilterKey } from './mobile-ux.js';
 import { initPwaTools, updateOfflineIndicator } from './pwa-tools.js';
@@ -371,16 +372,7 @@ function bindEvents() {
       else if (act === 'add-on-date') openTaskModal(appCtx, null, { defaultDate: actEl.dataset.date });
       else if (act === 'add-on-slot') { openTaskModal(appCtx, null, { defaultDate: actEl.dataset.date }); const ft = $('fieldTime'); if (ft) ft.value = actEl.dataset.time || ''; }
       else if (act === 'carry-overdue-today') rescheduleOverdueToToday({ state, saveCache, render, syncCallbacks, showToast });
-      else if (act === 'cal-select-day') { state.calSelectedDate = actEl.dataset.date; audioFx.playClick(); render(); }
-      else if (act === 'cal-prev' || act === 'cal-next') {
-        if (act === 'cal-prev') { if (--state.calMonth < 0) { state.calMonth = 11; state.calYear--; } }
-        else { if (++state.calMonth > 11) { state.calMonth = 0; state.calYear++; } }
-        const ym = `${state.calYear}-${String(state.calMonth + 1).padStart(2, '0')}`;
-        const today = getTodayLocal().date;
-        if (!state.calSelectedDate?.startsWith(ym)) state.calSelectedDate = today.startsWith(ym) ? today : `${ym}-01`;
-        render();
-      }
-      else if (act === 'cal-today') { const d = new Date(); state.calYear = d.getFullYear(); state.calMonth = d.getMonth(); state.calSelectedDate = getTodayLocal().date; render(); }
+      else if (handleCalendarAction(act, actEl, state, getTodayLocal)) { audioFx.playClick(); render(); }
       else if (act === 'jump-sphere') { state.activeSphere = actEl.dataset.sphere; state.activeView = 'board'; audioFx.playClick(); render(); }
       else if (act === 'jump-tag') { state.activeTag = actEl.dataset.tag || ''; state.activeView = 'board'; audioFx.playClick(); render(); }
       else if (act === 'open-kovcheg') { state.activeView = 'kovcheg'; state.kovchegUi.subtab = 'bridge'; audioFx.playClick(); render(); }
