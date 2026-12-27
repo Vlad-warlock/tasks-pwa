@@ -32,7 +32,8 @@ import {
 import {
   renderRoadmapMapTab, renderRoadmapHorizonsTab, getAllRoadmapHorizons, getRoadmapStats, createRoadmapHandlers
 } from '../js/roadmap-view.js';
-import { CONSTELLATIONS } from '../js/constellation-map.js';
+import { CONSTELLATIONS, getHorizonStarStatus } from '../js/constellation-map.js';
+import { computeSafeSkyMetrics } from '../js/skyrim-sky.js';
 
 test('utils.js: XSS escaping and URL allowlists', () => {
   assert.equal(
@@ -437,11 +438,42 @@ test('kovcheg-store, constellation-map & roadmap-view: 8 constellations, zoom, c
   });
   assert.equal(hdl.handleAction('rm-toggle-inspector', { dataset: {} }), true);
   assert.equal(stMock.kovchegUi.inspectorCollapsed, false);
+  assert.equal(stMock.kovchegUi.inspectorJustOpened, true);
   assert.equal(strictAudio.clicks, 1);
+  assert.equal(hdl.handleAction('rm-toggle-sky-sound', { dataset: {} }), true);
+  assert.equal(stMock.prefs.skySoundEnabled, true);
+  assert.equal(hdl.handleAction('rm-toggle-sky-sound', { dataset: {} }), true);
+  assert.equal(stMock.prefs.skySoundEnabled, false);
   assert.equal(hdl.handleAction('rm-sky-mode', { dataset: { mode: 'zoom' } }), true);
   assert.equal(hdl.handleAction('rm-step-horizon', { dataset: { dir: '1' } }), true);
   assert.equal(stMock.kovchegUi.selectedHorizon, '1y');
   assert.equal(hdl.handleAction('rm-sky-mode', { dataset: { mode: 'panorama' } }), true);
   assert.equal(stMock.kovchegUi.inspectorCollapsed, true);
-  assert.ok(renders >= 4);
+  assert.ok(renders >= 6);
+});
+
+test('constellation-map & skyrim-sky: 4 star states, safe-area HUD clearance & sound button', () => {
+  const emptySt = getHorizonStarStatus({ vision: '', goals: [] });
+  assert.equal(emptySt.state, 'empty');
+  assert.equal(emptySt.filled, false);
+  assert.equal(emptySt.inProgress, false);
+
+  const plannedSt = getHorizonStarStatus({ vision: 'Портфель', goals: [{ id: '1', text: 'Крок', done: false }] });
+  assert.equal(plannedSt.state, 'planned');
+  assert.equal(plannedSt.filled, true);
+  assert.equal(plannedSt.inProgress, false);
+
+  const progSt = getHorizonStarStatus({ vision: '', goals: [{ id: '1', text: 'А', done: true }, { id: '2', text: 'Б', done: false }] });
+  assert.equal(progSt.state, 'planned');
+  assert.equal(progSt.inProgress, true);
+
+  const doneSt = getHorizonStarStatus({ vision: '', goals: [{ id: '1', text: 'А', done: true }] });
+  assert.equal(doneSt.state, 'completed');
+  assert.equal(doneSt.completed, true);
+
+  for (const [w, h, hudH] of [[1280, 620, 154], [1024, 540, 154], [375, 430, 108]]) {
+    const m = computeSafeSkyMetrics(w, h, hudH);
+    const lowestStarY = m.baseCy + 0.96 * m.baseArcScale;
+    assert.ok(lowestStarY < h - m.safeBottom, `bottom star (${lowestStarY}) overlaps HUD (${h - m.safeBottom}) at ${w}x${h}`);
+  }
 });

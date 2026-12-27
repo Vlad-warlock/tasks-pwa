@@ -11,7 +11,7 @@ import {
   getRoadmapStats, getAllRoadmapHorizons, renderRoadmapMapTab, renderRoadmapHorizonsTab, createRoadmapHandlers
 } from './roadmap-view.js';
 import { playCelestialChime } from './constellation-map.js';
-import { mountSkyrimSky, unmountSkyrimSky } from './skyrim-sky.js';
+import { mountSkyrimSky, unmountSkyrimSky, triggerStarEvent } from './skyrim-sky.js';
 
 export function renderKovchegView(state, nowInfo = getTodayLocal()) {
   const kov = state.kovcheg;
@@ -68,7 +68,10 @@ export function createKovchegController({ board, state, render, saveCache, saveK
     } else if (toastPrefix) {
       showToast(`${stInfo.name}: +${res.xp} XP${windTag}`, 'success');
     }
-    if (state.activeView === 'kovcheg') render();
+    if (state.activeView === 'kovcheg') {
+      triggerStarEvent({ stat: res.stats?.[0] || 'discipline', kind: res.leveledUp ? 'supernova' : 'xp' });
+      render();
+    }
   }
 
   function onTaskCompleted(task) {
@@ -160,7 +163,7 @@ export function createKovchegController({ board, state, render, saveCache, saveK
       skyMode: ui.skyMode || 'panorama',
       inspectorCollapsed: Boolean(ui.inspectorCollapsed),
       fx3d: state.prefs?.fx3d !== false,
-      soundEnabled: state.prefs?.soundEnabled !== false,
+      soundEnabled: Boolean(state.prefs?.skySoundEnabled),
       onSelectSphere: (stat, nextMode) => {
         if (STAT_MAP[stat]) state.kovchegUi.selectedStat = stat;
         if (nextMode) state.kovchegUi.skyMode = nextMode;
@@ -169,6 +172,7 @@ export function createKovchegController({ board, state, render, saveCache, saveK
       onSelectStar: (stat, horizon) => {
         if (STAT_MAP[stat]) state.kovchegUi.selectedStat = stat;
         state.kovchegUi.selectedHorizon = horizon;
+        if (state.kovchegUi.inspectorCollapsed) state.kovchegUi.inspectorJustOpened = true;
         state.kovchegUi.inspectorCollapsed = false;
         render();
       },
@@ -185,6 +189,7 @@ export function createKovchegController({ board, state, render, saveCache, saveK
         render();
       }
     });
+    if (state.kovchegUi?.inspectorJustOpened) state.kovchegUi.inspectorJustOpened = false;
   }
 
   function handleKeydown(e) {
@@ -200,7 +205,7 @@ export function createKovchegController({ board, state, render, saveCache, saveK
     if (e.key === 'Enter') {
       e.preventDefault();
       state.kovchegUi.skyMode = 'zoom';
-      playCelestialChime('zoom', state.prefs?.soundEnabled !== false);
+      playCelestialChime('zoom', Boolean(state.prefs?.skySoundEnabled));
       render();
       return true;
     }
@@ -211,7 +216,7 @@ export function createKovchegController({ board, state, render, saveCache, saveK
     if (state.kovchegUi?.skyMode && state.kovchegUi.skyMode !== 'panorama') {
       state.kovchegUi.skyMode = 'panorama';
       state.kovchegUi.inspectorCollapsed = true;
-      playCelestialChime('glide', state.prefs?.soundEnabled !== false);
+      playCelestialChime('glide', Boolean(state.prefs?.skySoundEnabled));
       render();
       return true;
     }

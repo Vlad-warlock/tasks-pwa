@@ -40,6 +40,7 @@ function sanitizeImportedPrefs(rawPrefs, currentPrefs) {
   const next = { ...currentPrefs };
   if (!rawPrefs || typeof rawPrefs !== 'object') return next;
   if (typeof rawPrefs.soundEnabled === 'boolean') next.soundEnabled = rawPrefs.soundEnabled;
+  if (typeof rawPrefs.skySoundEnabled === 'boolean') next.skySoundEnabled = rawPrefs.skySoundEnabled;
   if (typeof rawPrefs.fx3d === 'boolean') next.fx3d = rawPrefs.fx3d;
   if (typeof rawPrefs.botCompanion === 'boolean') next.botCompanion = rawPrefs.botCompanion;
   if (typeof rawPrefs.hideFocusBanner === 'boolean') next.hideFocusBanner = rawPrefs.hideFocusBanner;

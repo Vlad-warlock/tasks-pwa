@@ -1,11 +1,12 @@
 // Модуль «Мапа розвитку»: Повноекранне небо сузірʼїв Skyrim + скляний інспектор + гнучкі горизонти
-import { escapeHtml } from './utils.js';
+import { escapeHtml, saveJson, STORAGE_PREFS } from './utils.js';
 import { apiPost, hasValidConfig } from './api.js';
 import {
   KOVCHEG_STATS, STAT_MAP, ROADMAP_HORIZON_KEYS,
   getStatProgress, normalizeRoadmap, sanitizeCustomHorizons, buildFallbackIslandPlan
 } from './kovcheg-store.js';
 import { CONSTELLATIONS, renderMiniConstellation, playCelestialChime } from './constellation-map.js';
+import { triggerStarEvent } from './skyrim-sky.js';
 
 export const ROADMAP_HORIZONS = [
   { id: '6m', label: '6 місяців', short: '6 міс', star: '6м', col: 'Short', weight: 6 },
@@ -22,13 +23,10 @@ export const PRESET_CUSTOM_HORIZONS = [
   { id: '20y', label: '20 років', short: '20 р.', star: '20р', col: 'Long', weight: 240 }
 ];
 
-const HORIZON_WEIGHTS = Object.fromEntries(
-  [...ROADMAP_HORIZONS, ...PRESET_CUSTOM_HORIZONS].map((h) => [h.id, h.weight])
-);
+const HORIZON_WEIGHTS = Object.fromEntries([...ROADMAP_HORIZONS, ...PRESET_CUSTOM_HORIZONS].map((h) => [h.id, h.weight]));
 
 export function getAllRoadmapHorizons(roadmap) {
-  const custom = sanitizeCustomHorizons(roadmap?._horizons);
-  return [...ROADMAP_HORIZONS, ...custom].sort((a, b) => (HORIZON_WEIGHTS[a.id] || 999) - (HORIZON_WEIGHTS[b.id] || 999));
+  return [...ROADMAP_HORIZONS, ...sanitizeCustomHorizons(roadmap?._horizons)].sort((a, b) => (HORIZON_WEIGHTS[a.id] || 999) - (HORIZON_WEIGHTS[b.id] || 999));
 }
 
 export function getRoadmapStats(roadmap) {
@@ -37,8 +35,7 @@ export function getRoadmapStats(roadmap) {
   let filledHorizons = 0, totalGoals = 0, doneGoals = 0;
   for (const st of KOVCHEG_STATS) {
     for (const h of horizons) {
-      const cell = rm[st.key]?.[h.id];
-      const gList = cell?.goals || [];
+      const cell = rm[st.key]?.[h.id], gList = cell?.goals || [];
       if (cell?.vision || gList.length) filledHorizons++;
       totalGoals += gList.length;
       doneGoals += gList.filter((g) => g.done).length;
@@ -48,35 +45,28 @@ export function getRoadmapStats(roadmap) {
 }
 
 function renderGoalRow(statKey, horizonId, goal) {
-  return `
-    <div class="rm-goal-row${goal.done ? ' is-done' : ''}">
-      <button type="button" class="rm-goal-check${goal.done ? ' is-checked' : ''}" data-action="rm-toggle-goal" data-stat="${escapeHtml(statKey)}" data-horizon="${escapeHtml(horizonId)}" data-goal-id="${escapeHtml(goal.id)}" aria-label="${goal.done ? 'Зняти виконання' : 'Позначити виконаною'}">${goal.done ? '✓' : ''}</button>
+  const s = escapeHtml(statKey), h = escapeHtml(horizonId), id = escapeHtml(goal.id);
+  const promo = goal.sentToBoard
+    ? '<span class="rm-sent-badge">На дошці</span>'
+    : `<button type="button" class="rm-promote-btn" data-action="rm-promote-goal" data-stat="${s}" data-horizon="${h}" data-goal-id="${id}">У задачі</button>`;
+  return `<div class="rm-goal-row${goal.done ? ' is-done' : ''}">
+      <button type="button" class="rm-goal-check${goal.done ? ' is-checked' : ''}" data-action="rm-toggle-goal" data-stat="${s}" data-horizon="${h}" data-goal-id="${id}" aria-label="${goal.done ? 'Зняти виконання' : 'Позначити виконаною'}">${goal.done ? '✓' : ''}</button>
       <span class="rm-goal-text">${escapeHtml(goal.text)}</span>
-      <span class="rm-goal-actions">
-        ${goal.sentToBoard
-          ? '<span class="rm-sent-badge">На дошці</span>'
-          : `<button type="button" class="rm-promote-btn" data-action="rm-promote-goal" data-stat="${escapeHtml(statKey)}" data-horizon="${escapeHtml(horizonId)}" data-goal-id="${escapeHtml(goal.id)}">У задачі</button>`}
-        <button type="button" class="rm-del-btn" data-action="rm-delete-goal" data-stat="${escapeHtml(statKey)}" data-horizon="${escapeHtml(horizonId)}" data-goal-id="${escapeHtml(goal.id)}" title="Видалити ціль" aria-label="Видалити ціль">×</button>
-      </span>
+      <span class="rm-goal-actions">${promo}<button type="button" class="rm-del-btn" data-action="rm-delete-goal" data-stat="${s}" data-horizon="${h}" data-goal-id="${id}" title="Видалити ціль" aria-label="Видалити ціль">×</button></span>
     </div>`;
 }
 
 function renderHorizonEditor(st, horizonObj, hData) {
-  const vision = String(hData?.vision || '');
-  const goals = Array.isArray(hData?.goals) ? hData.goals : [];
+  const vision = String(hData?.vision || ''), goals = Array.isArray(hData?.goals) ? hData.goals : [];
   const goalsHtml = goals.length
     ? `<div class="rm-goals-list">${goals.map((g) => renderGoalRow(st.key, horizonObj.id, g)).join('')}</div>`
     : '<div class="rm-goals-empty">Конкретні кроки ще не додані — додайте ціль або натисніть «Розкласти ШІ»</div>';
-
-  return `
-    <div class="rm-editor" data-stat="${escapeHtml(st.key)}" data-horizon="${escapeHtml(horizonObj.id)}">
-      <textarea class="rm-vision-input" rows="3" maxlength="400" data-rm-vision="1" data-stat="${escapeHtml(st.key)}" data-horizon="${escapeHtml(horizonObj.id)}" placeholder="Візія в сфері «${escapeHtml(st.short)}» на ${escapeHtml(horizonObj.label)}…" aria-label="Візія: ${escapeHtml(st.name)} (${escapeHtml(horizonObj.label)})">${escapeHtml(vision)}</textarea>
-      <div class="rm-steps-head">
-        <span>Конкретні кроки</span>
-        <span class="tabular">${goals.filter((g) => g.done).length}/${goals.length}</span>
-      </div>
+  const s = escapeHtml(st.key), h = escapeHtml(horizonObj.id);
+  return `<div class="rm-editor" data-stat="${s}" data-horizon="${h}">
+      <textarea class="rm-vision-input" rows="3" maxlength="400" data-rm-vision="1" data-stat="${s}" data-horizon="${h}" placeholder="Візія в сфері «${escapeHtml(st.short)}» на ${escapeHtml(horizonObj.label)}…" aria-label="Візія: ${escapeHtml(st.name)} (${escapeHtml(horizonObj.label)})">${escapeHtml(vision)}</textarea>
+      <div class="rm-steps-head"><span>Конкретні кроки</span><span class="tabular">${goals.filter((g) => g.done).length}/${goals.length}</span></div>
       ${goalsHtml}
-      <form class="rm-add-form" data-rm-form="add-goal" data-stat="${escapeHtml(st.key)}" data-horizon="${escapeHtml(horizonObj.id)}">
+      <form class="rm-add-form" data-rm-form="add-goal" data-stat="${s}" data-horizon="${h}">
         <input type="text" class="rm-add-input" name="goalText" maxlength="140" placeholder="+ Додати ціль на ${escapeHtml(horizonObj.short)}…" autocomplete="off">
         <button type="submit" class="btn btn-secondary rm-add-btn">Додати</button>
       </form>
@@ -109,20 +99,14 @@ function renderHorizonTabsBar(horizons, selectedHorizon, sphereRm, pickerOpen) {
 
   const existingIds = new Set(horizons.map((h) => h.id));
   const presets = PRESET_CUSTOM_HORIZONS.filter((p) => !existingIds.has(p.id));
-  const pickerHtml = pickerOpen && canAddMore ? `
-    <div class="rm-hpicker">
-      <div class="rm-hpicker-presets">
-        ${presets.map((p) => `<button type="button" class="rm-preset-btn" data-action="rm-add-preset-horizon" data-preset="${escapeHtml(p.id)}">+ ${escapeHtml(p.label)}</button>`).join('')}
-      </div>
+  const pickerHtml = pickerOpen && canAddMore ? `<div class="rm-hpicker">
+      <div class="rm-hpicker-presets">${presets.map((p) => `<button type="button" class="rm-preset-btn" data-action="rm-add-preset-horizon" data-preset="${escapeHtml(p.id)}">+ ${escapeHtml(p.label)}</button>`).join('')}</div>
       <form class="rm-add-form" data-rm-form="add-horizon">
         <input type="text" class="rm-add-input" name="horizonLabel" maxlength="24" placeholder="Свій горизонт (напр. 2 тижні, До 35 р.)…" autocomplete="off">
         <button type="submit" class="btn btn-secondary rm-add-btn">Додати</button>
       </form>
     </div>` : '';
-
-  return `
-    <div class="rm-horizon-tabs" role="tablist" aria-label="Горизонти плану">${tabsHtml}${addBtn}</div>
-    ${pickerHtml}`;
+  return `<div class="rm-horizon-tabs" role="tablist" aria-label="Горизонти плану">${tabsHtml}${addBtn}</div>${pickerHtml}`;
 }
 
 export function renderRoadmapMapTab(state, kov, ark) {
@@ -138,7 +122,12 @@ export function renderRoadmapMapTab(state, kov, ark) {
   const rmStats = getRoadmapStats(rm);
   const skyMode = ui.skyMode || (ui.zoomed ? 'zoom' : 'panorama');
   const collapsed = Boolean(ui.inspectorCollapsed);
+  const entering = Boolean(ui.inspectorJustOpened);
+  const skySoundOn = Boolean(state.prefs?.skySoundEnabled);
   const isBusy = ui.aiBusyStat === selectedStat;
+  const soundSvg = skySoundOn
+    ? '<svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M3 8h3.5L11 4v12l-4.5-4H3V8zm10.5-1.5a5 5 0 0 1 0 7m2.2-9.2a8 8 0 0 1 0 11.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    : '<svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M3 8h3.5L11 4v12l-4.5-4H3V8zm10.5 1.5 4 4m0-4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
   const isZoom = skyMode === 'zoom';
   const navRowHtml = isZoom
@@ -165,9 +154,12 @@ export function renderRoadmapMapTab(state, kov, ark) {
             <button type="button" class="sky-mode-btn${skyMode === 'overview' ? ' is-active' : ''}" data-action="rm-sky-mode" data-mode="overview">Усе небо</button>
           </div>
           <span class="sky-hint">${hintText}</span>
-          ${collapsed
-            ? '<button type="button" class="sky-mode-btn sky-open-insp-btn" data-action="rm-toggle-inspector">« Відкрити план</button>'
-            : ''}
+          <div class="sky-hud-top-actions">
+            <button type="button" class="sky-mode-btn sky-sound-btn${skySoundOn ? ' is-active' : ''}" data-action="rm-toggle-sky-sound" title="${skySoundOn ? 'Вимкнути звук космосу' : 'Увімкнути звук космосу'}" aria-label="${skySoundOn ? 'Вимкнути звук космосу' : 'Увімкнути звук космосу'}" aria-pressed="${skySoundOn ? 'true' : 'false'}">${soundSvg}</button>
+            ${collapsed
+              ? '<button type="button" class="sky-mode-btn sky-open-insp-btn" data-action="rm-toggle-inspector">« Відкрити план</button>'
+              : ''}
+          </div>
         </div>
 
         <div class="sky-hud-bottom">
@@ -193,7 +185,7 @@ export function renderRoadmapMapTab(state, kov, ark) {
       </div>
 
       ${collapsed ? '' : `
-      <aside class="kov-card rm-inspector sky-inspector" style="--st-color:${st.color}">
+      <aside class="kov-card rm-inspector sky-inspector${entering ? ' is-entering' : ''}" style="--st-color:${st.color}">
         <div class="rm-insp-head">
           <div class="rm-insp-emblem">${renderMiniConstellation(selectedStat, kov, horizons, 48)}</div>
           <div class="rm-insp-meta">
@@ -302,7 +294,7 @@ function applyDecomposedSteps(kov, statKey, stages) {
 
 export function createRoadmapHandlers({ state, render, saveCache, syncKovcheg, enqueueAction, showToast, audioFx, nextTempRow }) {
   const findHorizon = (hId) => getAllRoadmapHorizons(state.kovcheg?.roadmap).find((h) => h.id === hId) || null;
-  const sfxOn = () => state.prefs?.soundEnabled !== false;
+  const sfxOn = () => Boolean(state.prefs?.skySoundEnabled);
   const finish = (doSync = false, sound = 'click') => {
     if (doSync) { state.kovcheg.updatedAt = Date.now(); syncKovcheg(); }
     if (sound === 'glide' || sound === 'zoom' || sound === 'star' || sound === 'supernova') playCelestialChime(sound, sfxOn());
@@ -331,6 +323,7 @@ export function createRoadmapHandlers({ state, render, saveCache, syncKovcheg, e
     if (!goal) return true;
     goal.done = !goal.done;
     const allDone = goal.done && cell.goals.length > 0 && cell.goals.every((g) => g.done);
+    triggerStarEvent({ stat, horizon, kind: allDone ? 'supernova' : (goal.done ? 'goal-done' : 'goal-add') });
     if (allDone) showToast('Усі цілі горизонту виконано — зірка спалахнула!', 'success');
     return finish(true, allDone ? 'supernova' : 'star');
   }
@@ -359,6 +352,7 @@ export function createRoadmapHandlers({ state, render, saveCache, syncKovcheg, e
       const added = applyDecomposedSteps(state.kovcheg, statKey, (plan || buildFallbackIslandPlan(`${st.name}: ${sourceText}`)).stages);
       state.kovcheg.updatedAt = Date.now();
       syncKovcheg();
+      triggerStarEvent({ stat: statKey, horizon: '6m', kind: 'supernova' });
       playCelestialChime('supernova', sfxOn());
       showToast(added ? `Додано ${added} кроків у горизонти 6 міс – 5 р.` : 'Усі запропоновані кроки вже є у плані', 'success');
     } catch (_) {
@@ -388,8 +382,18 @@ export function createRoadmapHandlers({ state, render, saveCache, syncKovcheg, e
       return finish(false, mode === 'zoom' ? 'zoom' : 'glide');
     }
     if (act === 'rm-toggle-inspector') {
-      state.kovchegUi.inspectorCollapsed = !state.kovchegUi.inspectorCollapsed;
+      const opening = Boolean(state.kovchegUi.inspectorCollapsed);
+      state.kovchegUi.inspectorCollapsed = !opening;
+      state.kovchegUi.inspectorJustOpened = opening;
       return finish();
+    }
+    if (act === 'rm-toggle-sky-sound') {
+      if (!state.prefs) state.prefs = {};
+      state.prefs.skySoundEnabled = !state.prefs.skySoundEnabled;
+      try { saveJson(STORAGE_PREFS, state.prefs); } catch (_) {}
+      if (state.prefs.skySoundEnabled) playCelestialChime('star', true);
+      render();
+      return true;
     }
     if (act === 'rm-select-horizon') {
       if (!findHorizon(ds.horizon)) return false;
@@ -473,6 +477,7 @@ export function createRoadmapHandlers({ state, render, saveCache, syncKovcheg, e
     if (cell.goals.length >= 12) { showToast('Максимум 12 цілей на один горизонт сфери', 'error'); return true; }
     cell.goals.push({ id: `g_${Date.now().toString(36)}`, text, done: false, sentToBoard: false });
     if (inp) inp.value = '';
+    triggerStarEvent({ stat, horizon, kind: 'goal-add' });
     return finish(true, 'star');
   }
 
