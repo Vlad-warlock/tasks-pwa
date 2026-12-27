@@ -28,7 +28,7 @@ import { parseQuickTaskInput } from './quick-parser.js';
 import { initCommandPalette, isCommandPaletteOpen, closeCommandPalette } from './command-palette.js';
 import { rescheduleOverdueToToday } from './day-timeline.js';
 import { initStealthShell, syncStealthShell, getInitialView } from './stealth-shell.js';
-import { mountGreenhouseFx, unmountGreenhouseFx } from './greenhouse-fx.js';
+import { unmountGreenhouseFx } from './greenhouse-fx.js';
 
 const $ = (id) => document.getElementById(id);
 const nowInit = new Date();
@@ -63,7 +63,7 @@ const state = {
   planning: normalizePlanningState(loadJson(STORAGE_PLANNING, null)),
   planningUi: { stage: 'active', sphere: 'Усі', query: '', draftText: '', draftSphere: '', promoteCol: 'Sort', loading: false, composing: false, busyId: '', editingId: '', deleteConfirmId: '' },
   kovcheg: normalizeKovchegState(loadJson(STORAGE_KOVCHEG, null)),
-  kovchegUi: { subtab: 'greenhouse', goalDraft: '', planning: false, draftPlan: null },
+  kovchegUi: { subtab: 'map', selectedStat: 'finance', selectedHorizon: '6m', aiBusyStat: '' },
   rulesCategory: 'Усі', rulesType: 'Усі', rulesStatus: 'active', rulesAddingCat: false,
   dayDate: getTodayLocal().date, dayEditHabits: false, mobileDayOpen: { month: false, matrix: false, history: false },
   dashRange: '14', dashTagScope: 'all', quickFilter: 'all', searchQuery: '', editingRow: null, modalChecklist: [],
@@ -78,7 +78,7 @@ const saveJournalCache = () => saveJson(STORAGE_JOURNAL, state.journal);
 const saveRulesCache = () => saveJson(STORAGE_RULES, state.rules);
 const savePlanningCache = () => saveJson(STORAGE_PLANNING, state.planning);
 const saveKovchegCache = () => saveJson(STORAGE_KOVCHEG, state.kovcheg);
-const render = () => { renderAll(state); updateVoiceFabBadge(state); syncStealthShell(state); if (state.activeView === 'kovcheg' && (state.kovchegUi?.subtab || 'greenhouse') === 'greenhouse') mountGreenhouseFx(); else unmountGreenhouseFx(); if (state.activeView === 'planning') planCtrlRef?.loadFromServer(false); };
+const render = () => { renderAll(state); updateVoiceFabBadge(state); syncStealthShell(state); unmountGreenhouseFx(); if (state.activeView === 'planning') planCtrlRef?.loadFromServer(false); };
 const isEditingInBoard = () => Boolean(document.activeElement && $('board')?.contains(document.activeElement) && document.activeElement.closest('input, textarea, select, [contenteditable="true"]'));
 const safeBackgroundRender = () => { if (isEditingInBoard()) { deferredRender = true; return; } deferredRender = false; render(); };
 const findTaskByRow = (row) => state.tasks.find((t) => t.row === Number(row));
@@ -375,8 +375,8 @@ function bindEvents() {
       else if (handleCalendarAction(act, actEl, state, getTodayLocal)) { audioFx.playClick(); render(); }
       else if (act === 'jump-sphere') { state.activeSphere = actEl.dataset.sphere; state.activeView = 'board'; audioFx.playClick(); render(); }
       else if (act === 'jump-tag') { state.activeTag = actEl.dataset.tag || ''; state.activeView = 'board'; audioFx.playClick(); render(); }
-      else if (act === 'open-kovcheg') { state.activeView = 'kovcheg'; state.kovchegUi.subtab = 'bridge'; audioFx.playClick(); render(); }
-      else if (act === 'open-kovcheg-island') { state.kovcheg.activeIslandId = actEl.dataset.id || ''; state.activeView = 'kovcheg'; state.kovchegUi.subtab = 'bridge'; audioFx.playClick(); render(); }
+      else if (act === 'open-kovcheg') { state.activeView = 'kovcheg'; state.kovchegUi.subtab = 'map'; audioFx.playClick(); render(); }
+      else if (act === 'open-kovcheg-island') { state.kovcheg.activeIslandId = actEl.dataset.id || ''; state.activeView = 'kovcheg'; state.kovchegUi.subtab = 'map'; audioFx.playClick(); render(); }
       else if (act === 'toggle-done-drawer') { state.showDoneDesktop = !state.showDoneDesktop; audioFx.playClick(); render(); }
       else if (rulesCtrl.handleAction(act, actEl) || planCtrl.handleAction(act, actEl) || kovCtrl.handleAction(act, actEl)) return;
       else dayCtrl.handleAction(act, actEl);
@@ -388,7 +388,7 @@ function bindEvents() {
   });
 
   board.addEventListener('change', (e) => {
-    if (planCtrl.handleChange(e)) return;
+    if (planCtrl.handleChange(e) || kovCtrl.handleChange(e)) return;
     const select = e.target.closest('[data-action="quick-status"]');
     if (select) { e.stopPropagation(); quickChangeStatus(Number(select.dataset.row), select.value); }
   });

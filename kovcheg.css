@@ -499,7 +499,7 @@
 .kov-stat-src { font-size: 11.5px; color: var(--text-muted); }
 
 @media (max-width: 980px) {
-  .kov-bento, .kov-stats-layout { grid-template-columns: 1fr; }
+  .kov-bento, .kov-stats-layout { grid-template-columns: minmax(0, 1fr); }
   .kov-bldg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -1342,4 +1342,343 @@ body[data-ark-interactive="1"] .kov-hud-nav {
   .kov-world-side { max-width: none; align-self: stretch; }
   .kov-hud-bottom { padding-right: 0; }
   .kov-hud-hint { display: none; }
+}
+
+/* ==================== Мапа розвитку: 8 сфер + горизонти 6м–10р ==================== */
+.rm-radar-node { cursor: pointer; outline: none; }
+.rm-radar-node:hover .kov-radar-lbl,
+.rm-radar-lbl.is-selected { fill: #f8fafc; font-weight: 700; }
+.rm-radar-halo { fill: none; stroke-width: 1.8; opacity: 0.8; }
+
+.rm-map-layout > .kov-card,
+.rm-horizons-grid > .kov-card {
+  min-width: 0;
+}
+
+.rm-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.rm-sphere-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.rm-sphere-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius, 6px);
+  background: rgba(10, 15, 25, 0.56);
+  border: 1px solid var(--border-color);
+  border-left: 3px solid var(--st-color, #38bdf8);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.rm-sphere-card.is-selected {
+  background: rgba(16, 23, 36, 0.88);
+  border-color: var(--st-color, #38bdf8);
+}
+
+.rm-sphere-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rm-sphere-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.rm-sphere-name {
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--text-main);
+}
+
+.rm-horizon-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.rm-hdot {
+  padding: 1px 6px;
+  font-size: 10.5px;
+  font-weight: 600;
+  border-radius: var(--radius, 6px);
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.rm-hdot.is-filled {
+  border-color: var(--st-color, #38bdf8);
+  color: var(--text-main);
+  background: rgba(56, 189, 248, 0.14);
+}
+
+.rm-sphere-lvl {
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.rm-sphere-lvl strong { color: var(--text-main); }
+
+.rm-sphere-preview {
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rm-sphere-detail {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.rm-detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rm-horizon-tabs {
+  display: inline-flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  padding: 3px;
+  border-radius: var(--radius, 6px);
+  background: rgba(8, 11, 18, 0.72);
+  border: 1px solid var(--border-color);
+}
+
+.rm-hpill {
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: calc(var(--radius, 6px) - 2px);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rm-hpill:hover { color: var(--text-main); }
+.rm-hpill.is-active {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.48);
+  color: #e0f2fe;
+}
+
+.rm-ai-btn {
+  padding: 5px 11px;
+  font-size: 12px;
+}
+
+.rm-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rm-vision-input {
+  width: 100%;
+  resize: vertical;
+  min-height: 52px;
+  padding: 8px 10px;
+  border-radius: var(--radius, 6px);
+  background: var(--bg-app, #0b0d11);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  color-scheme: dark;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.rm-vision-input:focus {
+  outline: none;
+  border-color: var(--st-color, #38bdf8);
+}
+
+.rm-goals-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.rm-goals-empty {
+  font-size: 12px;
+  color: var(--text-muted);
+  padding: 2px 0;
+}
+
+.rm-goal-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--radius, 6px);
+  background: rgba(15, 23, 42, 0.5);
+  border: 1px solid var(--border-color);
+}
+.rm-goal-row.is-done .rm-goal-text {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.rm-goal-check {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  border-radius: 4px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  color: #0b0d11;
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.rm-goal-check.is-checked {
+  background: #10b981;
+  border-color: #10b981;
+  color: #052e16;
+}
+
+.rm-goal-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--text-main);
+  word-break: break-word;
+}
+
+.rm-goal-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.rm-promote-btn, .rm-sent-badge {
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: var(--radius, 6px);
+}
+.rm-promote-btn {
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.12);
+  color: #fde68a;
+  cursor: pointer;
+}
+.rm-promote-btn:hover { background: rgba(245, 158, 11, 0.22); }
+.rm-sent-badge {
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  background: rgba(16, 185, 129, 0.12);
+  color: #86efac;
+}
+
+.rm-del-btn {
+  width: 22px;
+  height: 22px;
+  border: 1px solid transparent;
+  border-radius: var(--radius, 6px);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+.rm-del-btn:hover { color: #fda4af; border-color: rgba(224, 82, 99, 0.45); }
+
+.rm-add-form {
+  display: flex;
+  gap: 6px;
+}
+.rm-add-input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  border-radius: var(--radius, 6px);
+  background: var(--bg-app, #0b0d11);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  color-scheme: dark;
+  font: inherit;
+  font-size: 12.5px;
+}
+.rm-add-btn { padding: 6px 12px; font-size: 12px; }
+
+/* Subtab 2: Горизонти */
+.rm-horizons-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.rm-horizons-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.rm-horizons-summary {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+.rm-horizons-summary strong { color: var(--text-main); }
+
+.rm-horizons-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.rm-hcard {
+  border-left: 3px solid var(--st-color, #38bdf8);
+}
+.rm-hcard-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.rm-hcard-lvl {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+@media (max-width: 860px) {
+  .rm-horizons-grid { grid-template-columns: 1fr; }
+  .rm-sphere-head { flex-wrap: wrap; }
+  .rm-horizon-dots { order: 3; width: 100%; margin-left: 0; }
 }

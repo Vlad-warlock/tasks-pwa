@@ -5,7 +5,37 @@
  */
 
 const PROP_KOVCHEG_STATE = 'KOVCHEG_STATE';
+const PROP_KOVCHEG_ROADMAP = 'KOVCHEG_ROADMAP';
 const KOVCHEG_STAT_KEYS = ['body', 'finance', 'intellect', 'discipline', 'craft', 'home', 'social', 'energy'];
+const KOVCHEG_HORIZON_KEYS = ['6m', '1y', '5y', '10y'];
+
+function sanitizeKovchegRoadmap_(raw) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const out = {};
+  for (let i = 0; i < KOVCHEG_STAT_KEYS.length; i++) {
+    const key = KOVCHEG_STAT_KEYS[i];
+    const sSrc = src[key] && typeof src[key] === 'object' ? src[key] : {};
+    out[key] = {};
+    for (let j = 0; j < KOVCHEG_HORIZON_KEYS.length; j++) {
+      const h = KOVCHEG_HORIZON_KEYS[j];
+      const hSrc = sSrc[h] && typeof sSrc[h] === 'object' ? sSrc[h] : {};
+      const rawGoals = Array.isArray(hSrc.goals) ? hSrc.goals.slice(0, 12) : [];
+      const goals = [];
+      for (let k = 0; k < rawGoals.length; k++) {
+        const g = rawGoals[k];
+        const text = String((g && g.text) || '').trim().slice(0, 140);
+        if (!text) continue;
+        const gid = String((g && g.id) || ('g_' + key + '_' + h + '_' + k)).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 36) || ('g_' + k);
+        goals.push({ id: gid, text: text, done: Boolean(g && g.done), sentToBoard: Boolean(g && g.sentToBoard) });
+      }
+      out[key][h] = {
+        vision: String(hSrc.vision || '').trim().slice(0, 400),
+        goals: goals
+      };
+    }
+  }
+  return out;
+}
 
 function defaultKovchegState_() {
   const stats = {};
@@ -131,19 +161,26 @@ function sanitizeKovchegState_(raw) {
 }
 
 function readKovchegState_() {
-  const raw = PropertiesService.getScriptProperties().getProperty(PROP_KOVCHEG_STATE);
-  if (!raw) return defaultKovchegState_();
-  try {
-    return sanitizeKovchegState_(JSON.parse(raw));
-  } catch (_) {
-    return defaultKovchegState_();
+  const props = PropertiesService.getScriptProperties();
+  const raw = props.getProperty(PROP_KOVCHEG_STATE);
+  let state = defaultKovchegState_();
+  if (raw) {
+    try { state = sanitizeKovchegState_(JSON.parse(raw)); } catch (_) {}
   }
+  const rawRm = props.getProperty(PROP_KOVCHEG_ROADMAP);
+  let roadmap = sanitizeKovchegRoadmap_(null);
+  if (rawRm) {
+    try { roadmap = sanitizeKovchegRoadmap_(JSON.parse(rawRm)); } catch (_) {}
+  }
+  state.roadmap = roadmap;
+  return state;
 }
 
 function handleSaveKovcheg_(payload) {
   const incoming = payload && payload.state && typeof payload.state === 'object' ? payload.state : payload;
   const clean = sanitizeKovchegState_(incoming);
   if (!clean.updatedAt) clean.updatedAt = Date.now();
+  const cleanRoadmap = sanitizeKovchegRoadmap_(incoming && incoming.roadmap);
 
   let json = JSON.stringify(clean);
   if (json.length > 8200 && clean.log.length > 6) {
@@ -154,7 +191,10 @@ function handleSaveKovcheg_(payload) {
     clean.log = [];
     json = JSON.stringify(clean);
   }
-  PropertiesService.getScriptProperties().setProperty(PROP_KOVCHEG_STATE, json);
+  const props = PropertiesService.getScriptProperties();
+  props.setProperty(PROP_KOVCHEG_STATE, json);
+  props.setProperty(PROP_KOVCHEG_ROADMAP, JSON.stringify(cleanRoadmap));
+  clean.roadmap = cleanRoadmap;
   return clean;
 }
 

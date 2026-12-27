@@ -26,6 +26,10 @@ import {
 } from '../js/planning-store.js';
 import { renderSphereBalanceCard, renderUpcomingDeadlinesCard } from '../js/day-feed.js';
 import { renderHabitMatrix, renderJournalHistory } from '../js/day-diary.js';
+import {
+  KOVCHEG_STATS, normalizeKovchegState, mergeKovchegState, getArkOverview
+} from '../js/kovcheg-store.js';
+import { renderRoadmapMapTab, renderRoadmapHorizonsTab } from '../js/roadmap-view.js';
 
 test('utils.js: XSS escaping and URL allowlists', () => {
   assert.equal(
@@ -343,4 +347,44 @@ test('day-diary.js: habit matrix monthly pct & 2-col journal history with tone, 
   assert.ok(expandedHist.includes('Згорнути'));
   assert.ok(expandedHist.includes('&lt;img src=x onerror=alert(1)&gt;'));
   assert.ok(!expandedHist.includes('<img src=x'));
+});
+
+test('kovcheg-store & roadmap-view: 8 spheres, 4 horizons, merge preservation & XSS', () => {
+  assert.equal(KOVCHEG_STATS.length, 8);
+  const names = KOVCHEG_STATS.map((s) => s.name);
+  assert.deepEqual(names, [
+    'Тіло', 'Фінанси і Крипта', 'Проєкти і Робота', 'Навчання',
+    'Дисципліна', 'Стосунки', 'Побут', 'Енергія і Відпочинок'
+  ]);
+
+  const localKov = normalizeKovchegState({
+    updatedAt: 100,
+    roadmap: {
+      finance: {
+        '6m': {
+          vision: '<script>alert(1)</script> Портфель x2',
+          goals: [{ id: 'g1', text: '<img src=x onerror=alert(2)> Ребаланс', done: false }]
+        }
+      }
+    }
+  });
+  const remoteWithoutRoadmap = normalizeKovchegState({ updatedAt: 200, stats: { finance: { xp: 250 } } });
+  const merged = mergeKovchegState(localKov, remoteWithoutRoadmap);
+  assert.equal(merged.stats.finance.xp, 250);
+  assert.equal(merged.roadmap.finance['6m'].goals[0].id, 'g1');
+
+  const ark = getArkOverview(merged);
+  const mapHtml = renderRoadmapMapTab({ kovchegUi: { selectedStat: 'finance', selectedHorizon: '6m' } }, merged, ark);
+  assert.ok(mapHtml.includes('Октагон 8 сфер'));
+  assert.ok(mapHtml.includes('data-action="rm-select-sphere"'));
+  assert.ok(mapHtml.includes('data-action="rm-promote-goal"'));
+  assert.ok(mapHtml.includes('data-action="rm-ai-decompose"'));
+  assert.ok(mapHtml.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
+  assert.ok(!mapHtml.includes('<script>alert(1)'));
+  assert.ok(!mapHtml.includes('<img src=x'));
+
+  const horHtml = renderRoadmapHorizonsTab({ kovchegUi: { selectedHorizon: '10y' } }, merged);
+  assert.ok(horHtml.includes('6 місяців'));
+  assert.ok(horHtml.includes('10 років'));
+  assert.equal((horHtml.match(/class="kov-card rm-hcard"/g) || []).length, 8);
 });

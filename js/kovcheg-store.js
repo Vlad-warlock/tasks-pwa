@@ -16,28 +16,22 @@ export const KOVCHEG_STATS = [
     keywords: ['#крипта', '#bybit', '#фінанси', '#бюджет', '#дефі', 'крипт', 'bybit', 'okx', 'binance', 'бірж', 'бюджет', 'дохід', 'інвест', 'грош', 'токен', 'defi', 'аірдроп', 'трейд']
   },
   {
-    key: 'intellect', name: 'Інтелект', short: 'Інтелект', building: 'Обсерваторія', companion: 'Зоряна Сова',
-    color: '#38bdf8', sphereHint: 'Навчання',
-    sources: 'Сфера Навчання, книги, курси, #навчання, #код, #книги',
-    keywords: ['#навчання', '#код', '#книги', '#курс', 'книг', 'читат', 'курс', 'лекц', 'навч', 'вивч', 'англ', 'алгоритм', 'дослід', 'конспект', 'rust', 'python']
-  },
-  {
-    key: 'discipline', name: 'Дисципліна', short: 'Воля', building: 'Цитадель', companion: 'Голем Волі',
-    color: '#818cf8', sphereHint: 'Життя',
-    sources: 'Фокус-таймер, 5-хв старти, серії звичок, відбиття атак',
-    keywords: ['#дисципліна', '#воля', '#фокус', '#спринт', 'таймер', 'спринт', 'режим', 'підйом', 'план', 'ритуал', 'звичк', 'фокус']
-  },
-  {
-    key: 'craft', name: 'Майстерність', short: 'Робота', building: 'Майстерня', companion: 'Механічний Грифон',
+    key: 'craft', name: 'Проєкти і Робота', short: 'Проєкти', building: 'Майстерня', companion: 'Механічний Грифон',
     color: '#a855f7', sphereHint: 'Навчання',
     sources: 'Уроки інформатики, учні, методика, IT-проєкти, #школа, #робота',
     keywords: ['#школа', '#робота', '#проєкт', '#урок', 'урок', 'учн', 'інформатик', 'методик', 'проєкт', 'реліз', 'деплой', 'сайт', 'задачі pro', 'pwa', 'teacherdesk', 'copilot', 'клієнт']
   },
   {
-    key: 'home', name: 'Побут і Порядок', short: 'Побут', building: 'Причал / Склад', companion: 'Домовик-Хранитель',
-    color: '#14b8a6', sphereHint: 'Життя',
-    sources: 'Дім, прибирання, документи, закупи, #побут, #дім, #документи',
-    keywords: ['#побут', '#дім', '#документи', '#закупи', 'прибир', 'дім', 'квартир', 'документ', 'купит', 'закуп', 'ремонт', 'пошта', 'комунал', 'оплат', 'порядок']
+    key: 'intellect', name: 'Навчання', short: 'Навчання', building: 'Обсерваторія', companion: 'Зоряна Сова',
+    color: '#38bdf8', sphereHint: 'Навчання',
+    sources: 'Сфера Навчання, книги, курси, #навчання, #код, #книги',
+    keywords: ['#навчання', '#код', '#книги', '#курс', 'книг', 'читат', 'курс', 'лекц', 'навч', 'вивч', 'англ', 'алгоритм', 'дослід', 'конспект', 'rust', 'python']
+  },
+  {
+    key: 'discipline', name: 'Дисципліна', short: 'Дисципліна', building: 'Цитадель', companion: 'Голем Волі',
+    color: '#818cf8', sphereHint: 'Життя',
+    sources: 'Фокус-таймер, 5-хв старти, серії звичок, щоденні ритуали',
+    keywords: ['#дисципліна', '#воля', '#фокус', '#спринт', 'таймер', 'спринт', 'режим', 'підйом', 'план', 'ритуал', 'звичк', 'фокус']
   },
   {
     key: 'social', name: 'Стосунки', short: 'Стосунки', building: 'Багаття', companion: 'Вогняний Лис',
@@ -46,7 +40,13 @@ export const KOVCHEG_STATS = [
     keywords: ['#стосунки', '#сімя', '#друзі', 'сім', 'мама', 'тато', 'дружин', 'друг', 'друз', 'колега', 'зустріч', 'дзвінок', 'подзвон', 'подарун', 'написат']
   },
   {
-    key: 'energy', name: 'Енергія і Спокій', short: 'Енергія', building: 'Сад / Оранжерея', companion: 'Лісовий Дух',
+    key: 'home', name: 'Побут', short: 'Побут', building: 'Причал / Склад', companion: 'Домовик-Хранитель',
+    color: '#14b8a6', sphereHint: 'Життя',
+    sources: 'Дім, прибирання, документи, закупи, #побут, #дім, #документи',
+    keywords: ['#побут', '#дім', '#документи', '#закупи', 'прибир', 'дім', 'квартир', 'документ', 'купит', 'закуп', 'ремонт', 'пошта', 'комунал', 'оплат', 'порядок']
+  },
+  {
+    key: 'energy', name: 'Енергія і Відпочинок', short: 'Енергія', building: 'Сад / Оранжерея', companion: 'Лісовий Дух',
     color: '#34d399', sphereHint: 'Життя',
     sources: 'Сон, відпочинок без провини, прогулянки, запис у Щоденнику',
     keywords: ['#енергія', '#сон', '#відпочинок', '#спокій', 'сон', 'спить', 'спат', 'прогулянк', 'відпочин', 'медитац', 'щоденник', 'тиш', 'пауза', 'прогулят']
@@ -55,6 +55,32 @@ export const KOVCHEG_STATS = [
 
 export const STAT_MAP = Object.fromEntries(KOVCHEG_STATS.map((s) => [s.key, s]));
 export const STAT_KEYS = KOVCHEG_STATS.map((s) => s.key);
+export const ROADMAP_HORIZON_KEYS = ['6m', '1y', '5y', '10y'];
+
+export function normalizeRoadmap(raw) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const out = {};
+  for (const key of STAT_KEYS) {
+    const sSrc = src[key] && typeof src[key] === 'object' ? src[key] : {};
+    out[key] = {};
+    for (const h of ROADMAP_HORIZON_KEYS) {
+      const hSrc = sSrc[h] && typeof sSrc[h] === 'object' ? sSrc[h] : {};
+      const goals = (Array.isArray(hSrc.goals) ? hSrc.goals : []).slice(0, 12).map((g, idx) => {
+        const text = String(g?.text || '').trim().slice(0, 140);
+        if (!text) return null;
+        const id = String(g?.id || `g_${key}_${h}_${idx}`).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 36) || `g_${idx}`;
+        return { id, text, done: Boolean(g?.done), sentToBoard: Boolean(g?.sentToBoard) };
+      }).filter(Boolean);
+      out[key][h] = { vision: String(hSrc.vision || '').trim().slice(0, 400), goals };
+    }
+  }
+  return out;
+}
+
+export function hasRoadmapData(rm) {
+  if (!rm || typeof rm !== 'object') return false;
+  return STAT_KEYS.some((k) => ROADMAP_HORIZON_KEYS.some((h) => Boolean(rm[k]?.[h]?.vision || rm[k]?.[h]?.goals?.length)));
+}
 
 export function defaultKovchegState() {
   const stats = {};
@@ -68,6 +94,7 @@ export function defaultKovchegState() {
     stormRepelledAt: 0,
     activeIslandId: '',
     islands: [],
+    roadmap: normalizeRoadmap(null),
     log: [],
     claimed: {},
     updatedAt: 0
@@ -151,6 +178,7 @@ export function normalizeKovchegState(raw) {
     .sort((a, b) => Number(b[1]) - Number(a[1]))
     .slice(0, 80);
   base.claimed = Object.fromEntries(claimedEntries.map(([k, v]) => [k, Math.round(Number(v))]));
+  base.roadmap = normalizeRoadmap(raw.roadmap);
   base.updatedAt = Math.max(0, Math.round(Number(raw.updatedAt) || 0));
   return base;
 }
@@ -160,7 +188,14 @@ export function mergeKovchegState(local, remote) {
   const rem = normalizeKovchegState(remote);
   if (!rem.updatedAt) return loc;
   if (!loc.updatedAt) return rem;
-  return rem.updatedAt >= loc.updatedAt ? rem : loc;
+  if (rem.updatedAt >= loc.updatedAt) {
+    return !hasRoadmapData(rem.roadmap) && hasRoadmapData(loc.roadmap)
+      ? { ...rem, roadmap: loc.roadmap }
+      : rem;
+  }
+  return !hasRoadmapData(loc.roadmap) && hasRoadmapData(rem.roadmap)
+    ? { ...loc, roadmap: rem.roadmap }
+    : loc;
 }
 
 /* ======================== Формули XP та рівнів ======================== */
@@ -202,14 +237,7 @@ export function getArkOverview(kovcheg) {
     level++;
   }
   const nextXp = 180 + (level - 1) * 90;
-  return {
-    level,
-    totalXp,
-    currentXp: rem,
-    nextXp,
-    pct: Math.min(100, Math.round((rem / nextXp) * 100)),
-    avgStatLvl: (sumLvl / STAT_KEYS.length).toFixed(1)
-  };
+  return { level, totalXp, currentXp: rem, nextXp, pct: Math.min(100, Math.round((rem / nextXp) * 100)), avgStatLvl: (sumLvl / STAT_KEYS.length).toFixed(1) };
 }
 
 export const MAX_BUILDING_LVL = 20;
@@ -220,18 +248,12 @@ export function getBuildingXpBonusPct(buildingLvl) {
 
 export function getBuildingUpgradeCost(buildingLvl) {
   const lvl = Math.max(1, Math.min(MAX_BUILDING_LVL, Number(buildingLvl) || 1));
-  return {
-    wood: 6 + (lvl - 1) * 5,
-    essence: 4 + (lvl - 1) * 4,
-    crystals: lvl >= 3 ? (lvl - 2) * 2 : 0
-  };
+  return { wood: 6 + (lvl - 1) * 5, essence: 4 + (lvl - 1) * 4, crystals: lvl >= 3 ? (lvl - 2) * 2 : 0 };
 }
 
 export function canAffordUpgrade(resources, cost) {
   const r = resources || {};
-  return (r.wood || 0) >= (cost.wood || 0)
-    && (r.essence || 0) >= (cost.essence || 0)
-    && (r.crystals || 0) >= (cost.crystals || 0);
+  return (r.wood || 0) >= (cost.wood || 0) && (r.essence || 0) >= (cost.essence || 0) && (r.crystals || 0) >= (cost.crystals || 0);
 }
 
 export function getCompanionMeta(statLevel, buildingLvl = 1) {
@@ -448,7 +470,8 @@ export function buildFallbackIslandPlan(goalRaw) {
 
 export function addIslandFromPlan(kovcheg, plan) {
   const id = `isl_${Date.now().toString(36)}`;
-  const island = {
+  const { stages = [], habits = [], createdAt = 0, completedAt = 0 } = {};
+  kovcheg.islands = [{
     id,
     name: String(plan.islandName || plan.goal || 'Новий Острів').trim().slice(0, 70),
     goal: String(plan.goal || plan.islandName || '').trim().slice(0, 140),
@@ -456,13 +479,12 @@ export function addIslandFromPlan(kovcheg, plan) {
     statKey: STAT_MAP[plan.statKey] ? plan.statKey : 'discipline',
     sphere: ['Крипта', 'Навчання', 'Життя'].includes(plan.sphere) ? plan.sphere : 'Життя',
     status: 'active',
-    stages: Array.isArray(plan.stages) ? plan.stages : [],
-    habits: Array.isArray(plan.habits) ? plan.habits : [],
-    createdAt: Date.now(),
-    completedAt: 0
-  };
-  kovcheg.islands = [island, ...(kovcheg.islands || [])].slice(0, 12);
+    stages: Array.isArray(plan.stages) ? plan.stages : stages,
+    habits: Array.isArray(plan.habits) ? plan.habits : habits,
+    createdAt: createdAt || Date.now(),
+    completedAt
+  }, ...(kovcheg.islands || [])].slice(0, 12);
   kovcheg.activeIslandId = id;
   kovcheg.updatedAt = Date.now();
-  return island;
+  return kovcheg.islands[0];
 }

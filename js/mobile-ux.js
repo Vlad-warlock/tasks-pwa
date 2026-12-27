@@ -4,7 +4,7 @@ import { audioFx, haptic } from './fx.js';
 const $ = (id) => document.getElementById(id);
 let lastScrolledStatus = null;
 const MORE_VIEWS = new Set(['calendar', 'dashboard', 'rules', 'kovcheg']);
-const MORE_TAB_LABELS = { calendar: 'Календ.', dashboard: 'Стат.', rules: 'Правила', kovcheg: 'Оранж.' };
+const MORE_TAB_LABELS = { calendar: 'Календ.', dashboard: 'Стат.', rules: 'Правила', kovcheg: 'Розвиток' };
 const MOBILE_VIEW_TITLES = {
   board: 'Дошка',
   planning: 'Планування',
@@ -12,7 +12,7 @@ const MOBILE_VIEW_TITLES = {
   rules: 'Правила',
   calendar: 'Календар',
   dashboard: 'Статистика',
-  kovcheg: 'Оранжерея'
+  kovcheg: 'Розвиток'
 };
 
 export function isMobileViewport() {
