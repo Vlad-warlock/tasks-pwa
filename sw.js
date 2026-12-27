@@ -1,10 +1,10 @@
-const CACHE_NAME = 'tasks-pwa-v84';
+const CACHE_NAME = 'tasks-pwa-v85';
 const APP_SHELL = [
   './',
   './index.html',
   './styles.css?v=63',
   './board-views.css?v=51',
-  './day-view.css?v=65',
+  './day-view.css?v=66',
   './rules-view.css?v=62',
   './planning-view.css?v=48',
   './mobile.css?v=50',
@@ -67,6 +67,7 @@ const APP_SHELL = [
   './js/journal-store.js',
   './js/day-view.js',
   './js/day-glass.js',
+  './js/day-feed.js',
   './js/day-diary.js',
   './js/rules-store.js',
   './js/rules-view.js',

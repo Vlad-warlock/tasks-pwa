@@ -4,6 +4,7 @@ import { audioFx } from './fx.js';
 import { renderRitualCarryBtn, renderDayTimelineCard } from './day-timeline.js';
 import { renderDayDiaryCard, runDayDiaryAnalysis, clearDayDiaryAnalysis, toggleDayDiaryDictation } from './day-diary.js';
 import { renderDayGlassCard, renderDayCyclesCard, handleDayGlassAction } from './day-glass.js';
+import { renderNextEventCard, renderUpcomingDeadlinesCard, renderQuickNoteBar, handleDayFeedAction, handleQuickNoteSubmit } from './day-feed.js';
 import {
   DEFAULT_HABITS,
   createDefaultJournal,
@@ -220,20 +221,15 @@ export function renderDayView(state, nowInfo) {
   const subTab = state.daySubTab === 'journal' ? 'journal' : 'plan';
 
   const planSectionHtml = `
-      <section class="day-card day-focus-today-card">
-        <div class="day-card-head">
-          <h3 class="day-card-title">Фокус дня</h3>
-          ${renderRitualCarryBtn(state, dateStr, nowInfo) || '<span class="day-hint">2–3 хвилини на день</span>'}
-        </div>
-        <div class="field">
-          <input type="text" id="dayFocusInput" data-day-field="focus" value="${escapeHtml(entry.focus)}" placeholder="Найголовніший результат на сьогодні..." autocomplete="off">
-        </div>
-      </section>
-
+      <div class="day-focus-strip">
+        <span class="day-focus-tag">Фокус</span>
+        <input type="text" id="dayFocusInput" data-day-field="focus" value="${escapeHtml(entry.focus)}" placeholder="Головна ціль на сьогодні…" autocomplete="off" aria-label="Фокус дня">
+        ${renderRitualCarryBtn(state, dateStr, nowInfo)}
+      </div>
+      ${renderNextEventCard(state, nowInfo)}
       ${renderDayGlassCard(state, dateStr, nowInfo)}
+      ${renderUpcomingDeadlinesCard(state, dateStr, nowInfo)}
       ${renderDayCyclesCard(state, nowInfo)}
-      ${renderDayTimelineCard(state, dateStr, nowInfo)}
-
       <section class="day-card day-habits-card">
         <div class="day-card-head">
           <h3 class="day-card-title">Трекер звичок <span class="tab-badge">${doneCount}/${activeHabits.length}</span></h3>
@@ -243,7 +239,9 @@ export function renderDayView(state, nowInfo) {
         </div>
         ${editorHtml}
         <div class="habits-list">${habitsListHtml}</div>
-      </section>`;
+      </section>
+      ${renderQuickNoteBar(entry, dateStr)}
+      ${renderDayTimelineCard(state, dateStr, nowInfo, Boolean(openMap.timeline))}`;
 
   const journalSectionHtml = `
       <div class="day-columns-grid">
@@ -355,6 +353,8 @@ export function createDayEventController(board, appCtx) {
   }
 
   board.addEventListener('submit', (e) => {
+    const qForm = e.target.closest('.day-quick-note-form');
+    if (qForm) { e.preventDefault(); handleQuickNoteSubmit(qForm, { state, render, sendDay, onToast }); return; }
     const habitForm = e.target.closest('.habit-add-form');
     if (!habitForm) return;
     e.preventDefault();
@@ -408,7 +408,7 @@ export function createDayEventController(board, appCtx) {
   });
 
   function handleAction(act, actEl) {
-    if (handleDayGlassAction(act, actEl, appCtx)) return;
+    if (handleDayGlassAction(act, actEl, appCtx) || handleDayFeedAction(act, actEl, appCtx)) return;
     if (act === 'day-prev' || act === 'day-next' || act === 'day-today' || act === 'day-select') {
       flush();
       if (act === 'day-today') state.dayDate = getTodayLocal().date;

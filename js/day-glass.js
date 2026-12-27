@@ -99,6 +99,7 @@ export function renderDayGlassCard(state, dateStr, nowInfo) {
           ${nextStep ? `<div class="day-glass-step">Крок: ${escapeHtml(nextStep)}</div>` : ''}
           <div class="day-glass-actions">
             <button type="button" class="btn btn-primary day-glass-start" data-action="glass-start-15" data-row="${task.row}">▷ 15 хв</button>
+            <button type="button" class="btn btn-ghost day-glass-done" data-action="glass-done" data-row="${task.row}">✓ Готово</button>
             <button type="button" class="btn btn-ghost" data-action="glass-postpone" data-row="${task.row}">На завтра</button>
             <button type="button" class="btn btn-ghost" data-action="glass-skip" data-row="${task.row}">Інша</button>
           </div>
@@ -158,6 +159,25 @@ export function renderDayCyclesCard(state, nowInfo) {
     </section>`;
 }
 
+function syncTaskUpdate(state, task, prevTask, syncCallbacks) {
+  enqueueOfflineOrSend(state, {
+    action: 'update',
+    targetRow: task.row,
+    expectedTask: prevTask,
+    fields: {
+      done: Boolean(task.done),
+      sphere: task.sphere,
+      task: task.task,
+      status: task.status,
+      priority: task.priority,
+      deadline: task.deadline || '',
+      time: task.time || '',
+      notes: task.notes || ''
+    },
+    silent: true
+  }, syncCallbacks);
+}
+
 export function handleDayGlassAction(act, actEl, { state, render, syncCallbacks, onToast }) {
   if (act === 'cycles-toggle-all') {
     state.dayCyclesExpanded = !state.dayCyclesExpanded;
@@ -178,6 +198,19 @@ export function handleDayGlassAction(act, actEl, { state, render, syncCallbacks,
     return true;
   }
 
+  if (act === 'glass-done') {
+    if (!task) return true;
+    const prevTask = task.task;
+    task.done = true;
+    task.status = 'Готово';
+    syncTaskUpdate(state, task, prevTask, syncCallbacks);
+    audioFx.playSuccess();
+    haptic(14);
+    render();
+    if (onToast) onToast('Виконано!', 'success');
+    return true;
+  }
+
   if (act === 'glass-skip') {
     const active = (state.tasks || []).filter((t) => !t.done);
     const skipped = new Set(Array.isArray(state.dayGlassSkipped) ? state.dayGlassSkipped : []);
@@ -192,17 +225,13 @@ export function handleDayGlassAction(act, actEl, { state, render, syncCallbacks,
 
   if (act === 'glass-postpone') {
     if (!task) return true;
+    const prevTask = task.task;
     const nextDate = shiftDateStr(getTodayLocal().date, 1);
     task.deadline = nextDate;
     const skipped = new Set(Array.isArray(state.dayGlassSkipped) ? state.dayGlassSkipped : []);
     skipped.add(row);
     state.dayGlassSkipped = [...skipped];
-    enqueueOfflineOrSend(state, {
-      action: 'update',
-      row: task.row,
-      expectedTask: task.task,
-      fields: { deadline: nextDate }
-    }, syncCallbacks);
+    syncTaskUpdate(state, task, prevTask, syncCallbacks);
     audioFx.playClick();
     haptic(10);
     render();

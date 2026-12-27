@@ -23,7 +23,7 @@ export function renderRitualCarryBtn(state, dateStr, nowInfo) {
   return `<button type="button" class="pill-btn day-ritual-btn" data-action="carry-overdue-today" title="Перенести всі прострочені задачі на сьогодні">Перенести прострочені (${overdue.length})</button>`;
 }
 
-export function renderDayTimelineCard(state, dateStr, nowInfo) {
+export function renderDayTimelineCard(state, dateStr, nowInfo, isOpen = false) {
   const dayTasks = (state.tasks || []).filter((t) => t.deadline === dateStr);
   const timedByHour = new Map();
   const untimed = [];
@@ -91,14 +91,22 @@ export function renderDayTimelineCard(state, dateStr, nowInfo) {
     : '';
 
   return `
-    <section class="day-card day-timeline-card">
-      <div class="day-card-head">
+    <details class="day-card day-timeline-details" data-day-section="timeline"${isOpen ? ' open' : ''}>
+      <summary class="day-card-head day-timeline-summary">
         <h3 class="day-card-title">Тайм-блокінг дня <span class="tab-badge">${dayTasks.length}</span></h3>
-        <button type="button" class="pill-btn" data-action="add-on-date" data-date="${escapeHtml(dateStr)}">+ Задача на день</button>
+        <span class="day-collapse-right">
+          <span class="day-hint">Погодинний розклад</span>
+          <span class="day-timeline-chevron" aria-hidden="true">▾</span>
+        </span>
+      </summary>
+      <div class="day-timeline-body">
+        <div class="day-timeline-bar">
+          <button type="button" class="pill-btn" data-action="add-on-date" data-date="${escapeHtml(dateStr)}">+ Задача на день</button>
+        </div>
+        ${untimedHtml}
+        <div class="tb-grid">${rowsHtml.join('')}</div>
       </div>
-      ${untimedHtml}
-      <div class="tb-grid">${rowsHtml.join('')}</div>
-    </section>`;
+    </details>`;
 }
 
 export function rescheduleOverdueToToday(appCtx) {

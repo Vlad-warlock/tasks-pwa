@@ -754,3 +754,161 @@ body[data-bg3d-mode="off"] .day-card {
 }
 .cycle-due.is-today { color: var(--accent-text); }
 .cycle-due.is-overdue { color: #fda4af; }
+
+/* ===== Жива стрічка «Сьогодні»: 1-рядковий Фокус, Подія, Терміни, Швидкий запис, згорнутий тайм-блокінг ===== */
+.day-focus-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+}
+.day-focus-tag {
+  flex-shrink: 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius);
+  padding: 2px 7px;
+}
+.day-focus-strip input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  color: var(--text-main);
+  font-size: 14px;
+  font-weight: 550;
+  outline: none;
+  color-scheme: dark;
+}
+.day-focus-strip input::placeholder { color: var(--text-dim); }
+.day-focus-strip .day-ritual-btn { flex-shrink: 0; white-space: nowrap; }
+
+.day-next-event {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  color: var(--text-main);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+.day-next-event:hover { background: var(--accent-soft-strong); }
+.dne-date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 42px;
+  height: 42px;
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+  border: 1px solid var(--accent-border);
+  line-height: 1.05;
+  flex-shrink: 0;
+}
+.dne-date strong { font-size: 16px; font-weight: 750; color: var(--accent-text); font-variant-numeric: tabular-nums; }
+.dne-date span { font-size: 10.5px; color: var(--text-muted); }
+.dne-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dne-title { font-size: 14.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dne-when { font-size: 12px; color: var(--accent-text); opacity: 0.9; font-variant-numeric: tabular-nums; }
+
+.day-glass-done { border-color: rgba(34, 197, 94, 0.4); color: #86efac; }
+.day-glass-done:hover { background: rgba(34, 197, 94, 0.14); border-color: var(--success); }
+
+.dl-groups { display: flex; flex-direction: column; gap: 10px; }
+.dl-group { display: flex; flex-direction: column; gap: 5px; }
+.dl-group-label { font-size: 11.5px; font-weight: 700; color: var(--text-muted); }
+.dl-group-label.is-today { color: var(--accent-text); }
+.dl-group-label.is-overdue { color: #fda4af; }
+.dl-group-list { display: flex; flex-direction: column; gap: 5px; }
+.dl-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+}
+.dl-row.is-overdue { border-color: var(--danger-border); }
+.dl-check {
+  position: relative;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-strong);
+  background: transparent;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+.dl-check::after { content: ""; position: absolute; inset: -8px; }
+.dl-check:hover, .dl-check:active { border-color: var(--success); background: rgba(34, 197, 94, 0.18); }
+.dl-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--text-main);
+  text-align: left;
+  cursor: pointer;
+}
+.dl-title { font-size: 13.5px; font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dl-meta { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.dl-time { font-size: 11.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.dl-sphere-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); }
+.dl-sphere-dot[data-sphere="Крипта"] { background: var(--amber); }
+.dl-sphere-dot[data-sphere="Навчання"] { background: var(--sky); }
+.dl-sphere-dot[data-sphere="Життя"] { background: var(--success); }
+
+.day-quick-note-card { gap: 8px; }
+.day-quick-note-form { display: flex; align-items: center; gap: 8px; }
+.day-quick-note-form input {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 11px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-main);
+  font-size: 14px;
+  color-scheme: dark;
+  outline: none;
+}
+.day-quick-note-form input:focus { border-color: var(--accent); }
+.day-quick-note-btn { min-width: 38px; height: 38px; padding: 0 12px; font-size: 18px; font-weight: 700; line-height: 1; }
+.day-quick-note-last {
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.day-timeline-details { gap: 0; }
+.day-timeline-details[open] { gap: 10px; }
+.day-timeline-summary { cursor: pointer; list-style: none; user-select: none; }
+.day-timeline-summary::-webkit-details-marker { display: none; }
+.day-timeline-chevron { display: inline-flex; color: var(--text-muted); font-size: 15px; transition: transform 160ms ease; }
+.day-timeline-details[open] .day-timeline-chevron { transform: rotate(180deg); }
+.day-timeline-body { display: flex; flex-direction: column; gap: 8px; }
+.day-timeline-bar { display: flex; justify-content: flex-end; }
