@@ -24,6 +24,7 @@ import {
   normalizePlanningState, extractPlanContent, setPlanStepDone,
   filterPlanningItems
 } from '../js/planning-store.js';
+import { renderSphereBalanceCard } from '../js/day-feed.js';
 
 test('utils.js: XSS escaping and URL allowlists', () => {
   assert.equal(
@@ -220,4 +221,44 @@ test('rules-store.js & planning-store.js: CRUD, sync habits, step extraction & f
   });
   assert.equal(filterPlanningItems(planState.items, { stage: 'active', sphere: 'Усі', query: '' }).length, 1);
   assert.equal(filterPlanningItems(planState.items, { stage: 'all', sphere: 'Усі', query: 'архів' }).length, 1);
+});
+
+test('day-feed.js: sphere balance glass orbs, badges, embedded quick note & XSS safety', () => {
+  const now = { date: '2026-12-27', time: '15:00' };
+  const tasks = [
+    ...Array.from({ length: 16 }, (_, i) => ({ row: i + 2, sphere: 'Крипта', done: false, deadline: '' })),
+    { row: 20, sphere: 'Навчання', done: true, deadline: '' },
+    { row: 21, sphere: 'Навчання', done: false, deadline: '' },
+    { row: 22, sphere: 'Навчання', done: false, deadline: '' },
+    { row: 23, sphere: 'Навчання', done: false, deadline: '' }
+  ];
+
+  const html = renderSphereBalanceCard({ tasks }, now, {
+    entry: { note: 'Перший рядок\n<script>alert(1)</script> рішення' },
+    dateStr: '2026-12-27'
+  });
+
+  assert.equal((html.match(/<svg class="sb-orb-svg"/g) || []).length, 3);
+  assert.ok(html.includes('16 <small>акт.</small>'));
+  assert.ok(html.includes('0/16'));
+  assert.ok(html.includes('0%'));
+  assert.ok(html.includes('3 <small>акт.</small>'));
+  assert.ok(html.includes('1/4'));
+  assert.ok(html.includes('25%'));
+  assert.ok(html.includes('Порожньо'));
+  assert.ok(html.includes('1 без прогресу'));
+  assert.ok(html.includes('class="day-quick-note-form" data-date="2026-12-27"'));
+  assert.ok(html.includes('Останній запис: &lt;script&gt;alert(1)&lt;/script&gt; рішення'));
+  assert.ok(!html.includes('<script>alert(1)</script>'));
+
+  const overdueHtml = renderSphereBalanceCard({
+    tasks: [{ row: 2, sphere: 'Крипта', done: false, deadline: '2026-12-26' }]
+  }, now);
+  assert.ok(overdueHtml.includes('1 простр.'));
+  assert.ok(overdueHtml.includes('class="sb-head-badge is-danger"'));
+
+  const emptyHtml = renderSphereBalanceCard({ tasks: [] }, now, { entry: { note: '' }, dateStr: '2026-12-27' });
+  assert.equal((emptyHtml.match(/<svg class="sb-orb-svg"/g) || []).length, 3);
+  assert.ok(emptyHtml.includes('Рівно'));
+  assert.ok(emptyHtml.includes('class="day-quick-note-form"'));
 });
