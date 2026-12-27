@@ -24,7 +24,7 @@ import {
   normalizePlanningState, extractPlanContent, setPlanStepDone,
   filterPlanningItems
 } from '../js/planning-store.js';
-import { renderSphereBalanceCard } from '../js/day-feed.js';
+import { renderSphereBalanceCard, renderUpcomingDeadlinesCard } from '../js/day-feed.js';
 
 test('utils.js: XSS escaping and URL allowlists', () => {
   assert.equal(
@@ -262,4 +262,30 @@ test('day-feed.js: sphere balance glass orbs, badges, embedded quick note & XSS 
   assert.equal((emptyHtml.match(/<svg class="sb-orb-svg"/g) || []).length, 3);
   assert.ok(emptyHtml.includes('Рівно'));
   assert.ok(emptyHtml.includes('class="day-quick-note-form"'));
+});
+
+test('day-feed.js: deadlines 2-column board, priority, checklist pill, reschedule & expand limit', () => {
+  const now = { date: '2026-12-27', time: '15:00' };
+  const tasks = [
+    { row: 2, sphere: 'Крипта', task: 'Прострочена', priority: 'Високий', deadline: '2026-12-26', time: '', notes: '- [x] крок 1\n- [ ] крок 2', done: false },
+    ...Array.from({ length: 6 }, (_, i) => ({
+      row: 10 + i, sphere: 'Навчання', task: `Сьогодні ${i + 1}`, priority: 'Середній', deadline: '2026-12-27', time: '18:00', notes: '', done: false
+    })),
+    { row: 30, sphere: 'Життя', task: 'Завтра задача', priority: 'Низький', deadline: '2026-12-28', time: '', notes: '', done: false }
+  ];
+
+  const html = renderUpcomingDeadlinesCard({ tasks, dayDeadlinesExpanded: false }, '2026-12-27', now);
+  assert.ok(html.includes('class="dl-board"'));
+  assert.ok(html.includes('Сьогодні · 27 нд'));
+  assert.ok(html.includes('Завтра та далі'));
+  assert.ok(html.includes('class="dl-prio-high"'));
+  assert.ok(html.includes('class="dl-check-pill" title="Чекліст">1/2</span>'));
+  assert.ok(html.includes('title="Перенести на сьогодні">Сьогодні</button>'));
+  assert.ok(html.includes('title="Перенести на +1 день">+1д</button>'));
+  assert.ok(html.includes('Усі 8'));
+  assert.ok(!html.includes('Сьогодні 6')); // 1 overdue + 5 today = 6 shown
+
+  const expandedHtml = renderUpcomingDeadlinesCard({ tasks, dayDeadlinesExpanded: true }, '2026-12-27', now);
+  assert.ok(expandedHtml.includes('Сьогодні 6'));
+  assert.ok(expandedHtml.includes('Згорнути'));
 });

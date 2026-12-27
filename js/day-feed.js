@@ -1,5 +1,6 @@
 // Жива стрічка «День / Сьогодні»: Найближча подія, Терміни (7 днів із чекбоксом) та Швидкий запис у щоденник
 import { MONTHS_SHORT, STORAGE_JOURNAL, escapeHtml, saveJson, shiftDateStr, getTodayLocal } from './utils.js';
+import { parseTaskMeta } from './notes-meta.js';
 import { enqueueOfflineOrSend } from './api.js';
 import { audioFx, haptic } from './fx.js';
 import { updateDayEntryFields } from './journal-store.js';
@@ -54,50 +55,77 @@ export function renderNextEventCard(state, nowInfo) {
     </button>`;
 }
 
+function renderDeadlineRow(t, todayStr) {
+  const isOverdue = t.deadline < todayStr;
+  const isHigh = t.priority === 'Високий';
+  const chk = parseTaskMeta(t.notes || '').checklist || [];
+  const chkDone = chk.filter((c) => c.done).length;
+  const chkHtml = chk.length ? `<span class="dl-check-pill" title="Чекліст">${chkDone}/${chk.length}</span>` : '';
+  const prioHtml = isHigh ? '<span class="dl-prio-high" title="Високий пріоритет" aria-label="Високий пріоритет"></span>' : '';
+  const reschedLabel = isOverdue ? 'Сьогодні' : '+1д';
+  const reschedTitle = isOverdue ? 'Перенести на сьогодні' : 'Перенести на +1 день';
+
+  return `
+    <div class="dl-row${isOverdue ? ' is-overdue' : ''}${isHigh ? ' is-high' : ''}" data-sphere="${escapeHtml(t.sphere)}">
+      <button type="button" class="dl-check" data-action="feed-toggle-done" data-row="${t.row}" aria-label="Позначити «${escapeHtml(t.task)}» виконаною"></button>
+      <button type="button" class="dl-main" data-action="open-task" data-row="${t.row}">
+        ${prioHtml}
+        <span class="dl-title">${escapeHtml(t.task)}</span>
+        <span class="dl-meta">
+          ${chkHtml}
+          ${t.time ? `<span class="dl-time">${escapeHtml(t.time)}</span>` : ''}
+        </span>
+      </button>
+      <button type="button" class="dl-reschedule-btn" data-action="feed-reschedule" data-row="${t.row}" title="${reschedTitle}">${reschedLabel}</button>
+    </div>`;
+}
+
+function renderDeadlineGroups(items, todayStr) {
+  const groups = new Map();
+  for (const t of items) {
+    const key = t.deadline < todayStr ? '__overdue__' : t.deadline;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(t);
+  }
+  return [...groups.entries()].map(([key, list]) => {
+    const lbl = key === '__overdue__'
+      ? { text: 'Прострочені', cls: 'is-overdue' }
+      : formatGroupLabel(key, todayStr);
+    return `
+      <div class="dl-group">
+        <div class="dl-group-label ${lbl.cls}">${escapeHtml(lbl.text)}</div>
+        <div class="dl-group-list">${list.map((t) => renderDeadlineRow(t, todayStr)).join('')}</div>
+      </div>`;
+  }).join('');
+}
+
 export function renderUpcomingDeadlinesCard(state, dateStr, nowInfo) {
-  const horizon = shiftDateStr(nowInfo.date, 7);
+  const todayStr = nowInfo.date;
+  const horizon = shiftDateStr(todayStr, 7);
   const all = (state.tasks || [])
     .filter((t) => !t.done && t.deadline && t.deadline <= horizon)
     .sort((a, b) => `${a.deadline} ${a.time || '99:99'}`.localeCompare(`${b.deadline} ${b.time || '99:99'}`) || a.row - b.row);
 
   if (!all.length) return '';
 
+  const nowItems = all.filter((t) => t.deadline <= todayStr);
+  const laterItems = all.filter((t) => t.deadline > todayStr);
   const expanded = Boolean(state.dayDeadlinesExpanded);
-  const shown = expanded ? all : all.slice(0, 8);
-  const groups = new Map();
-  for (const t of shown) {
-    const key = t.deadline < nowInfo.date ? '__overdue__' : t.deadline;
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(t);
-  }
+  const shownNow = expanded ? nowItems : nowItems.slice(0, 6);
+  const shownLater = expanded ? laterItems : laterItems.slice(0, 6);
+  const hasOverflow = nowItems.length > 6 || laterItems.length > 6;
 
-  const toggleBtn = all.length > 8
+  const toggleBtn = hasOverflow
     ? `<button type="button" class="pill-btn" data-action="deadlines-toggle-all">${expanded ? 'Згорнути' : `Усі ${all.length}`}</button>`
     : '';
 
-  const groupsHtml = [...groups.entries()].map(([key, items]) => {
-    const lbl = key === '__overdue__'
-      ? { text: 'Прострочені', cls: 'is-overdue' }
-      : formatGroupLabel(key, nowInfo.date);
-
-    const rowsHtml = items.map((t) => `
-      <div class="dl-row${t.deadline < nowInfo.date ? ' is-overdue' : ''}">
-        <button type="button" class="dl-check" data-action="feed-toggle-done" data-row="${t.row}" aria-label="Позначити «${escapeHtml(t.task)}» виконаною"></button>
-        <button type="button" class="dl-main" data-action="open-task" data-row="${t.row}">
-          <span class="dl-title">${escapeHtml(t.task)}</span>
-          <span class="dl-meta">
-            ${t.time ? `<span class="dl-time">${escapeHtml(t.time)}</span>` : ''}
-            <span class="dl-sphere-dot" data-sphere="${escapeHtml(t.sphere)}" title="${escapeHtml(t.sphere)}"></span>
-          </span>
-        </button>
-      </div>`).join('');
-
-    return `
-      <div class="dl-group">
-        <div class="dl-group-label ${lbl.cls}">${escapeHtml(lbl.text)}</div>
-        <div class="dl-group-list">${rowsHtml}</div>
-      </div>`;
-  }).join('');
+  const bToday = formatDayBadge(todayStr);
+  const nowColBody = nowItems.length
+    ? renderDeadlineGroups(shownNow, todayStr)
+    : '<div class="dl-col-empty">На сьогодні чисто</div>';
+  const laterColBody = laterItems.length
+    ? renderDeadlineGroups(shownLater, todayStr)
+    : '<div class="dl-col-empty">Далі на 7 днів вільно</div>';
 
   return `
     <section class="day-card day-deadlines-card">
@@ -105,7 +133,22 @@ export function renderUpcomingDeadlinesCard(state, dateStr, nowInfo) {
         <h3 class="day-card-title">Терміни <span class="tab-badge">${all.length}</span></h3>
         ${toggleBtn}
       </div>
-      <div class="dl-groups">${groupsHtml}</div>
+      <div class="dl-board">
+        <div class="dl-col${nowItems.length ? '' : ' is-empty'}">
+          <div class="dl-col-head">
+            <span class="dl-col-title is-today">Сьогодні · ${escapeHtml(bToday.dayNum)} ${escapeHtml(bToday.wd)}</span>
+            <span class="tab-badge">${nowItems.length}</span>
+          </div>
+          ${nowColBody}
+        </div>
+        <div class="dl-col${laterItems.length ? '' : ' is-empty'}">
+          <div class="dl-col-head">
+            <span class="dl-col-title">Завтра та далі</span>
+            <span class="tab-badge">${laterItems.length}</span>
+          </div>
+          ${laterColBody}
+        </div>
+      </div>
     </section>`;
 }
 
@@ -128,6 +171,25 @@ export function renderQuickNoteBar(entry, dateStr) {
     </section>`;
 }
 
+function sendTaskFeedUpdate(state, task, prevTask, syncCallbacks) {
+  enqueueOfflineOrSend(state, {
+    action: 'update',
+    targetRow: task.row,
+    expectedTask: prevTask,
+    fields: {
+      done: Boolean(task.done),
+      sphere: task.sphere,
+      task: task.task,
+      status: task.status,
+      priority: task.priority,
+      deadline: task.deadline || '',
+      time: task.time || '',
+      notes: task.notes || ''
+    },
+    silent: true
+  }, syncCallbacks);
+}
+
 export function handleDayFeedAction(act, actEl, { state, render, syncCallbacks, onToast }) {
   if (act === 'deadlines-toggle-all') {
     state.dayDeadlinesExpanded = !state.dayDeadlinesExpanded;
@@ -143,26 +205,28 @@ export function handleDayFeedAction(act, actEl, { state, render, syncCallbacks, 
     const prevTask = task.task;
     task.done = true;
     task.status = 'Готово';
-    enqueueOfflineOrSend(state, {
-      action: 'update',
-      targetRow: task.row,
-      expectedTask: prevTask,
-      fields: {
-        done: true,
-        sphere: task.sphere,
-        task: task.task,
-        status: 'Готово',
-        priority: task.priority,
-        deadline: task.deadline || '',
-        time: task.time || '',
-        notes: task.notes || ''
-      },
-      silent: true
-    }, syncCallbacks);
+    sendTaskFeedUpdate(state, task, prevTask, syncCallbacks);
     audioFx.playSuccess();
     haptic(14);
     render();
     if (onToast) onToast('Задачу виконано', 'success');
+    return true;
+  }
+
+  if (act === 'feed-reschedule') {
+    const row = Number(actEl.dataset.row);
+    const task = (state.tasks || []).find((t) => t.row === row);
+    if (!task) return true;
+    const todayStr = getTodayLocal().date;
+    const isOverdue = Boolean(task.deadline && task.deadline < todayStr);
+    const nextDeadline = isOverdue ? todayStr : shiftDateStr(task.deadline || todayStr, 1);
+    const prevTask = task.task;
+    task.deadline = nextDeadline;
+    sendTaskFeedUpdate(state, task, prevTask, syncCallbacks);
+    audioFx.playClick();
+    haptic(10);
+    render();
+    if (onToast) onToast(isOverdue ? 'Перенесено на сьогодні' : 'Перенесено на +1 день', 'success');
     return true;
   }
 
