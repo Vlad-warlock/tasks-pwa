@@ -97,8 +97,7 @@ function renderPlanCard(item, ui) {
       <div class="plan-card-foot">
         <div class="plan-foot-left">
           <button type="button" class="plan-btn is-ai" data-action="plan-ai-analyze" data-plan-id="${escapeHtml(item.id)}"${isBusy ? ' disabled' : ''}>${isBusy ? 'ШІ розбирає…' : 'Розібрати ШІ'}</button>
-          <button type="button" class="plan-btn is-promote" data-action="plan-promote-card" data-plan-id="${escapeHtml(item.id)}" data-col="${escapeHtml(targetCol)}"${isBusy ? ' disabled' : ''} title="Перенести картку на Дошку у колонку ${escapeHtml(targetCol)}">В задачі (${escapeHtml(targetCol)})</button>
-          <button type="button" class="plan-btn is-ark" data-action="plan-to-kovcheg" data-plan-id="${escapeHtml(item.id)}"${isBusy ? ' disabled' : ''} title="Прокласти Острів-Ціль у ШІ-Штурмані Ковчега">⛵ На курс</button>
+          <button type="button" class="plan-btn is-promote" data-action="plan-promote-card" data-plan-id="${escapeHtml(item.id)}" data-col="${escapeHtml(targetCol)}"${isBusy ? ' disabled' : ''} title="Перенести картку на Дошку у колонку ${escapeHtml(targetCol)}">У задачі</button>
         </div>
         <div class="plan-foot-right">
           <button type="button" class="plan-btn-icon" data-action="plan-edit-open" data-plan-id="${escapeHtml(item.id)}" title="Редагувати">✎</button>
@@ -138,12 +137,6 @@ export function renderPlanningView(state) {
           <span class="plan-folder-badge" title="Синхронізація з Obsidian">${obsConnected ? `Obsidian · ${escapeHtml(plan.folder || 'Inbox')}/` : 'Локальний режим'}</span>
         </div>
         <div class="plan-top-right">
-          <label class="plan-col-pick" title="Колонка за замовчуванням для переносу на Дошку">
-            <span>У колонку:</span>
-            <select class="plan-select" data-action="plan-promote-col">
-              ${PROMOTE_COLS.map((c) => `<option value="${c}"${(ui.promoteCol || 'Sort') === c ? ' selected' : ''}>${c}</option>`).join('')}
-            </select>
-          </label>
           <button type="button" class="pill-btn plan-review-btn" data-action="plan-review-run"${ui.reviewing || counts.active < 2 ? ' disabled' : ''} title="Тижневе ШІ-зведення всіх активних думок">${ui.reviewing ? 'ШІ зводить…' : 'Звести думки'}</button>
           <button type="button" class="pill-btn" data-action="plan-refresh"${ui.loading ? ' disabled' : ''}>${ui.loading ? 'Оновлення…' : 'Оновити'}</button>
         </div>
