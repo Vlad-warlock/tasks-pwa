@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tasks-pwa-v88';
+const CACHE_NAME = 'tasks-pwa-v89';
 const APP_SHELL = [
   './',
   './index.html',
@@ -111,7 +111,7 @@ const APP_SHELL = [
   './js/greenhouse-fx.js',
   './js/greenhouse-3d.js',
   './js/kovcheg-view.js',
-  './js/app.js?v=63',
+  './js/app.js?v=68',
   './manifest.json',
   './icons/favicon.svg',
   './icons/icon-192.png',

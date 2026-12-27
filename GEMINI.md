@@ -63,9 +63,12 @@ d:\Google PWA\
 
 ## 6. Контекстні правила, аудит та NO-GO
 - **Контекстні glob-правила:** `.agents/rules/backend-gas.md` (`backend/**/*.gs`), `.agents/rules/frontend-js.md` (`js/**/*.js, sw.js`), `.agents/rules/frontend-ui.md` (`*.css, index.html`).
-- **Консолідований аудит:** `python audit_suite.py` (перевіряє `<= 500 LOC` у `/js`, відсутність секретів/приватних URL у коді, синхронність `sw.js` ↔ `index.html` ↔ `/js` та синтаксис JS через `node --check`).
+- **Консолідований аудит та тести:**
+  - `python audit_suite.py` — перевіряє `<= 500 LOC` у `/js`, відсутність секретів/приватних URL, синхронність `sw.js` ↔ `index.html` (CSS та версіоновані `js/*.js?v=`) і синтаксис JS через `node --check`.
+  - `node --test tests/test_frontend_unit.mjs tests/test_gas_backend.mjs` — швидкі юніт-тести ES6-модулів та ізольовані in-memory тести `backend/Code.gs` + `backend/Journal.gs`.
+  - `python -m unittest discover -s tests -v` — повний прогін (аудит + Node-тести + Playwright E2E: консоль/мережа, форми, XSS, `F5`, подвійний клік, Offline-First, `375x812`). Ручний чекліст: `tests/QA_CHECKLIST.md`.
 - **Відомі граблі та NO-GO:**
-  - **Кеш iPhone Safari (`sw.js`):** змінив CSS або додав JS-модуль — обов'язково онови `?v=` в `index.html`, список `APP_SHELL` та `CACHE_NAME` у `sw.js`.
+  - **Кеш iPhone Safari (`sw.js`):** змінив CSS або версіонований `js/app.js?v=` чи додав JS-модуль — обов'язково онови `?v=` в `index.html`, список `APP_SHELL` та `CACHE_NAME` у `sw.js`.
   - **Нуль секретів у репо:** ніколи не хардкодити `script.google.com/macros/s/.../exec`, `SECRET_PIN`, Telegram/GitHub/Gemini токени чи `sheetUrl` у відстежуваних файлах.
   - **Нуль GET для PIN і мутацій:** усі виклики до Apps Script — виключно `POST`; мутації в GAS — лише під `LockService.getScriptLock()` із `expectedTask`.
   - **Екранування формул і DOM:** перед записом у Sheets екранувати префікси `=`, `+`, `-`, `@`; у DOM — жодного сирого динамічного тексту без `escapeHtml()` і жодних посилань без `safeUrl()`.

@@ -85,11 +85,16 @@ def check_sw_sync(repo_root: Path = REPO_ROOT) -> CheckResult:
     sw_css = sorted(set(re.findall(r"'\./([a-zA-Z0-9._-]+\.css(?:\?v=\d+)?)'", sw_text)))
     mismatched_css = [c for c in html_css if c not in sw_css]
 
+    html_js_v = sorted(set(re.findall(r'src="\./(js/[a-zA-Z0-9._-]+\.js\?v=\d+)"', html_text)))
+    mismatched_js = [j for j in html_js_v if f"'./{j}'" not in sw_text]
+
     issues: list[str] = []
     if missing_js:
         issues.append("missing in sw.js: " + ", ".join(missing_js))
     if mismatched_css:
         issues.append("CSS ?v= mismatch: " + ", ".join(mismatched_css))
+    if mismatched_js:
+        issues.append("JS ?v= mismatch: " + ", ".join(mismatched_js))
 
     if issues:
         return CheckResult("SW & Cache Sync", False, "; ".join(issues))

@@ -17,17 +17,23 @@ export function updateOfflineIndicator(state) {
   const banner = $('offlineBanner');
   const textEl = $('offlineBannerText');
   const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  const isBlocked = Boolean(state?.queueBlocked);
   const qLen = state?.pendingQueue?.length || 0;
+  const showBanner = isOffline || (isBlocked && qLen > 0);
 
   if (banner) {
-    banner.hidden = !isOffline;
-    if (isOffline && textEl) {
-      textEl.textContent = qLen > 0
-        ? `Офлайн-режим · у черзі змін: ${qLen}`
-        : 'Офлайн-режим · показано локальний кеш';
+    banner.hidden = !showBanner;
+    if (showBanner && textEl) {
+      if (isOffline) {
+        textEl.textContent = qLen > 0
+          ? `Офлайн-режим · у черзі змін: ${qLen}`
+          : 'Офлайн-режим · показано локальний кеш';
+      } else {
+        textEl.textContent = `Немає зв’язку із сервером · у черзі змін: ${qLen}`;
+      }
     }
   }
-  updatePendingBadge(qLen, Boolean(state?.queueBlocked));
+  updatePendingBadge(qLen, isBlocked);
 }
 
 function sanitizeImportedPrefs(rawPrefs, currentPrefs) {

@@ -19,3 +19,4 @@ description: Правила Google Apps Script бекенду для Tasks PWA v
    - Службові метадані (`JOURNAL_HABITS`, `JOURNAL_MONTH_FOCUS` тощо) тримати в `ScriptProperties`, а не в прихованих JSON-рядках аркуша.
 4. **Деплой (`clasp`):**
    - Не комітити приватні `Web App URL`, `spreadsheetId` чи ключі у `.gs` файли.
+5. **Перевірка:** після змін у `backend/*.gs` запускати `node --test tests/test_gas_backend.mjs` та `python audit_suite.py`.

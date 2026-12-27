@@ -5,3 +5,5 @@ backend/.clasp.json
 *.clasp.json
 
 _TO_DELETE/
+__pycache__/
+*.pyc

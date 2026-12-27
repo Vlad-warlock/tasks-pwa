@@ -1,0 +1,214 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  escapeHtml, safeUrl, safeSheetUrl, safeApiUrl, renderRichText,
+  normalizeStatus, shiftDateStr, isTaskOverdue, getDeadlineInfo,
+  reconcileClientDoneStatus, sortColumnTasks, getTodayLocal
+} from '../js/utils.js';
+import {
+  parseTaskMeta, serializeTaskMeta, toggleChecklistItemInRaw,
+  formatRepeatBadge, extractTags
+} from '../js/notes-meta.js';
+import { parseQuickTaskInput } from '../js/quick-parser.js';
+import {
+  createDefaultJournal, normalizeJournal, toggleHabitForDate,
+  computeHabitStreak, computeBestHabitStreak, computeJournalStats,
+  toggleHabitActive, removeCustomHabit
+} from '../js/journal-store.js';
+import {
+  createDefaultRules, normalizeRules, upsertRule, deleteRule,
+  cycleRuleStatus, syncRulesToJournalHabits
+} from '../js/rules-store.js';
+import {
+  normalizePlanningState, extractPlanContent, setPlanStepDone,
+  filterPlanningItems
+} from '../js/planning-store.js';
+
+test('utils.js: XSS escaping and URL allowlists', () => {
+  assert.equal(
+    escapeHtml(`<script>alert("1")</script> & 'x'`),
+    '&lt;script&gt;alert(&quot;1&quot;)&lt;/script&gt; &amp; &#39;x&#39;'
+  );
+  assert.equal(escapeHtml(null), '');
+  assert.equal(escapeHtml(undefined), '');
+
+  assert.equal(safeUrl('javascript:alert(1)'), '');
+  assert.equal(safeUrl('vbscript:msgbox(1)'), '');
+  assert.equal(safeUrl('data:text/html,<script>alert(1)</script>'), '');
+  assert.equal(safeUrl('https://example.com/a?b=1'), 'https://example.com/a?b=1');
+
+  assert.equal(safeSheetUrl('https://evil.com/spreadsheets/d/1'), '');
+  assert.equal(safeSheetUrl('http://docs.google.com/spreadsheets/d/1'), '');
+  assert.equal(safeSheetUrl('https://docs.google.com/spreadsheets/d/1/edit'), 'https://docs.google.com/spreadsheets/d/1/edit');
+
+  assert.equal(safeApiUrl('https://evil.com/exec'), '');
+  assert.equal(safeApiUrl('https://script.google.com/macros/s/abc/exec'), 'https://script.google.com/macros/s/abc/exec');
+  assert.equal(safeApiUrl('http://127.0.0.1:8080/mock-gas'), 'http://127.0.0.1:8080/mock-gas');
+
+  const rich = renderRichText('Див. https://example.com/path. і <img onerror="alert(1)"> #bybit');
+  assert.ok(rich.includes('<a class="note-link" href="https://example.com/path" target="_blank" rel="noopener noreferrer">'));
+  assert.ok(rich.includes('&lt;img onerror=&quot;alert(1)&quot;&gt;'));
+  assert.ok(!rich.includes('<img'));
+  assert.ok(rich.includes('data-tag="#bybit"'));
+});
+
+test('utils.js: status normalization, dates, deadlines, sorting', () => {
+  assert.equal(normalizeStatus('Беклог'), 'Sort');
+  assert.equal(normalizeStatus('Цей тиждень'), 'Mid');
+  assert.equal(normalizeStatus('В роботі'), 'Фокус');
+  assert.equal(normalizeStatus('Неіснуючий', 'Short'), 'Short');
+
+  assert.equal(shiftDateStr('2026-01-31', 1), '2026-02-01');
+  assert.equal(shiftDateStr('2026-03-01', -1), '2026-02-28');
+
+  const now = { date: '2026-12-27', time: '14:00', ts: new Date(2026, 11, 27, 14, 0).getTime() };
+  assert.equal(isTaskOverdue({ done: false, deadline: '2026-12-26', time: '' }, now), true);
+  assert.equal(isTaskOverdue({ done: false, deadline: '2026-12-27', time: '13:59' }, now), true);
+  assert.equal(isTaskOverdue({ done: true, deadline: '2026-12-26', time: '10:00' }, now), false);
+
+  const todayInfo = getDeadlineInfo({ done: false, deadline: '2026-12-27', time: '18:00' }, now);
+  assert.equal(todayInfo.isToday, true);
+  assert.equal(todayInfo.urgent, true);
+  assert.equal(todayInfo.countdown, '4г');
+
+  assert.deepEqual(reconcileClientDoneStatus(true, 'Sort', false, 'Sort', 'done'), { done: true, status: 'Готово' });
+  assert.deepEqual(reconcileClientDoneStatus(false, 'Готово', true, 'Готово', 'done'), { done: false, status: 'Фокус' });
+
+  const tasks = [
+    { row: 2, task: 'Б', priority: 'Низький', deadline: '2026-12-29', time: '', notes: '' },
+    { row: 3, task: 'А', priority: 'Високий', deadline: '2026-12-30', time: '', notes: '[pin]' },
+    { row: 4, task: 'В', priority: 'Середній', deadline: '2026-12-28', time: '', notes: '[pos:1]' }
+  ];
+  const sorted = sortColumnTasks(tasks, 'Фокус', (t) => parseTaskMeta(t.notes), 'default');
+  assert.deepEqual(sorted.map((t) => t.row), [3, 4, 2]);
+
+  const byTitle = sortColumnTasks(tasks, 'Фокус', null, 'title_asc');
+  assert.deepEqual(byTitle.map((t) => t.task), ['А', 'Б', 'В']);
+
+  assert.match(getTodayLocal().date, /^\d{4}-\d{2}-\d{2}$/);
+});
+
+test('notes-meta.js: parse, serialize roundtrip, tags, checklist toggle, repeat badge', () => {
+  const raw = 'Основний текст #work\n#extra\n- [ ] Крок 1\n- [x] Крок 2\n[pin] [pos:3] [repeat:weekly:1,3,5]';
+  const parsed = parseTaskMeta(raw);
+  assert.equal(parsed.cleanNotes, 'Основний текст #work');
+  assert.equal(parsed.pinned, true);
+  assert.equal(parsed.pos, 3);
+  assert.deepEqual(parsed.repeat, { type: 'weekly', value: '1,3,5' });
+  assert.deepEqual(parsed.tags, ['#work', '#extra']);
+  assert.equal(parsed.checklist.length, 2);
+  assert.equal(parsed.checklist[1].done, true);
+
+  const reserialized = serializeTaskMeta(parsed);
+  const reparsed = parseTaskMeta(reserialized);
+  assert.deepEqual(reparsed.checklist, parsed.checklist);
+  assert.equal(reparsed.pinned, true);
+  assert.equal(reparsed.pos, 3);
+  assert.deepEqual(reparsed.repeat, { type: 'weekly', value: '1,3,5' });
+
+  const toggled = toggleChecklistItemInRaw(reserialized, 0);
+  assert.equal(parseTaskMeta(toggled).checklist[0].done, true);
+
+  assert.equal(formatRepeatBadge({ type: 'weekly', value: '1,3,5' }), 'щотижня: Пн,Ср,Пт');
+  assert.equal(formatRepeatBadge({ type: 'daily' }), 'щодня');
+  assert.equal(formatRepeatBadge({ type: 'every_n', value: '4' }), 'кожні 4 дн');
+  assert.deepEqual(extractTags('#a #A #b/c'), ['#a', '#b/c']);
+});
+
+test('quick-parser.js: natural dates, time, priority, sphere, tags, edge inputs', () => {
+  const base = '2026-12-27'; // Sunday
+  const r1 = parseQuickTaskInput('Купити BTC завтра о 18:30 !в #bybit', base);
+  assert.equal(r1.task, 'Купити BTC');
+  assert.equal(r1.deadline, '2026-12-28');
+  assert.equal(r1.time, '18:30');
+  assert.equal(r1.priority, 'Високий');
+  assert.equal(r1.sphere, 'Крипта');
+  assert.deepEqual(r1.tags, ['#bybit']);
+
+  const r2 = parseQuickTaskInput('Пробіжка 9:05 !low @життя', base);
+  assert.equal(r2.deadline, base);
+  assert.equal(r2.time, '09:05');
+  assert.equal(r2.priority, 'Низький');
+  assert.equal(r2.sphere, 'Життя');
+
+  const r3 = parseQuickTaskInput('Конспект python 15.05.2027', base);
+  assert.equal(r3.deadline, '2027-05-15');
+  assert.equal(r3.sphere, 'Навчання');
+
+  const r4 = parseQuickTaskInput('Зустріч у пн', base);
+  assert.equal(r4.deadline, '2026-12-28');
+
+  const empty = parseQuickTaskInput('   ', base);
+  assert.equal(empty.task, '');
+  assert.equal(empty.hasTokens, false);
+
+  const badDate = parseQuickTaskInput('Тест 99.99', base);
+  assert.equal(badDate.deadline, '');
+});
+
+test('journal-store.js: normalization, streaks, stats and last-habit guardrails', () => {
+  const j = normalizeJournal({
+    habits: [{ id: 'h1', name: 'Спорт', active: true }, { id: 'h2', name: 'Читання', active: true }],
+    entries: {
+      '2026-12-25': { rating: 8, doneHabits: ['h1'] },
+      '2026-12-26': { rating: 99, doneHabits: ['h1', 'h2'] }, // invalid rating >10 -> null
+      'bad-date': { rating: 5, doneHabits: ['h1'] }
+    }
+  });
+  assert.equal(j.entries['bad-date'], undefined);
+  assert.equal(j.entries['2026-12-26'].rating, null);
+
+  assert.equal(computeHabitStreak(j.entries, 'h1', '2026-12-27'), 2); // active via yesterday
+  toggleHabitForDate(j, '2026-12-27', 'h1');
+  assert.equal(computeHabitStreak(j.entries, 'h1', '2026-12-27'), 3);
+  assert.equal(computeBestHabitStreak(j), 3);
+
+  const stats = computeJournalStats(j, '2026-12-27', '14');
+  assert.equal(stats.points.length, 14);
+  assert.equal(stats.avgRating, '8.0');
+  assert.ok(stats.habitPct > 0);
+
+  // Cannot deactivate or delete the last remaining active habit
+  const single = createDefaultJournal();
+  single.habits = [{ id: 'only', name: 'Єдина', active: true }];
+  assert.equal(toggleHabitActive(single, 'only'), false);
+  assert.equal(removeCustomHabit(single, 'only'), false);
+});
+
+test('rules-store.js & planning-store.js: CRUD, sync habits, step extraction & filters', () => {
+  const rules = createDefaultRules();
+  const added = upsertRule(rules, { title: 'Читати 20 хв', category: 'Навчання', type: 'Звичка', time: '8:05', remind: true });
+  assert.equal(added.time, '08:05');
+  assert.equal(added.remind, true);
+
+  assert.equal(cycleRuleStatus(rules, added.id).status, 'База');
+
+  const journal = createDefaultJournal();
+  assert.equal(syncRulesToJournalHabits(rules, journal), true);
+  assert.ok(journal.habits.some((h) => h.name === 'Читати 20 хв' && h.active === true));
+
+  assert.equal(deleteRule(rules, added.id), true);
+  assert.equal(deleteRule(rules, 'missing'), false);
+
+  const rawPlan = 'Ідея запуску\n- [ ] Прототип ⏫ [Short]\n- [x] Ресерч 🔽';
+  const extracted = extractPlanContent(rawPlan);
+  assert.equal(extracted.prose, 'Ідея запуску');
+  assert.equal(extracted.steps.length, 2);
+  assert.equal(extracted.steps[0].suggestedPriority, 'Високий');
+  assert.equal(extracted.steps[0].suggestedStatus, 'Short');
+  assert.equal(extracted.steps[1].done, true);
+  assert.equal(extracted.steps[1].suggestedPriority, 'Низький');
+
+  const toggledBody = setPlanStepDone(rawPlan, 1, true);
+  assert.equal(extractPlanContent(toggledBody).steps[0].done, true);
+
+  const planState = normalizePlanningState({
+    items: [
+      { id: '1', title: 'Бот', stage: 'idea', sphere: 'Крипта', tags: ['btc'] },
+      { id: '2', title: 'Архівна', stage: 'archived', sphere: 'Життя' }
+    ]
+  });
+  assert.equal(filterPlanningItems(planState.items, { stage: 'active', sphere: 'Усі', query: '' }).length, 1);
+  assert.equal(filterPlanningItems(planState.items, { stage: 'all', sphere: 'Усі', query: 'архів' }).length, 1);
+});

@@ -20,6 +20,7 @@ import { resetLogoutConfirm, openSettingsModal, initSettingsModal } from './sett
 export { resetLogoutConfirm, openSettingsModal };
 
 const $ = (id) => document.getElementById(id);
+let isSubmittingTask = false;
 
 export function resetDeleteConfirm(state) {
   if (state.deleteConfirmTimer) clearTimeout(state.deleteConfirmTimer);
@@ -97,6 +98,8 @@ function updateExtraSummaryBadge(state) {
 export function openTaskModal(ctx, task = null, opts = {}) {
   const { state } = ctx;
   const isEdit = Boolean(task);
+  isSubmittingTask = false;
+  if ($('btnSaveTask')) $('btnSaveTask').disabled = false;
   state.editingRow = isEdit ? task.row : null;
   resetDeleteConfirm(state);
 
@@ -288,6 +291,7 @@ export function initModals(ctx) {
 
   $('taskForm').addEventListener('submit', (e) => {
     e.preventDefault();
+    if ($('taskModal').hidden || isSubmittingTask) return;
     if (!ensureConfigured()) return;
 
     const pendingCheck = $('fieldNewCheck').value.trim();
@@ -322,6 +326,9 @@ export function initModals(ctx) {
     const wantCalendar = !$('fieldAddToCalendar').disabled && $('fieldAddToCalendar').checked;
 
     if (wantCalendar && !deadline) { $('fieldDeadline').focus(); return showToast('Вкажіть дедлайн для Календаря', 'error'); }
+
+    isSubmittingTask = true;
+    if ($('btnSaveTask')) $('btnSaveTask').disabled = true;
 
     const existing = state.editingRow !== null ? findByRow(state.editingRow) : null;
     const serializedNotes = serializeTaskMeta({
