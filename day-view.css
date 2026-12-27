@@ -1011,40 +1011,15 @@ body[data-bg3d-mode="off"] .day-card {
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: filter 160ms ease, transform 160ms ease;
 }
-.sb-orb-wrap[data-sphere="Крипта"] { filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.25)); }
-.sb-orb-wrap[data-sphere="Навчання"] { filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.25)); }
-.sb-orb-wrap[data-sphere="Життя"] { filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.22)); }
+.sb-orb-wrap[data-sphere="Крипта"] { filter: drop-shadow(0 0 11px rgba(245, 158, 11, 0.28)); }
+.sb-orb-wrap[data-sphere="Навчання"] { filter: drop-shadow(0 0 11px rgba(56, 189, 248, 0.28)); }
+.sb-orb-wrap[data-sphere="Життя"] { filter: drop-shadow(0 0 11px rgba(16, 185, 129, 0.25)); }
+.sb-tile:hover .sb-orb-wrap[data-sphere="Крипта"] { filter: drop-shadow(0 0 16px rgba(245, 158, 11, 0.48)); transform: scale(1.03); }
+.sb-tile:hover .sb-orb-wrap[data-sphere="Навчання"] { filter: drop-shadow(0 0 16px rgba(56, 189, 248, 0.48)); transform: scale(1.03); }
+.sb-tile:hover .sb-orb-wrap[data-sphere="Життя"] { filter: drop-shadow(0 0 16px rgba(16, 185, 129, 0.44)); transform: scale(1.03); }
 .sb-orb-svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.sb-wave-front { animation: sbWaveSlide 4.2s linear infinite; }
-.sb-wave-back { animation: sbWaveSlideRev 6.4s linear infinite; }
-.sb-orb-bubble { animation: sbBubbleRise 3s ease-in infinite; opacity: 0; }
-.sb-orb-mist-1 { animation: sbMistFloat 6s ease-in-out infinite alternate; }
-.sb-orb-mist-2 { animation: sbMistFloat 7.5s ease-in-out infinite alternate-reverse; }
-
-@keyframes sbWaveSlide {
-  from { transform: translateX(0); }
-  to { transform: translateX(-100px); }
-}
-@keyframes sbWaveSlideRev {
-  from { transform: translateX(-100px); }
-  to { transform: translateX(0); }
-}
-@keyframes sbBubbleRise {
-  0% { transform: translateY(0) scale(0.75); opacity: 0; }
-  20% { opacity: 0.85; }
-  80% { opacity: 0.65; }
-  100% { transform: translateY(var(--sb-rise, -40px)) scale(1.05); opacity: 0; }
-}
-@keyframes sbMistFloat {
-  from { transform: translate(-3px, 2px); opacity: 0.65; }
-  to { transform: translate(4px, -3px); opacity: 1; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sb-wave-front, .sb-wave-back, .sb-orb-bubble, .sb-orb-mist-1, .sb-orb-mist-2 { animation: none; }
-  .sb-orb-bubble { opacity: 0.45; }
-}
 
 @media (max-width: 720px) {
   .day-focus-strip .day-ritual-btn {

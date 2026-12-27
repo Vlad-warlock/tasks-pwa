@@ -1,10 +1,10 @@
-const CACHE_NAME = 'tasks-pwa-v94';
+const CACHE_NAME = 'tasks-pwa-v95';
 const APP_SHELL = [
   './',
   './index.html',
   './styles.css?v=64',
   './board-views.css?v=53',
-  './day-view.css?v=69',
+  './day-view.css?v=70',
   './rules-view.css?v=63',
   './planning-view.css?v=49',
   './mobile.css?v=53',
@@ -111,7 +111,7 @@ const APP_SHELL = [
   './js/greenhouse-fx.js',
   './js/greenhouse-3d.js',
   './js/kovcheg-view.js',
-  './js/app.js?v=73',
+  './js/app.js?v=74',
   './manifest.json',
   './icons/favicon.svg',
   './icons/icon-192.png',

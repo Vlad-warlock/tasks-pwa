@@ -239,6 +239,7 @@ test('day-feed.js: sphere balance glass orbs, badges, embedded quick note & XSS 
   });
 
   assert.equal((html.match(/<svg class="sb-orb-svg"/g) || []).length, 3);
+  assert.ok(html.includes('<animateTransform'));
   assert.ok(html.includes('16 <small>акт.</small>'));
   assert.ok(html.includes('0/16'));
   assert.ok(html.includes('0%'));

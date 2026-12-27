@@ -196,51 +196,77 @@ const SPHERE_ORB_PALETTES = {
 };
 
 const ORB_BUBBLES = [
-  { x: 28, r: 2.3, delay: 0.0, dur: 2.8 },
-  { x: 46, r: 3.1, delay: 0.7, dur: 3.4 },
-  { x: 64, r: 2.0, delay: 1.3, dur: 2.6 },
-  { x: 37, r: 2.7, delay: 1.9, dur: 3.1 },
-  { x: 56, r: 3.4, delay: 0.4, dur: 3.8 },
-  { x: 72, r: 1.8, delay: 2.2, dur: 2.9 },
-  { x: 23, r: 1.9, delay: 1.1, dur: 3.3 },
-  { x: 50, r: 2.4, delay: 2.5, dur: 2.7 },
-  { x: 41, r: 1.7, delay: 0.9, dur: 3.5 },
-  { x: 67, r: 2.6, delay: 1.6, dur: 3.2 }
+  { x: 30, r: 3.1, dx: 3, rise: 54, delay: 0.0, dur: 2.8 },
+  { x: 50, r: 4.2, dx: -3, rise: 60, delay: 0.2, dur: 3.4 },
+  { x: 66, r: 2.6, dx: -2, rise: 48, delay: 0.6, dur: 2.6 },
+  { x: 38, r: 3.6, dx: 4, rise: 56, delay: 1.1, dur: 3.1 },
+  { x: 58, r: 4.6, dx: -4, rise: 62, delay: 0.4, dur: 3.8 },
+  { x: 72, r: 2.4, dx: -3, rise: 46, delay: 1.5, dur: 2.9 },
+  { x: 26, r: 2.5, dx: 3, rise: 50, delay: 0.9, dur: 3.3 },
+  { x: 46, r: 3.3, dx: 2, rise: 58, delay: 1.9, dur: 2.7 },
+  { x: 42, r: 2.3, dx: -2, rise: 52, delay: 1.4, dur: 3.5 },
+  { x: 63, r: 3.5, dx: 3, rise: 55, delay: 2.2, dur: 3.2 }
+];
+
+const ORB_DUST = [
+  { x: 36, y: 58, r: 1.6, dx: 5, dy: -12, delay: 0.0, dur: 4.2 },
+  { x: 58, y: 46, r: 1.4, dx: -4, dy: -10, delay: 1.2, dur: 5.0 },
+  { x: 48, y: 66, r: 1.8, dx: 3, dy: -14, delay: 2.1, dur: 4.6 }
 ];
 
 function renderSphereOrbSvg(sphere, { total, active, pct, idx }) {
   const pal = SPHERE_ORB_PALETTES[sphere] || SPHERE_ORB_PALETTES['Крипта'];
   const clipId = `sbClip-${idx}`;
   const shellId = `sbShell-${idx}`;
+  const glowId = `sbGlow-${idx}`;
   const liqId = `sbLiq-${idx}`;
+  const bubId = `sbBub-${idx}`;
   const mistId = `sbMist-${idx}`;
   const specId = `sbSpec-${idx}`;
 
-  let interiorHtml = '';
+  let interiorHtml = `<circle cx="50" cy="54" r="40" fill="url(#${glowId})" />`;
   if (total === 0) {
-    interiorHtml = `
-      <ellipse class="sb-orb-mist sb-orb-mist-1" cx="44" cy="54" rx="28" ry="18" fill="url(#${mistId})" />
-      <ellipse class="sb-orb-mist sb-orb-mist-2" cx="60" cy="46" rx="22" ry="14" fill="url(#${mistId})" />`;
+    const dustHtml = ORB_DUST.map((d) => `
+      <circle cx="${d.x}" cy="${d.y}" r="${d.r}" fill="${pal.c1}" opacity="0.2">
+        <animateTransform attributeName="transform" type="translate" values="0 0; ${d.dx} ${d.dy}; 0 0" dur="${d.dur}s" begin="${d.delay}s" repeatCount="indefinite" />
+        <animate attributeName="opacity" values="0.15;0.85;0.15" dur="${d.dur}s" begin="${d.delay}s" repeatCount="indefinite" />
+      </circle>`).join('');
+
+    interiorHtml += `
+      <ellipse cx="42" cy="56" rx="34" ry="22" fill="url(#${mistId})">
+        <animateTransform attributeName="transform" type="translate" values="-6 3; 7 -4; -6 3" dur="6s" repeatCount="indefinite" />
+      </ellipse>
+      <ellipse cx="60" cy="46" rx="28" ry="18" fill="url(#${mistId})">
+        <animateTransform attributeName="transform" type="translate" values="6 -3; -7 4; 6 -3" dur="8s" repeatCount="indefinite" />
+      </ellipse>
+      ${dustHtml}`;
   } else {
-    const fillPct = pct >= 100 ? 100 : Math.round(18 + (pct / 100) * 76);
+    const fillPct = pct >= 100 ? 100 : Math.round(32 + (pct / 100) * 62);
     const levelY = 100 - fillPct;
-    const bubbleCount = active === 0 ? 0 : Math.min(10, Math.max(2, Math.ceil(active / 2)));
-    const riseDist = Math.max(14, 86 - levelY);
+    const bubbleCount = active === 0 ? 0 : Math.min(10, Math.max(3, Math.ceil(active / 2)));
 
     const liquidHtml = pct >= 100
       ? `<circle cx="50" cy="50" r="44" fill="url(#${liqId})" />`
       : `
         <g transform="translate(0, ${levelY})">
-          <path class="sb-wave sb-wave-back" d="M0,2 Q25,-4 50,2 T100,2 T150,2 T200,2 L200,110 L0,110 Z" fill="${pal.c3}" opacity="0.72" />
-          <path class="sb-wave sb-wave-front" d="M0,2 Q25,8 50,2 T100,2 T150,2 T200,2 L200,110 L0,110 Z" fill="url(#${liqId})" />
+          <path d="M0,0 Q25,-7 50,0 T100,0 T150,0 T200,0 L200,110 L0,110 Z" fill="${pal.c3}" opacity="0.78">
+            <animateTransform attributeName="transform" type="translate" from="-100 0" to="0 0" dur="5.4s" repeatCount="indefinite" />
+          </path>
+          <path d="M0,0 Q25,7 50,0 T100,0 T150,0 T200,0 L200,110 L0,110 Z" fill="url(#${liqId})">
+            <animateTransform attributeName="transform" type="translate" from="0 0" to="-100 0" dur="3.6s" repeatCount="indefinite" />
+          </path>
         </g>
-        <ellipse cx="50" cy="${levelY + 2}" rx="42" ry="3.2" fill="${pal.c1}" opacity="0.26" />`;
+        <ellipse cx="50" cy="${levelY + 1}" rx="40" ry="3.4" fill="${pal.c1}" opacity="0.32">
+          <animate attributeName="opacity" values="0.22;0.48;0.22" dur="2.8s" repeatCount="indefinite" />
+        </ellipse>`;
 
     const bubblesHtml = ORB_BUBBLES.slice(0, bubbleCount).map((b) => `
-      <circle class="sb-orb-bubble" cx="${b.x}" cy="88" r="${b.r}" fill="${pal.c1}"
-        style="--sb-rise:-${riseDist}px;animation-delay:${b.delay}s;animation-duration:${b.dur}s" />`).join('');
+      <circle cx="${b.x}" cy="84" r="${b.r}" fill="url(#${bubId})" opacity="0">
+        <animateTransform attributeName="transform" type="translate" values="0 0; ${b.dx} -${Math.round(b.rise / 2)}; 0 -${b.rise}" dur="${b.dur}s" begin="${b.delay}s" repeatCount="indefinite" />
+        <animate attributeName="opacity" values="0;0.92;0.8;0" dur="${b.dur}s" begin="${b.delay}s" repeatCount="indefinite" />
+      </circle>`).join('');
 
-    interiorHtml = `${liquidHtml}${bubblesHtml}`;
+    interiorHtml += `${liquidHtml}${bubblesHtml}`;
   }
 
   return `
@@ -248,20 +274,31 @@ function renderSphereOrbSvg(sphere, { total, active, pct, idx }) {
       <defs>
         <clipPath id="${clipId}"><circle cx="50" cy="50" r="44" /></clipPath>
         <radialGradient id="${shellId}" cx="35%" cy="30%" r="72%">
-          <stop offset="0%" stop-color="rgba(255,255,255,0.10)" />
-          <stop offset="55%" stop-color="rgba(16,22,33,0.48)" />
-          <stop offset="100%" stop-color="rgba(8,12,20,0.86)" />
+          <stop offset="0%" stop-color="rgba(255,255,255,0.12)" />
+          <stop offset="55%" stop-color="rgba(16,22,33,0.44)" />
+          <stop offset="100%" stop-color="rgba(8,12,20,0.84)" />
+        </radialGradient>
+        <radialGradient id="${glowId}" cx="50%" cy="62%" r="55%">
+          <stop offset="0%" stop-color="${pal.c2}" stop-opacity="0.22" />
+          <stop offset="100%" stop-color="${pal.c2}" stop-opacity="0" />
         </radialGradient>
         <linearGradient id="${liqId}" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="${pal.c2}" stop-opacity="0.88" />
-          <stop offset="100%" stop-color="${pal.c3}" stop-opacity="0.96" />
+          <stop offset="0%" stop-color="${pal.c1}" stop-opacity="0.38" />
+          <stop offset="28%" stop-color="${pal.c2}" stop-opacity="0.90" />
+          <stop offset="100%" stop-color="${pal.c3}" stop-opacity="0.98" />
         </linearGradient>
+        <radialGradient id="${bubId}" cx="35%" cy="35%" r="65%">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.92" />
+          <stop offset="45%" stop-color="${pal.c1}" stop-opacity="0.86" />
+          <stop offset="100%" stop-color="${pal.c2}" stop-opacity="0.12" />
+        </radialGradient>
         <radialGradient id="${mistId}" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="${pal.c2}" stop-opacity="0.34" />
+          <stop offset="0%" stop-color="${pal.c1}" stop-opacity="0.38" />
+          <stop offset="55%" stop-color="${pal.c2}" stop-opacity="0.18" />
           <stop offset="100%" stop-color="${pal.c2}" stop-opacity="0" />
         </radialGradient>
         <linearGradient id="${specId}" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="rgba(255,255,255,0.55)" />
+          <stop offset="0%" stop-color="rgba(255,255,255,0.62)" />
           <stop offset="100%" stop-color="rgba(255,255,255,0)" />
         </linearGradient>
       </defs>
@@ -269,8 +306,8 @@ function renderSphereOrbSvg(sphere, { total, active, pct, idx }) {
       <g clip-path="url(#${clipId})">${interiorHtml}</g>
       <circle cx="50" cy="50" r="44" fill="none" stroke="${pal.rim}" stroke-width="1.5" />
       <path d="M22,36 A32,32 0 0,1 66,18" fill="none" stroke="url(#${specId})" stroke-width="3" stroke-linecap="round" />
-      <ellipse cx="30" cy="24" rx="6.5" ry="3.2" transform="rotate(-28 30 24)" fill="rgba(255,255,255,0.34)" />
-      <path d="M28,83 A34,34 0 0,0 74,80" fill="none" stroke="${pal.c1}" stroke-opacity="0.35" stroke-width="1.6" stroke-linecap="round" />
+      <ellipse cx="30" cy="24" rx="6.5" ry="3.2" transform="rotate(-28 30 24)" fill="rgba(255,255,255,0.36)" />
+      <path d="M28,83 A34,34 0 0,0 74,80" fill="none" stroke="${pal.c1}" stroke-opacity="0.4" stroke-width="1.7" stroke-linecap="round" />
     </svg>`;
 }
 
