@@ -9,7 +9,6 @@ import {
 } from './utils.js';
 import { WEEKDAYS, parseTaskMeta, doesRepeatOccurOnDate } from './notes-meta.js';
 import { createDefaultJournal } from './day-view.js';
-import { renderDashboardArkCard } from './kovcheg-bridge.js';
 import {
   renderJournalTrendCard,
   renderTagDonutCard,
@@ -316,10 +315,10 @@ export function renderDashboardView(allTasks, state, nowInfo) {
   const archivedTasks = state.archivedTasks || [];
   const dashRange = state.dashRange || '14';
   const dashTagScope = state.dashTagScope || 'all';
+  const detailsOpenAttr = (typeof window !== 'undefined' && window.innerWidth <= 720) ? '' : ' open';
 
   return `
     <div class="dashboard-view">
-      ${renderDashboardArkCard(state, nowInfo)}
       <div class="dash-card dash-hero">
         <div class="dash-hero-head">
           <div>
@@ -336,26 +335,34 @@ export function renderDashboardView(allTasks, state, nowInfo) {
         <progress class="dash-progress is-large" value="${progressPct}" max="100"></progress>
       </div>
 
-      <div class="dash-spheres-grid">${sphereCardsHtml}</div>
-
       ${renderJournalTrendCard(journal, nowInfo.date, dashRange)}
 
-      <div class="dash-bottom-grid">
-        ${renderTagDonutCard(allTasks, archivedTasks, nowInfo.date, dashTagScope)}
-        <div class="dash-card">
-          <h3 class="dash-section-title">Воронка статусів</h3>
-          <div class="dash-bars">${statusRowsHtml}</div>
-        </div>
-      </div>
+      <div class="dash-spheres-grid">${sphereCardsHtml}</div>
 
-      ${renderRecordsAndExtremesCard(journal, allTasks, archivedTasks)}
+      <details class="dash-more-details"${detailsOpenAttr}>
+        <summary class="dash-more-summary">
+          <span>Детальна аналітика (теги, воронка, рекорди, місяці)</span>
+          <span class="dash-more-chev" aria-hidden="true">▾</span>
+        </summary>
+        <div class="dash-more-body">
+          <div class="dash-bottom-grid">
+            ${renderTagDonutCard(allTasks, archivedTasks, nowInfo.date, dashTagScope)}
+            <div class="dash-card">
+              <h3 class="dash-section-title">Воронка статусів</h3>
+              <div class="dash-bars">${statusRowsHtml}</div>
+            </div>
+          </div>
 
-      <div class="dash-bottom-grid">
-        ${renderMonthlySummaryCard(journal, allTasks, archivedTasks, nowInfo.date)}
-        <div class="dash-card">
-          <h3 class="dash-section-title">Найближчі та прострочені дедлайни</h3>
-          <div class="dash-upcoming-list">${upcomingHtml}</div>
+          ${renderRecordsAndExtremesCard(journal, allTasks, archivedTasks)}
+
+          <div class="dash-bottom-grid">
+            ${renderMonthlySummaryCard(journal, allTasks, archivedTasks, nowInfo.date)}
+            <div class="dash-card">
+              <h3 class="dash-section-title">Найближчі та прострочені дедлайни</h3>
+              <div class="dash-upcoming-list">${upcomingHtml}</div>
+            </div>
+          </div>
         </div>
-      </div>
+      </details>
     </div>`;
 }

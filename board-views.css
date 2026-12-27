@@ -247,6 +247,26 @@ progress.tm-progress::-webkit-progress-value { background: var(--amber); border-
 
 /* Режим «Дашборд прогресу %» */
 .dashboard-view { display: flex; flex-direction: column; gap: 12px; max-width: 1320px; margin: 0 auto; width: 100%; min-width: 0; }
+.dash-more-details { display: flex; flex-direction: column; gap: 12px; }
+.dash-more-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.dash-more-summary::-webkit-details-marker { display: none; }
+.dash-more-chev { transition: transform 160ms ease; color: var(--text-muted); }
+.dash-more-details[open] .dash-more-chev { transform: rotate(180deg); }
+.dash-more-body { display: flex; flex-direction: column; gap: 12px; }
 .dash-card {
   padding: 14px 16px;
   background: var(--bg-panel);
