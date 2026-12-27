@@ -322,9 +322,13 @@ function bindEvents() {
   $('sortTasks')?.addEventListener('change', (e) => { state.sortBy = e.target.value; state.prefs.sortBy = state.sortBy; saveJson(STORAGE_PREFS, state.prefs); render(); });
   $('btnClearTag').addEventListener('click', () => { state.activeTag = ''; render(); });
 
-  $('statActivePill').addEventListener('click', () => { state.quickFilter = 'all'; render(); });
-  $('statTodayPill').addEventListener('click', () => { state.quickFilter = state.quickFilter === 'today' ? 'all' : 'today'; render(); });
-  $('statOverduePill').addEventListener('click', () => { state.quickFilter = state.quickFilter === 'overdue' ? 'all' : 'overdue'; render(); });
+  const onStat = (q) => {
+    const other = state.activeView !== 'board';
+    if (other) { dayCtrl.flush(); state.activeView = 'board'; }
+    state.quickFilter = q === 'all' ? 'all' : (other || state.quickFilter !== q ? q : 'all');
+    audioFx.playClick(); render();
+  };
+  ['statActivePill:all', 'statTodayPill:today', 'statOverduePill:overdue'].forEach((p) => { const [id, q] = p.split(':'); $(id).addEventListener('click', () => onStat(q)); });
 
   $('btnFxMode').addEventListener('click', () => {
     state.prefs.fx3d = !state.prefs.fx3d;

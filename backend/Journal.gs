@@ -176,9 +176,9 @@ function habitIdsToNamesCsv_(ids, habits) {
   const seen = {};
   for (let i = 0; i < ids.length; i++) {
     const id = String(ids[i] || '').replace(/[^a-zA-Z0-9_-]/g, '').trim();
-    if (!id || seen[id]) continue;
+    if (!id || seen[id] || !nameById[id]) continue;
     seen[id] = true;
-    names.push(nameById[id] || id);
+    names.push(nameById[id]);
   }
   return names.join(', ');
 }

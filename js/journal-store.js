@@ -127,6 +127,23 @@ export function toggleHabitActive(journal, id) {
   return true;
 }
 
+export function removeCustomHabit(journal, id) {
+  const idx = journal.habits.findIndex((x) => x.id === id);
+  if (idx === -1) return false;
+  const target = journal.habits[idx];
+  const activeCount = journal.habits.filter((x) => x.active !== false).length;
+  if (target.active !== false && activeCount <= 1) return false;
+  journal.habits.splice(idx, 1);
+  if (journal.entries && typeof journal.entries === 'object') {
+    for (const entry of Object.values(journal.entries)) {
+      if (entry && Array.isArray(entry.doneHabits)) {
+        entry.doneHabits = entry.doneHabits.filter((hid) => hid !== id);
+      }
+    }
+  }
+  return true;
+}
+
 export function computeHabitStreak(entries, habitId, todayStr) {
   const hasDone = (d) => Boolean(entries[d] && Array.isArray(entries[d].doneHabits) && entries[d].doneHabits.includes(habitId));
   let cursor = todayStr;

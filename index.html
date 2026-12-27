@@ -17,10 +17,10 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="stylesheet" href="./styles.css?v=63">
   <link rel="stylesheet" href="./board-views.css?v=51">
-  <link rel="stylesheet" href="./day-view.css?v=63">
+  <link rel="stylesheet" href="./day-view.css?v=65">
   <link rel="stylesheet" href="./rules-view.css?v=62">
   <link rel="stylesheet" href="./planning-view.css?v=48">
-  <link rel="stylesheet" href="./mobile.css?v=49">
+  <link rel="stylesheet" href="./mobile.css?v=50">
   <link rel="stylesheet" href="./ai-companion.css?v=48">
   <link rel="stylesheet" href="./responsive.css?v=48">
   <link rel="stylesheet" href="./stealth-sidebar.css?v=65">
@@ -308,6 +308,13 @@
           <span class="col-dot" data-col-dot="Готово" aria-hidden="true"></span><span>Готово</span><span class="tab-badge" data-status-count="Готово">0</span>
         </button>
       </nav>
+      <div class="mobile-quick-bar" id="mobileQuickBar" aria-label="Швидкі фільтри" hidden>
+        <button type="button" class="mq-pill is-active" data-mq="all">Усі <span class="mq-cnt" data-mq-count="all">0</span></button>
+        <button type="button" class="mq-pill" data-mq="today">Сьогодні <span class="mq-cnt" data-mq-count="today">0</span></button>
+        <button type="button" class="mq-pill is-danger" data-mq="overdue">Прострочені <span class="mq-cnt" data-mq-count="overdue">0</span></button>
+        <button type="button" class="mq-pill" data-mq="repeat">Цикли <span class="mq-cnt" data-mq-count="repeat">0</span></button>
+        <button type="button" class="mq-pill" data-mq="pinned">Закріплені <span class="mq-cnt" data-mq-count="pinned">0</span></button>
+      </div>
     </div>
   </header>
 
@@ -1059,6 +1066,16 @@
           </div>
         </div>
 
+        <div class="mobile-more-sec">
+          <div class="mobile-more-label">Тема оформлення</div>
+          <div class="mobile-more-themes" id="mobileMoreThemes" role="group" aria-label="Вибір теми">
+            <button type="button" class="mobile-theme-btn" data-theme-pick="obsidian"><span class="mt-dot" style="background:#d8af60"></span>Обсидіан</button>
+            <button type="button" class="mobile-theme-btn" data-theme-pick="brass"><span class="mt-dot" style="background:#b88644"></span>Бронза</button>
+            <button type="button" class="mobile-theme-btn" data-theme-pick="parchment"><span class="mt-dot" style="background:#e7dcc6"></span>Пергамент</button>
+            <button type="button" class="mobile-theme-btn" data-theme-pick="oled"><span class="mt-dot" style="background:#10b981"></span>OLED</button>
+          </div>
+        </div>
+
         <div class="mobile-more-actions">
           <button type="button" class="mobile-more-action is-obs" data-more-action="obsidian">Obsidian Inbox</button>
           <button type="button" class="mobile-more-action" data-more-action="refresh">Оновити дані</button>
@@ -1071,6 +1088,6 @@
 
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js?v=64"></script>
+  <script type="module" src="./js/app.js?v=65"></script>
 </body>
 </html>

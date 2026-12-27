@@ -3,6 +3,7 @@
 .mobile-only-flex,
 .mobile-tabbar,
 .mobile-active-filters,
+.mobile-quick-bar,
 .mobile-pill-group,
 .mobile-done-bar,
 .cal-dots,
@@ -690,5 +691,75 @@
     border-color: rgba(168, 85, 247, 0.4);
     background: rgba(168, 85, 247, 0.14);
     color: #e9d5ff;
+  }
+
+  .mobile-quick-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 4px -12px -2px;
+    padding: 2px 12px 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .mobile-quick-bar[hidden] { display: none !important; }
+  .mobile-quick-bar::-webkit-scrollbar { display: none; }
+  .mq-pill {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 30px;
+    padding: 0 10px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-card);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .mq-pill.is-active {
+    border-color: var(--accent-border);
+    background: var(--accent-soft);
+    color: var(--accent-text);
+  }
+  .mq-pill.is-danger.is-active {
+    border-color: var(--danger-border);
+    background: var(--danger-bg);
+    color: #fda4af;
+  }
+  .mq-cnt { font-size: 11px; opacity: 0.78; font-variant-numeric: tabular-nums; }
+
+  .mobile-more-themes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .mobile-theme-btn {
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 0 10px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border-color);
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .mobile-theme-btn.is-active {
+    border-color: var(--accent-border);
+    background: var(--accent-soft);
+    color: var(--accent-text);
+  }
+  .mt-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    border: 1px solid rgba(255, 255, 255, 0.25);
   }
 }

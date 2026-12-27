@@ -153,6 +153,29 @@ export function syncMobileChrome(state, stats) {
     if (sheetHref) sheetMobile.href = sheetHref;
   }
 
+  const mqBar = $('mobileQuickBar');
+  if (mqBar) {
+    mqBar.hidden = !(isMob && state.activeView === 'board');
+    if (!mqBar.hidden) {
+      const activeTasks = (state.tasks || []).filter((t) => !t.done);
+      const cnts = {
+        all: stats.activeCount,
+        today: stats.todayCount,
+        overdue: stats.overdueCount,
+        repeat: activeTasks.filter((t) => /\[repeat:(daily|weekly|monthly|every_n)/.test(t.notes || '')).length,
+        pinned: activeTasks.filter((t) => /\[pin\]/i.test(t.notes || '')).length
+      };
+      mqBar.querySelectorAll('[data-mq]').forEach((btn) => {
+        const k = btn.dataset.mq;
+        const cntEl = btn.querySelector('[data-mq-count]');
+        if (cntEl) cntEl.textContent = String(cnts[k] ?? 0);
+        const on = k === 'all' ? (state.quickFilter === 'all' && state.activeMetaFilter !== 'repeat' && state.activeMetaFilter !== 'pinned')
+          : (k === 'today' || k === 'overdue') ? state.quickFilter === k : state.activeMetaFilter === k;
+        btn.classList.toggle('is-active', on);
+      });
+    }
+  }
+
   syncFilterSheet(state, stats);
 
   if (isMobileViewport() && state.activeView === 'board' && lastScrolledStatus !== state.activeStatus) {
@@ -217,11 +240,7 @@ export function initMobileUx({ state, render, dayCtrl, openModal, closeModal, cl
     openModal('filterModal');
   });
 
-  const openMoreSheet = () => {
-    audioFx.playClick();
-    openModal('mobileMoreModal');
-  };
-  $('btnMobileMoreTab')?.addEventListener('click', openMoreSheet);
+  $('btnMobileMoreTab')?.addEventListener('click', () => { audioFx.playClick(); openModal('mobileMoreModal'); });
 
   $('mobileMoreModal')?.addEventListener('click', (e) => {
     const viewBtn = e.target.closest('[data-more-view]');
@@ -246,18 +265,13 @@ export function initMobileUx({ state, render, dayCtrl, openModal, closeModal, cl
     if (actBtn) {
       audioFx.playClick();
       closeModal('mobileMoreModal');
-      const act = actBtn.dataset.moreAction;
-      if (act === 'settings') $('btnSettings')?.click();
-      else if (act === 'refresh') $('btnRefresh')?.click();
-      else if (act === 'timers') $('btnTimers')?.click();
-      else if (act === 'obsidian') $('btnSbObsidian')?.click();
+      const actMap = { settings: 'btnSettings', refresh: 'btnRefresh', timers: 'btnTimers', obsidian: 'btnSbObsidian' };
+      $(actMap[actBtn.dataset.moreAction])?.click();
     }
   });
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && $('mobileMoreModal') && !$('mobileMoreModal').hidden) {
-      closeModal('mobileMoreModal');
-    }
+    if (e.key === 'Escape' && $('mobileMoreModal') && !$('mobileMoreModal').hidden) closeModal('mobileMoreModal');
   });
 
   $('board')?.addEventListener('click', (e) => {
@@ -275,6 +289,22 @@ export function initMobileUx({ state, render, dayCtrl, openModal, closeModal, cl
     audioFx.playClick();
     clearFilterKey(state, btn.dataset.clearFilter, onSortChange);
     render();
+  });
+
+  $('mobileQuickBar')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-mq]');
+    if (!btn) return;
+    const k = btn.dataset.mq;
+    if (k === 'all') {
+      state.quickFilter = 'all';
+      if (state.activeMetaFilter === 'repeat' || state.activeMetaFilter === 'pinned') state.activeMetaFilter = 'all';
+    } else if (k === 'today' || k === 'overdue') {
+      state.quickFilter = state.quickFilter === k ? 'all' : k;
+    } else if (k === 'repeat' || k === 'pinned') {
+      state.activeMetaFilter = state.activeMetaFilter === k ? 'all' : k;
+    }
+    ['filterMeta', 'mobileFilterMeta'].forEach((id) => { const el = $(id); if (el) el.value = state.activeMetaFilter || 'all'; });
+    audioFx.playClick(); haptic(8); render();
   });
 
   $('mobileFieldSearch')?.addEventListener('input', (e) => {

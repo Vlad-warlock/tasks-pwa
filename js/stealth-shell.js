@@ -62,7 +62,7 @@ function applyThemeMode(mode) {
   document.body.dataset.themeMode = clean;
   const sel = $('fieldThemeMode');
   if (sel && sel.value !== clean) sel.value = clean;
-  document.querySelectorAll('#sbThemeSwatches [data-theme-pick]').forEach((btn) => {
+  document.querySelectorAll('[data-theme-pick]').forEach((btn) => {
     btn.classList.toggle('is-active', btn.dataset.themePick === clean);
   });
   try { localStorage.setItem(STORAGE_THEME_MODE, clean); } catch (_) {}
@@ -157,6 +157,10 @@ export function initStealthShell() {
 
   $('fieldThemeMode')?.addEventListener('change', (e) => applyThemeMode(e.target.value));
   $('sbThemeSwatches')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-theme-pick]');
+    if (btn) applyThemeMode(btn.dataset.themePick);
+  });
+  $('mobileMoreThemes')?.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-theme-pick]');
     if (btn) applyThemeMode(btn.dataset.themePick);
   });

@@ -199,6 +199,26 @@ body[data-bg3d-mode="off"] .day-card {
 }
 .habit-rename-input:focus, .habit-add-form input:focus { border-color: var(--accent); }
 .habit-vis-btn { min-height: 34px; padding: 0 9px; font-size: 12px; }
+.habit-del-btn {
+  min-height: 34px;
+  min-width: 34px;
+  padding: 0 8px;
+  font-size: 15px;
+  line-height: 1;
+  color: var(--text-dim);
+}
+.habit-del-btn:hover {
+  color: #fda4af;
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
+}
+.habit-del-btn.is-armed {
+  font-size: 12px;
+  font-weight: 600;
+  color: #fda4af;
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
+}
 
 /* Оцінка дня 1-10 */
 .day-rating-pill {
@@ -611,3 +631,126 @@ body[data-bg3d-mode="off"] .day-card {
   .day-diary-grid { grid-template-columns: 1fr; }
   .day-diary-editor textarea, .day-diary-analysis { min-height: 150px; }
 }
+
+/* ===== Стакан дня та Цикли (повторювані задачі) ===== */
+.day-glass-stage {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  background: var(--bg-app);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.day-glass-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(180deg, var(--accent-soft-strong) 0%, var(--accent-soft) 100%);
+  border-top: 1.5px solid var(--accent-border);
+  pointer-events: none;
+  transition: height 320ms ease;
+}
+.day-glass-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.day-glass-meta {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.day-glass-title {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  color: var(--text-main);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.day-glass-title:hover { color: var(--accent-text); }
+.day-glass-step {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+.day-glass-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+.day-glass-start {
+  min-height: 38px;
+  padding: 0 14px;
+  font-weight: 700;
+}
+
+.day-cycles-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cycle-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  color: var(--text-main);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+.cycle-row:hover { border-color: var(--border-color); background: var(--bg-card-hover); }
+.cycle-ring {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  transform: rotate(-90deg);
+}
+.cycle-ring-bg { stroke: var(--border-color); }
+.cycle-ring-fg { stroke: var(--accent); transition: stroke-dashoffset 240ms ease; }
+.cycle-row.is-overdue .cycle-ring-fg { stroke: var(--danger); }
+.cycle-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cycle-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cycle-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.cycle-due {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.cycle-due.is-today { color: var(--accent-text); }
+.cycle-due.is-overdue { color: #fda4af; }
