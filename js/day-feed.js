@@ -80,20 +80,25 @@ function renderDeadlineRow(t, todayStr) {
     </div>`;
 }
 
-function renderDeadlineGroups(items, todayStr) {
+function renderDeadlineGroups(items, todayStr, { hideSingleLabel = false, omitTodayWhenSolo = false } = {}) {
   const groups = new Map();
   for (const t of items) {
     const key = t.deadline < todayStr ? '__overdue__' : t.deadline;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(t);
   }
-  return [...groups.entries()].map(([key, list]) => {
+  const entries = [...groups.entries()];
+  return entries.map(([key, list]) => {
+    const skipLabel = (hideSingleLabel && entries.length === 1)
+      || (omitTodayWhenSolo && entries.length === 1 && key === todayStr);
     const lbl = key === '__overdue__'
       ? { text: 'Прострочені', cls: 'is-overdue' }
-      : formatGroupLabel(key, todayStr);
+      : (entries.length > 1 && key === todayStr
+        ? { text: 'Сьогодні', cls: 'is-today' }
+        : formatGroupLabel(key, todayStr));
     return `
       <div class="dl-group">
-        <div class="dl-group-label ${lbl.cls}">${escapeHtml(lbl.text)}</div>
+        ${skipLabel ? '' : `<div class="dl-group-label ${lbl.cls}">${escapeHtml(lbl.text)}</div>`}
         <div class="dl-group-list">${list.map((t) => renderDeadlineRow(t, todayStr)).join('')}</div>
       </div>`;
   }).join('');
@@ -121,10 +126,15 @@ export function renderUpcomingDeadlinesCard(state, dateStr, nowInfo) {
 
   const bToday = formatDayBadge(todayStr);
   const nowColBody = nowItems.length
-    ? renderDeadlineGroups(shownNow, todayStr)
+    ? renderDeadlineGroups(shownNow, todayStr, { omitTodayWhenSolo: true })
     : '<div class="dl-col-empty">На сьогодні чисто</div>';
+  const laterUniqueDates = [...new Set(laterItems.map((t) => t.deadline))];
+  const hasSingleLaterDate = laterUniqueDates.length === 1;
+  const laterColTitle = hasSingleLaterDate
+    ? formatGroupLabel(laterUniqueDates[0], todayStr).text
+    : 'Завтра та далі';
   const laterColBody = laterItems.length
-    ? renderDeadlineGroups(shownLater, todayStr)
+    ? renderDeadlineGroups(shownLater, todayStr, { hideSingleLabel: hasSingleLaterDate })
     : '<div class="dl-col-empty">Далі на 7 днів вільно</div>';
 
   return `
@@ -143,7 +153,7 @@ export function renderUpcomingDeadlinesCard(state, dateStr, nowInfo) {
         </div>
         <div class="dl-col${laterItems.length ? '' : ' is-empty'}">
           <div class="dl-col-head">
-            <span class="dl-col-title">Завтра та далі</span>
+            <span class="dl-col-title">${escapeHtml(laterColTitle)}</span>
             <span class="tab-badge">${laterItems.length}</span>
           </div>
           ${laterColBody}

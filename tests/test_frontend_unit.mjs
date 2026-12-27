@@ -202,7 +202,7 @@ test('rules-store.js & planning-store.js: CRUD, sync habits, step extraction & f
   assert.equal(deleteRule(rules, added.id), true);
   assert.equal(deleteRule(rules, 'missing'), false);
 
-  const rawPlan = 'Ідея запуску\n- [ ] Прототип ⏫ [Short]\n- [x] Ресерч 🔽';
+  const rawPlan = 'Ідея запуску\n\n## Кроки\n- [ ] Прототип ⏫ [Short]\n- [x] Ресерч 🔽';
   const extracted = extractPlanContent(rawPlan);
   assert.equal(extracted.prose, 'Ідея запуску');
   assert.equal(extracted.steps.length, 2);
@@ -211,7 +211,7 @@ test('rules-store.js & planning-store.js: CRUD, sync habits, step extraction & f
   assert.equal(extracted.steps[1].done, true);
   assert.equal(extracted.steps[1].suggestedPriority, 'Низький');
 
-  const toggledBody = setPlanStepDone(rawPlan, 1, true);
+  const toggledBody = setPlanStepDone(rawPlan, extracted.steps[0].lineIndex, true);
   assert.equal(extractPlanContent(toggledBody).steps[0].done, true);
 
   const planState = normalizePlanningState({
@@ -278,7 +278,10 @@ test('day-feed.js: deadlines 2-column board, priority, checklist pill, reschedul
   const html = renderUpcomingDeadlinesCard({ tasks, dayDeadlinesExpanded: false }, '2026-12-27', now);
   assert.ok(html.includes('class="dl-board"'));
   assert.ok(html.includes('Сьогодні · 27 нд'));
-  assert.ok(html.includes('Завтра та далі'));
+  assert.ok(html.includes('<div class="dl-group-label is-today">Сьогодні</div>'));
+  assert.ok(html.includes('Завтра · 28 пн'));
+  assert.ok(!html.includes('Завтра та далі'));
+  assert.ok(!html.includes('<div class="dl-group-label ">Завтра · 28 пн</div>'));
   assert.ok(html.includes('class="dl-prio-high"'));
   assert.ok(html.includes('class="dl-check-pill" title="Чекліст">1/2</span>'));
   assert.ok(html.includes('title="Перенести на сьогодні">Сьогодні</button>'));
@@ -289,6 +292,26 @@ test('day-feed.js: deadlines 2-column board, priority, checklist pill, reschedul
   const expandedHtml = renderUpcomingDeadlinesCard({ tasks, dayDeadlinesExpanded: true }, '2026-12-27', now);
   assert.ok(expandedHtml.includes('Сьогодні 6'));
   assert.ok(expandedHtml.includes('Згорнути'));
+
+  // Today-only (no overdue): header appears once, no duplicate group label
+  const todayOnlyHtml = renderUpcomingDeadlinesCard({
+    tasks: [{ row: 40, sphere: 'Крипта', task: 'Тільки сьогодні', deadline: '2026-12-27', done: false }],
+    dayDeadlinesExpanded: false
+  }, '2026-12-27', now);
+  assert.equal((todayOnlyHtml.match(/Сьогодні · 27 нд/g) || []).length, 1);
+  assert.ok(!todayOnlyHtml.includes('class="dl-group-label'));
+
+  // Multi-day later: header shows 'Завтра та далі' + both date sub-labels
+  const multiLaterHtml = renderUpcomingDeadlinesCard({
+    tasks: [
+      { row: 50, sphere: 'Крипта', task: 'Завтра', deadline: '2026-12-28', done: false },
+      { row: 51, sphere: 'Життя', task: 'Післязавтра', deadline: '2026-12-30', done: false }
+    ],
+    dayDeadlinesExpanded: false
+  }, '2026-12-27', now);
+  assert.ok(multiLaterHtml.includes('Завтра та далі'));
+  assert.ok(multiLaterHtml.includes('<div class="dl-group-label ">Завтра · 28 пн</div>'));
+  assert.ok(multiLaterHtml.includes('30 гру, ср'));
 });
 
 test('day-diary.js: habit matrix monthly pct & 2-col journal history with tone, limit & XSS', () => {

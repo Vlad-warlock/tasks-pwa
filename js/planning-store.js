@@ -87,7 +87,10 @@ export function extractPlanContent(body) {
     }
   });
 
-  const prose = proseLines
+  const cleanProseLines = steps.length
+    ? proseLines.filter((line) => !/^\s*##\s*Кроки\s*$/i.test(line))
+    : proseLines;
+  const prose = cleanProseLines
     .join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();

@@ -14,6 +14,10 @@ import { createPlanVoiceDictation, renderPlanReviewPanel, handlePlanReviewAction
 const PROMOTE_COLS = ['Sort', 'Short', 'Mid', 'Long', 'Фокус'];
 const SPHERE_OPTIONS = ['', 'Крипта', 'Навчання', 'Життя'];
 
+function renderPlanProse(prose) {
+  return renderRichText(prose).replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+}
+
 function renderStepRow(item, step) {
   const col = step.suggestedStatus || 'Sort';
   return `
@@ -81,7 +85,7 @@ function renderPlanCard(item, ui) {
 
       <h3 class="plan-card-title">${escapeHtml(item.title)}</h3>
 
-      ${prose ? `<div class="plan-card-prose">${renderRichText(prose)}</div>` : ''}
+      ${prose ? `<div class="plan-card-prose">${renderPlanProse(prose)}</div>` : ''}
 
       ${steps.length ? `
         <div class="plan-steps-wrap">
