@@ -57,13 +57,29 @@ export const STAT_MAP = Object.fromEntries(KOVCHEG_STATS.map((s) => [s.key, s]))
 export const STAT_KEYS = KOVCHEG_STATS.map((s) => s.key);
 export const ROADMAP_HORIZON_KEYS = ['6m', '1y', '5y', '10y'];
 
+export function sanitizeCustomHorizons(raw) {
+  const seen = new Set(ROADMAP_HORIZON_KEYS);
+  return (Array.isArray(raw) ? raw : []).slice(0, 6).map((h) => {
+    const id = String(h?.id || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 20);
+    const label = String(h?.label || '').trim().slice(0, 28);
+    if (!id || !label || seen.has(id)) return null;
+    seen.add(id);
+    const short = String(h?.short || label).trim().slice(0, 12) || label.slice(0, 12);
+    const star = String(h?.star || short).trim().slice(0, 6) || short.slice(0, 6);
+    const col = ['Short', 'Mid', 'Long'].includes(h?.col) ? h.col : 'Long';
+    return { id, label, short, star, col, custom: true };
+  }).filter(Boolean).slice(0, 4);
+}
+
 export function normalizeRoadmap(raw) {
   const src = raw && typeof raw === 'object' ? raw : {};
-  const out = {};
+  const custom = sanitizeCustomHorizons(src._horizons);
+  const allKeys = [...ROADMAP_HORIZON_KEYS, ...custom.map((h) => h.id)];
+  const out = custom.length ? { _horizons: custom } : {};
   for (const key of STAT_KEYS) {
     const sSrc = src[key] && typeof src[key] === 'object' ? src[key] : {};
     out[key] = {};
-    for (const h of ROADMAP_HORIZON_KEYS) {
+    for (const h of allKeys) {
       const hSrc = sSrc[h] && typeof sSrc[h] === 'object' ? sSrc[h] : {};
       const goals = (Array.isArray(hSrc.goals) ? hSrc.goals : []).slice(0, 12).map((g, idx) => {
         const text = String(g?.text || '').trim().slice(0, 140);
@@ -79,25 +95,16 @@ export function normalizeRoadmap(raw) {
 
 export function hasRoadmapData(rm) {
   if (!rm || typeof rm !== 'object') return false;
-  return STAT_KEYS.some((k) => ROADMAP_HORIZON_KEYS.some((h) => Boolean(rm[k]?.[h]?.vision || rm[k]?.[h]?.goals?.length)));
+  if (Array.isArray(rm._horizons) && rm._horizons.length) return true;
+  return STAT_KEYS.some((k) => Object.values(rm[k] || {}).some((c) => Boolean(c?.vision || c?.goals?.length)));
 }
 
 export function defaultKovchegState() {
-  const stats = {};
-  for (const key of STAT_KEYS) stats[key] = { xp: 0, buildingLvl: 1 };
+  const stats = Object.fromEntries(STAT_KEYS.map((k) => [k, { xp: 0, buildingLvl: 1 }]));
   return {
-    version: 1,
-    stats,
-    resources: { wood: 0, essence: 0, crystals: 0 },
-    sprintsDone: 0,
-    raidsRepelled: 0,
-    stormRepelledAt: 0,
-    activeIslandId: '',
-    islands: [],
-    roadmap: normalizeRoadmap(null),
-    log: [],
-    claimed: {},
-    updatedAt: 0
+    version: 1, stats, resources: { wood: 0, essence: 0, crystals: 0 },
+    sprintsDone: 0, raidsRepelled: 0, stormRepelledAt: 0, activeIslandId: '',
+    islands: [], roadmap: normalizeRoadmap(null), log: [], claimed: {}, updatedAt: 0
   };
 }
 

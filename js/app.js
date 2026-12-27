@@ -63,7 +63,7 @@ const state = {
   planning: normalizePlanningState(loadJson(STORAGE_PLANNING, null)),
   planningUi: { stage: 'active', sphere: 'Усі', query: '', draftText: '', draftSphere: '', promoteCol: 'Sort', loading: false, composing: false, busyId: '', editingId: '', deleteConfirmId: '' },
   kovcheg: normalizeKovchegState(loadJson(STORAGE_KOVCHEG, null)),
-  kovchegUi: { subtab: 'map', selectedStat: 'finance', selectedHorizon: '6m', aiBusyStat: '' },
+  kovchegUi: { subtab: 'map', selectedStat: 'finance', selectedHorizon: '6m', zoomed: false, horizonPickerOpen: false, aiBusyStat: '' },
   rulesCategory: 'Усі', rulesType: 'Усі', rulesStatus: 'active', rulesAddingCat: false,
   dayDate: getTodayLocal().date, dayEditHabits: false, mobileDayOpen: { month: false, matrix: false, history: false },
   dashRange: '14', dashTagScope: 'all', quickFilter: 'all', searchQuery: '', editingRow: null, modalChecklist: [],
@@ -291,7 +291,7 @@ function bindEvents() {
   const dayCtrl = (dayCtrlRef = createDayEventController(board, { state, render, syncCallbacks, onToast: showToast, onHabitToggled: (title, id, dt) => kovCtrlRef?.onHabitChecked(title, id, dt), onJournalSaved: (dt, entry) => kovCtrlRef?.onJournalSaved(dt, entry) }));
   const rulesCtrl = createRulesController({ state, render, saveRulesCache, saveJournalCache, enqueueAction: (item) => enqueueOfflineOrSend(state, item, syncCallbacks), showToast, openModal, closeModal, ensureConfigured, audioFx, onHabitToggled: (title, id, dt) => kovCtrlRef?.onHabitChecked(title, id, dt), onRuleMastered: (rule) => kovCtrlRef?.onRuleMastered(rule) });
   const planCtrl = (planCtrlRef = createPlanningController({ state, render, saveCache, savePlanningCache, syncCallbacks, showToast, ensureConfigured, audioFx, nextTempRow: () => tempRowSeq--, onPlanProcessed: (item) => kovCtrlRef?.onPlanProcessed(item), onSendToKovcheg: (goal) => kovCtrlRef?.sendPlanToNavigator(goal) }));
-  const kovCtrl = (kovCtrlRef = createKovchegController({ state, render, saveCache, saveKovchegCache, saveJournalCache, enqueueAction: (item) => enqueueOfflineOrSend(state, item, syncCallbacks), showToast, audioFx, nextTempRow: () => tempRowSeq-- }));
+  const kovCtrl = (kovCtrlRef = createKovchegController({ board, state, render, saveCache, saveKovchegCache, saveJournalCache, enqueueAction: (item) => enqueueOfflineOrSend(state, item, syncCallbacks), showToast, audioFx, nextTempRow: () => tempRowSeq-- }));
   board.addEventListener('focusout', () => { if (deferredRender) setTimeout(() => { if (deferredRender && !isEditingInBoard()) { deferredRender = false; render(); } }, 0); });
 
   $('viewSwitcher').addEventListener('click', (e) => {
@@ -393,6 +393,7 @@ function bindEvents() {
     if (select) { e.stopPropagation(); quickChangeStatus(Number(select.dataset.row), select.value); }
   });
   board.addEventListener('input', (e) => { if (!kovCtrl.handleInput(e)) planCtrl.handleInput(e); });
+  board.addEventListener('dblclick', (e) => { if (state.activeView === 'kovcheg') kovCtrl.handleDblClick(e); });
   board.addEventListener('keydown', (e) => { planCtrl.handleKeydown(e); });
 
   initBoardDragDrop(board, appCtx);
@@ -418,6 +419,7 @@ function bindEvents() {
       if (!$('taskModal').hidden) return closeModal('taskModal', () => resetDeleteConfirm(state));
       if (!$('ruleModal')?.hidden) return rulesCtrl.closeRuleModal();
       if (!$('settingsModal').hidden) return closeModal('settingsModal', () => resetLogoutConfirm(state));
+      if (state.activeView === 'kovcheg' && kovCtrl.handleEscape()) return;
       if (state.searchQuery) { $('fieldSearch').value = ''; state.searchQuery = ''; render(); }
       return;
     }

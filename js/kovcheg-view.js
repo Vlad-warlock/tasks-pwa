@@ -10,6 +10,7 @@ import { computeTailwindStreak, createKovchegCrossTabHandlers } from './kovcheg-
 import {
   getRoadmapStats, renderRoadmapMapTab, renderRoadmapHorizonsTab, createRoadmapHandlers
 } from './roadmap-view.js';
+import { bindConstellationParallax } from './constellation-map.js';
 
 export function renderKovchegView(state, nowInfo = getTodayLocal()) {
   const kov = state.kovcheg;
@@ -44,7 +45,8 @@ export function renderKovchegView(state, nowInfo = getTodayLocal()) {
     </div>`;
 }
 
-export function createKovchegController({ state, render, saveCache, saveKovchegCache, enqueueAction, showToast, audioFx, nextTempRow }) {
+export function createKovchegController({ board, state, render, saveCache, saveKovchegCache, enqueueAction, showToast, audioFx, nextTempRow }) {
+  bindConstellationParallax(board, () => state.prefs?.fx3d !== false);
   function syncKovcheg() {
     saveKovchegCache();
     if (hasValidConfig(state.config)) {
@@ -139,6 +141,25 @@ export function createKovchegController({ state, render, saveCache, saveKovchegC
     return false;
   }
 
+  function handleDblClick(e) {
+    return roadmapCtrl.handleDblClick(e);
+  }
+
+  function handleEscape() {
+    if (state.kovchegUi?.zoomed) {
+      state.kovchegUi.zoomed = false;
+      audioFx.playClick();
+      render();
+      return true;
+    }
+    if (state.kovchegUi?.horizonPickerOpen) {
+      state.kovchegUi.horizonPickerOpen = false;
+      render();
+      return true;
+    }
+    return false;
+  }
+
   const crossTab = createKovchegCrossTabHandlers({ state, applyAward, showToast, render, runNavigatorPlan });
-  return { handleAction, handleSubmit, handleChange, handleInput, onTaskCompleted, onTimerCompleted, ...crossTab };
+  return { handleAction, handleDblClick, handleEscape, handleSubmit, handleChange, handleInput, onTaskCompleted, onTimerCompleted, ...crossTab };
 }

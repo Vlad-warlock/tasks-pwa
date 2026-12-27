@@ -11,13 +11,31 @@ const KOVCHEG_HORIZON_KEYS = ['6m', '1y', '5y', '10y'];
 
 function sanitizeKovchegRoadmap_(raw) {
   const src = raw && typeof raw === 'object' ? raw : {};
+  const seen = {};
+  for (let b = 0; b < KOVCHEG_HORIZON_KEYS.length; b++) seen[KOVCHEG_HORIZON_KEYS[b]] = true;
+  const rawCustom = Array.isArray(src._horizons) ? src._horizons.slice(0, 6) : [];
+  const custom = [];
+  const allHorizons = KOVCHEG_HORIZON_KEYS.slice();
+  for (let c = 0; c < rawCustom.length && custom.length < 4; c++) {
+    const ch = rawCustom[c];
+    const id = String((ch && ch.id) || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 20);
+    const label = String((ch && ch.label) || '').trim().slice(0, 28);
+    if (!id || !label || seen[id]) continue;
+    seen[id] = true;
+    const short = String((ch && ch.short) || label).trim().slice(0, 12) || label.slice(0, 12);
+    const star = String((ch && ch.star) || short).trim().slice(0, 6) || short.slice(0, 6);
+    const col = ['Short', 'Mid', 'Long'].indexOf(ch && ch.col) !== -1 ? ch.col : 'Long';
+    custom.push({ id: id, label: label, short: short, star: star, col: col, custom: true });
+    allHorizons.push(id);
+  }
   const out = {};
+  if (custom.length) out._horizons = custom;
   for (let i = 0; i < KOVCHEG_STAT_KEYS.length; i++) {
     const key = KOVCHEG_STAT_KEYS[i];
     const sSrc = src[key] && typeof src[key] === 'object' ? src[key] : {};
     out[key] = {};
-    for (let j = 0; j < KOVCHEG_HORIZON_KEYS.length; j++) {
-      const h = KOVCHEG_HORIZON_KEYS[j];
+    for (let j = 0; j < allHorizons.length; j++) {
+      const h = allHorizons[j];
       const hSrc = sSrc[h] && typeof sSrc[h] === 'object' ? sSrc[h] : {};
       const rawGoals = Array.isArray(hSrc.goals) ? hSrc.goals.slice(0, 12) : [];
       const goals = [];
