@@ -368,6 +368,39 @@ class TestPwaE2E(unittest.TestCase):
         finally:
             ctx.close()
 
+    def test_board_quick_focus_and_sidebar_order(self):
+        ctx, page, mock, _, page_err, _ = self._new_app_page()
+        try:
+            top_views = page.evaluate(
+                "() => Array.from(document.querySelectorAll('#stealthSidebar > .sb-group > .sb-item[data-sb-view]')).map(el => el.dataset.sbView)"
+            )
+            more_views = page.evaluate(
+                "() => Array.from(document.querySelectorAll('#sbMoreGroup [data-sb-view]')).map(el => el.dataset.sbView)"
+            )
+            self.assertEqual(top_views, ["day", "board", "planning", "calendar"])
+            self.assertEqual(more_views, ["rules", "dashboard", "kovcheg"])
+
+            # 1-click quick-focus toggles card between Фокус and Short without opening modal
+            card = page.locator('#board .column[data-column="Фокус"] .task-card').first
+            row_id = card.get_attribute("data-row")
+            card.hover()
+            card.locator('[data-action="quick-focus"]').click()
+            page.wait_for_timeout(200)
+            self.assertTrue(page.locator("#taskModal").is_hidden())
+            short_card = page.locator(f'#board .column[data-column="Short"] .task-card[data-row="{row_id}"]')
+            self.assertEqual(short_card.count(), 1)
+            short_card.hover()
+            short_card.locator('[data-action="quick-focus"]').click()
+            page.wait_for_timeout(200)
+            self.assertTrue(page.locator("#taskModal").is_hidden())
+            self.assertEqual(
+                page.locator(f'#board .column[data-column="Фокус"] .task-card[data-row="{row_id}"]').count(),
+                1,
+            )
+            self.assertEqual(page_err, [])
+        finally:
+            ctx.close()
+
 
 if __name__ == "__main__":
     unittest.main()

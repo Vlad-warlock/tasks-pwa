@@ -360,6 +360,7 @@ function bindEvents() {
       else if (act === 'toggle-col-expand') { state.expandedColumns[actEl.dataset.status] = !state.expandedColumns[actEl.dataset.status]; audioFx.playClick(); render(); }
       else if (act === 'toggle-done') toggleTaskDone(Number(actEl.dataset.row));
       else if (act === 'toggle-pin') toggleTaskPin(Number(actEl.dataset.row));
+      else if (act === 'quick-focus') quickChangeStatus(Number(actEl.dataset.row), actEl.dataset.nextStatus || 'Фокус');
       else if (act === 'sync-cal') syncCardToCalendar(Number(actEl.dataset.row));
       else if (act === 'tag-click') { state.activeTag = state.activeTag === actEl.dataset.tag ? '' : actEl.dataset.tag; audioFx.playClick(); render(); }
       else if (act === 'copy-code') { if (await copyToClipboard(actEl.dataset.code)) { audioFx.playClick(); showToast(`Скопійовано: ${actEl.dataset.code}`, 'success'); } }

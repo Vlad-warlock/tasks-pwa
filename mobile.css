@@ -140,7 +140,7 @@
 
   .status-tabs {
     margin: 0 -12px -6px;
-    padding: 6px 12px 8px;
+    padding: 5px 12px 7px;
     gap: 6px;
     border-top: 1px solid var(--border-subtle);
     scroll-snap-type: x proximity;
@@ -148,14 +148,14 @@
     -webkit-overflow-scrolling: touch;
   }
   .status-tab {
-    min-height: 36px;
+    min-height: 32px;
     padding: 0 11px;
-    gap: 6px;
+    gap: 5px;
     border: 1px solid var(--border-subtle);
-    border-radius: var(--radius);
+    border-radius: 999px;
     background: var(--bg-card);
     color: var(--text-secondary);
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 600;
     scroll-snap-align: center;
     touch-action: manipulation;
@@ -163,14 +163,28 @@
     transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 110ms ease;
   }
   .status-tab:active { transform: scale(0.96); }
+  .status-tab .tab-badge {
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    font-size: 11px;
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text-muted);
+  }
   .status-tab.is-active {
     background: var(--accent-soft-strong);
-    border-color: var(--accent-border);
+    border-color: var(--accent);
     color: var(--text-main);
-    font-weight: 650;
+    font-weight: 700;
     box-shadow: 0 0 0 1px var(--accent-soft);
   }
-  .status-tab .col-dot { width: 7px; height: 7px; }
+  .status-tab.is-active .tab-badge {
+    background: var(--accent);
+    color: var(--accent-ink, #0b0e14);
+    font-weight: 700;
+  }
+  .status-tab .col-dot { width: 6px; height: 6px; }
 
   @keyframes mobColFromRight {
     from { opacity: 0.45; transform: translateX(18px); }
@@ -325,13 +339,27 @@
     border-radius: 50%;
     background: currentColor;
   }
-  .status-quick {
-    height: 22px;
-    padding: 0 6px;
-    font-size: 11px;
+  .card-focus-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: 999px;
     background: transparent;
     border-color: var(--border-subtle);
-    color: var(--text-muted);
+    font-size: 12px;
+  }
+  .card-focus-btn.is-active {
+    background: var(--accent-soft-strong);
+    border-color: var(--accent-border);
+    color: var(--accent-text);
+  }
+  .status-quick {
+    height: 26px;
+    padding: 0 8px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    background: transparent;
+    border-color: var(--border-subtle);
+    color: var(--text-secondary);
   }
   .mobile-done-bar {
     display: block;

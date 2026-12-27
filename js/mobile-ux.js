@@ -154,27 +154,7 @@ export function syncMobileChrome(state, stats) {
   }
 
   const mqBar = $('mobileQuickBar');
-  if (mqBar) {
-    mqBar.hidden = !(isMob && state.activeView === 'board');
-    if (!mqBar.hidden) {
-      const activeTasks = (state.tasks || []).filter((t) => !t.done);
-      const cnts = {
-        all: stats.activeCount,
-        today: stats.todayCount,
-        overdue: stats.overdueCount,
-        repeat: activeTasks.filter((t) => /\[repeat:(daily|weekly|monthly|every_n)/.test(t.notes || '')).length,
-        pinned: activeTasks.filter((t) => /\[pin\]/i.test(t.notes || '')).length
-      };
-      mqBar.querySelectorAll('[data-mq]').forEach((btn) => {
-        const k = btn.dataset.mq;
-        const cntEl = btn.querySelector('[data-mq-count]');
-        if (cntEl) cntEl.textContent = String(cnts[k] ?? 0);
-        const on = k === 'all' ? (state.quickFilter === 'all' && state.activeMetaFilter !== 'repeat' && state.activeMetaFilter !== 'pinned')
-          : (k === 'today' || k === 'overdue') ? state.quickFilter === k : state.activeMetaFilter === k;
-        btn.classList.toggle('is-active', on);
-      });
-    }
-  }
+  if (mqBar) mqBar.hidden = true;
 
   syncFilterSheet(state, stats);
 

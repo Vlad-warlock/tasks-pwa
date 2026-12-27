@@ -22,7 +22,7 @@ import { renderPlanningView } from './planning-view.js';
 import { renderKovchegView } from './kovcheg-view.js';
 import { mountKovcheg3d, cleanupKovcheg3d } from './kovcheg-3d.js';
 import { setArkWorldSelectionHandler } from './ark-scene.js';
-import { findTaskIsland, updateSidebarArkBadge } from './kovcheg-bridge.js';
+import { updateSidebarArkBadge } from './kovcheg-bridge.js';
 import { syncMobileChrome } from './mobile-ux.js';
 
 const $ = (id) => document.getElementById(id);
@@ -212,9 +212,9 @@ function renderTaskCard(task, meta, nowInfo, kovcheg = null) {
     ? `<button type="button" class="cal-btn" data-action="sync-cal" data-row="${task.row}" title="Додати в Google Календар">+ Календар</button>`
     : '';
 
-  const island = findTaskIsland(task, kovcheg);
-  const islandBadgeHtml = island
-    ? `<button type="button" class="badge badge-island" data-action="open-kovcheg-island" data-id="${escapeHtml(island.id)}" title="Острів Ковчега: ${escapeHtml(island.name)}">⛵ ${escapeHtml(island.name)}</button>`
+  const isFocus = task.status === 'Фокус';
+  const focusBtnHtml = !task.done
+    ? `<button type="button" class="card-focus-btn${isFocus ? ' is-active' : ''}" data-action="quick-focus" data-row="${task.row}" data-next-status="${isFocus ? 'Short' : 'Фокус'}" title="${isFocus ? 'Прибрати з Фокусу в Short' : 'Взяти у Фокус'}" aria-label="${isFocus ? 'Прибрати з Фокусу' : 'Взяти у Фокус'}">✦</button>`
     : '';
   const notesHtml = meta.cleanNotes ? `<p class="task-notes">${renderRichText(meta.cleanNotes)}</p>` : '';
   const cardStateCls = [
@@ -248,12 +248,12 @@ function renderTaskCard(task, meta, nowInfo, kovcheg = null) {
         ${tagsHtml ? `<div class="card-tags-row">${tagsHtml}</div>` : ''}
         <div class="task-meta">
           <span class="badge badge-sphere" data-sphere="${escapeHtml(task.sphere)}">${escapeHtml(task.sphere)}</span>
-          ${islandBadgeHtml}
           ${dlHtml}
           ${repHtml}
           ${calSyncedHtml}
           <div class="card-actions-inline">
             ${calBtnHtml}
+            ${focusBtnHtml}
             <label class="status-quick" title="Змінити статус">
               <span class="status-quick-label">${escapeHtml(task.status)}<svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 4.5l3 3 3-3"/></svg></span>
               <select data-action="quick-status" data-row="${task.row}" aria-label="Статус задачі">${opts}</select>
