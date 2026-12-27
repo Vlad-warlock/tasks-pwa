@@ -140,10 +140,18 @@ export function renderRoadmapMapTab(state, kov, ark) {
   const collapsed = Boolean(ui.inspectorCollapsed);
   const isBusy = ui.aiBusyStat === selectedStat;
 
-  const dotsHtml = KOVCHEG_STATS.map((s) => `
-    <button type="button" class="sky-dot-btn${s.key === selectedStat ? ' is-active' : ''}" data-action="rm-select-sphere" data-stat="${escapeHtml(s.key)}" title="${escapeHtml(s.name)}" aria-label="${escapeHtml(s.name)}" style="--st-color:${s.color}">
-      <span class="sky-dot-core"></span>
-    </button>`).join('');
+  const isZoom = skyMode === 'zoom';
+  const navRowHtml = isZoom
+    ? horizons.map((h) => `
+      <button type="button" class="sky-star-pill${h.id === selectedHorizon ? ' is-active' : ''}" data-action="rm-select-horizon" data-horizon="${escapeHtml(h.id)}">${escapeHtml(h.short)}</button>`).join('')
+    : KOVCHEG_STATS.map((s) => `
+      <button type="button" class="sky-dot-btn${s.key === selectedStat ? ' is-active' : ''}" data-action="rm-select-sphere" data-stat="${escapeHtml(s.key)}" title="${escapeHtml(s.name)}" aria-label="${escapeHtml(s.name)}" style="--st-color:${s.color}">
+        <span class="sky-dot-core"></span>
+      </button>`).join('');
+  const hintText = isZoom
+    ? 'Клік по зірці / колесо / ← → — політ між зірками · Esc — у Панораму'
+    : 'Свайп / колесо / ← → — панорама · Клік по сузірʼю — вліт · Клік по зірці — план';
+  const stepAct = isZoom ? 'rm-step-horizon' : 'rm-step-sphere';
 
   return `
     <section class="sky-shell${collapsed ? ' is-collapsed' : ''}" style="--st-color:${st.color}">
@@ -156,7 +164,7 @@ export function renderRoadmapMapTab(state, kov, ark) {
             <button type="button" class="sky-mode-btn${skyMode === 'zoom' ? ' is-active' : ''}" data-action="rm-sky-mode" data-mode="zoom">Вліт у зірки</button>
             <button type="button" class="sky-mode-btn${skyMode === 'overview' ? ' is-active' : ''}" data-action="rm-sky-mode" data-mode="overview">Усе небо</button>
           </div>
-          <span class="sky-hint">Свайп / колесо / ← → — політ · Подвійний клік — вліт</span>
+          <span class="sky-hint">${hintText}</span>
           ${collapsed
             ? '<button type="button" class="sky-mode-btn sky-open-insp-btn" data-action="rm-toggle-inspector">« Відкрити план</button>'
             : ''}
@@ -164,17 +172,17 @@ export function renderRoadmapMapTab(state, kov, ark) {
 
         <div class="sky-hud-bottom">
           <div class="sky-plate">
-            <button type="button" class="sky-nav-arrow" data-action="rm-step-sphere" data-dir="-1" title="Попереднє сузірʼя (←)" aria-label="Попереднє сузірʼя">‹</button>
+            <button type="button" class="sky-nav-arrow" data-action="${stepAct}" data-dir="-1" title="${isZoom ? 'Попередня зірка (←)' : 'Попереднє сузірʼя (←)'}" aria-label="${isZoom ? 'Попередня зірка' : 'Попереднє сузірʼя'}">‹</button>
             <div class="sky-plate-center">
-              <div class="sky-plate-const">${escapeHtml(def.name)}</div>
+              <div class="sky-plate-const">${escapeHtml(def.name)}${isZoom ? ` · ✦ ${escapeHtml(horizonObj.label)}` : ''}</div>
               <div class="sky-plate-title">
                 <strong>${escapeHtml(st.name)}</strong>
                 <span class="sky-plate-lvl tabular">Рів. ${prog.level} · ${prog.currentXp}/${prog.nextXp} XP</span>
               </div>
               <div class="sky-xp-bar"><div class="sky-xp-fill" style="width:${prog.pct}%"></div></div>
-              <div class="sky-dots-row" role="tablist" aria-label="8 сузірʼїв">${dotsHtml}</div>
+              <div class="sky-dots-row" role="tablist" aria-label="${isZoom ? 'Зірки горизонтів' : '8 сузірʼїв'}">${navRowHtml}</div>
             </div>
-            <button type="button" class="sky-nav-arrow" data-action="rm-step-sphere" data-dir="1" title="Наступне сузірʼя (→)" aria-label="Наступне сузірʼя">›</button>
+            <button type="button" class="sky-nav-arrow" data-action="${stepAct}" data-dir="1" title="${isZoom ? 'Наступна зірка (→)' : 'Наступне сузірʼя (→)'}" aria-label="${isZoom ? 'Наступна зірка' : 'Наступне сузірʼя'}">›</button>
           </div>
           <div class="sky-mini-stats tabular">
             <span>Середній рів. <strong>${ark.avgStatLvl}</strong></span>
@@ -298,16 +306,23 @@ export function createRoadmapHandlers({ state, render, saveCache, syncKovcheg, e
   const finish = (doSync = false, sound = 'click') => {
     if (doSync) { state.kovcheg.updatedAt = Date.now(); syncKovcheg(); }
     if (sound === 'glide' || sound === 'zoom' || sound === 'star' || sound === 'supernova') playCelestialChime(sound, sfxOn());
-    else (sound === 'ok' ? audioFx.playSuccess : audioFx.playClick)();
+    else if (sound === 'ok') audioFx.playSuccess();
+    else audioFx.playClick();
     render();
     return true;
   };
 
   function stepSphere(dir) {
     const idx = KOVCHEG_STATS.findIndex((s) => s.key === state.kovchegUi.selectedStat);
-    const next = KOVCHEG_STATS[((idx < 0 ? 0 : idx) + dir + KOVCHEG_STATS.length) % KOVCHEG_STATS.length];
-    state.kovchegUi.selectedStat = next.key;
+    state.kovchegUi.selectedStat = KOVCHEG_STATS[((idx < 0 ? 0 : idx) + dir + KOVCHEG_STATS.length) % KOVCHEG_STATS.length].key;
     return finish(false, 'glide');
+  }
+
+  function stepHorizon(dir) {
+    const list = getAllRoadmapHorizons(state.kovcheg?.roadmap);
+    const idx = list.findIndex((h) => h.id === state.kovchegUi.selectedHorizon);
+    state.kovchegUi.selectedHorizon = list[((idx < 0 ? 0 : idx) + dir + list.length) % list.length].id;
+    return finish(false, 'star');
   }
 
   function toggleGoalById(stat, horizon, goalId) {
@@ -365,9 +380,11 @@ export function createRoadmapHandlers({ state, render, saveCache, syncKovcheg, e
       return finish(false, 'glide');
     }
     if (act === 'rm-step-sphere') return stepSphere(Number(ds.dir) < 0 ? -1 : 1);
+    if (act === 'rm-step-horizon') return stepHorizon(Number(ds.dir) < 0 ? -1 : 1);
     if (act === 'rm-sky-mode') {
       const mode = ['panorama', 'zoom', 'overview'].includes(ds.mode) ? ds.mode : 'panorama';
       state.kovchegUi.skyMode = mode;
+      if (mode === 'panorama') state.kovchegUi.inspectorCollapsed = true;
       return finish(false, mode === 'zoom' ? 'zoom' : 'glide');
     }
     if (act === 'rm-toggle-inspector') {
@@ -474,5 +491,5 @@ export function createRoadmapHandlers({ state, render, saveCache, syncKovcheg, e
     return true;
   }
 
-  return { handleAction, handleSubmit, handleChange, stepSphere, toggleGoalById };
+  return { handleAction, handleSubmit, handleChange, stepSphere, stepHorizon, toggleGoalById };
 }

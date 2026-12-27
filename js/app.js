@@ -63,7 +63,7 @@ const state = {
   planning: normalizePlanningState(loadJson(STORAGE_PLANNING, null)),
   planningUi: { stage: 'active', sphere: 'Усі', query: '', draftText: '', draftSphere: '', promoteCol: 'Sort', loading: false, composing: false, busyId: '', editingId: '', deleteConfirmId: '' },
   kovcheg: normalizeKovchegState(loadJson(STORAGE_KOVCHEG, null)),
-  kovchegUi: { subtab: 'map', selectedStat: 'finance', selectedHorizon: '6m', skyMode: 'panorama', inspectorCollapsed: false, horizonPickerOpen: false, aiBusyStat: '' },
+  kovchegUi: { subtab: 'map', selectedStat: 'finance', selectedHorizon: '6m', skyMode: 'panorama', inspectorCollapsed: true, horizonPickerOpen: false, aiBusyStat: '' },
   rulesCategory: 'Усі', rulesType: 'Усі', rulesStatus: 'active', rulesAddingCat: false,
   dayDate: getTodayLocal().date, dayEditHabits: false, mobileDayOpen: { month: false, matrix: false, history: false },
   dashRange: '14', dashTagScope: 'all', quickFilter: 'all', searchQuery: '', editingRow: null, modalChecklist: [],

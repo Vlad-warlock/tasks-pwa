@@ -30,7 +30,7 @@ import {
   KOVCHEG_STATS, normalizeKovchegState, mergeKovchegState, getArkOverview
 } from '../js/kovcheg-store.js';
 import {
-  renderRoadmapMapTab, renderRoadmapHorizonsTab, getAllRoadmapHorizons, getRoadmapStats
+  renderRoadmapMapTab, renderRoadmapHorizonsTab, getAllRoadmapHorizons, getRoadmapStats, createRoadmapHandlers
 } from '../js/roadmap-view.js';
 import { CONSTELLATIONS } from '../js/constellation-map.js';
 
@@ -409,6 +409,8 @@ test('kovcheg-store, constellation-map & roadmap-view: 8 constellations, zoom, c
   const collapsedHtml = renderRoadmapMapTab({ kovchegUi: { selectedStat: 'finance', selectedHorizon: '6m', skyMode: 'zoom', inspectorCollapsed: true } }, merged, ark);
   assert.ok(collapsedHtml.includes('is-collapsed'));
   assert.ok(collapsedHtml.includes('« Відкрити план'));
+  assert.ok(collapsedHtml.includes('data-action="rm-step-horizon"'));
+  assert.ok(collapsedHtml.includes('class="sky-star-pill is-active"'));
   assert.ok(!collapsedHtml.includes('class="kov-card rm-inspector sky-inspector"'));
 
   const horHtml = renderRoadmapHorizonsTab({ kovchegUi: { selectedHorizon: '3y' } }, merged);
@@ -416,4 +418,30 @@ test('kovcheg-store, constellation-map & roadmap-view: 8 constellations, zoom, c
   assert.ok(horHtml.includes('3 р.'));
   assert.ok(horHtml.includes('10 р.'));
   assert.equal((horHtml.match(/class="kov-card rm-hcard"/g) || []).length, 8);
+
+  // Handler regression: strict class-bound audioFx + inspector toggle + star flight + panorama collapse
+  let renders = 0;
+  const strictAudio = new (class {
+    constructor() { this.clicks = 0; this.ok = 0; }
+    playClick() { this.clicks++; }
+    playSuccess() { this.ok++; }
+  })();
+  const stMock = {
+    config: {}, prefs: { soundEnabled: false }, tasks: [],
+    kovcheg: normalizeKovchegState(merged),
+    kovchegUi: { selectedStat: 'finance', selectedHorizon: '6m', skyMode: 'panorama', inspectorCollapsed: true, horizonPickerOpen: false }
+  };
+  const hdl = createRoadmapHandlers({
+    state: stMock, render: () => { renders++; }, saveCache: () => {}, syncKovcheg: () => {},
+    enqueueAction: () => {}, showToast: () => {}, audioFx: strictAudio, nextTempRow: () => -1
+  });
+  assert.equal(hdl.handleAction('rm-toggle-inspector', { dataset: {} }), true);
+  assert.equal(stMock.kovchegUi.inspectorCollapsed, false);
+  assert.equal(strictAudio.clicks, 1);
+  assert.equal(hdl.handleAction('rm-sky-mode', { dataset: { mode: 'zoom' } }), true);
+  assert.equal(hdl.handleAction('rm-step-horizon', { dataset: { dir: '1' } }), true);
+  assert.equal(stMock.kovchegUi.selectedHorizon, '1y');
+  assert.equal(hdl.handleAction('rm-sky-mode', { dataset: { mode: 'panorama' } }), true);
+  assert.equal(stMock.kovchegUi.inspectorCollapsed, true);
+  assert.ok(renders >= 4);
 });

@@ -233,9 +233,9 @@ export function drawMythicSilhouette(ctx, def, cx, cy, sc, color, alpha) {
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-  ctx.strokeStyle = rgbaColor(color, alpha * 0.22);
-  ctx.lineWidth = 10;
-  ctx.fillStyle = rgbaColor(color, alpha * 0.11);
+  ctx.strokeStyle = rgbaColor(color, alpha * 0.14);
+  ctx.lineWidth = 5;
+  ctx.fillStyle = rgbaColor(color, alpha * 0.085);
   for (const poly of def.silhouette) {
     ctx.beginPath();
     poly.forEach(([u, v], idx) => {
@@ -244,6 +244,131 @@ export function drawMythicSilhouette(ctx, def, cx, cy, sc, color, alpha) {
     });
     if (poly.length > 3) ctx.fill();
     ctx.stroke();
+  }
+  ctx.restore();
+}
+
+export function drawAuroraAndBg(ctx, w, h, activeDef, cam) {
+  const t = cam.time;
+  const wrap = (a) => ((a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+  const bg = ctx.createRadialGradient(w * cam.focusRatio + cam.panX * 0.15, h * 0.42 + cam.panY * 0.15, 20, w * 0.5, h * 0.5, Math.max(w, h) * 0.9);
+  bg.addColorStop(0, '#101933');
+  bg.addColorStop(0.46, '#070c1a');
+  bg.addColorStop(1, '#02040a');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const ribbons = [
+    { y: 0.2, amp: 28, c: '#14b8a6', op: 0.085, spd: 0.24, shift: 0 },
+    { y: 0.34, amp: 36, c: activeDef.nebula[0], op: 0.08, spd: 0.18, shift: 1.9 },
+    { y: 0.54, amp: 26, c: '#6366f1', op: 0.06, spd: 0.15, shift: 3.7 }
+  ];
+  for (const rb of ribbons) {
+    const baseY = h * rb.y - cam.pitch * 45 + cam.panY * 0.18;
+    const gr = ctx.createLinearGradient(0, baseY - 110, 0, baseY + 120);
+    gr.addColorStop(0, rgbaColor(rb.c, 0));
+    gr.addColorStop(0.45, rgbaColor(rb.c, rb.op));
+    gr.addColorStop(0.7, rgbaColor(rb.c, rb.op * 0.45));
+    gr.addColorStop(1, rgbaColor(rb.c, 0));
+    ctx.fillStyle = gr;
+    ctx.beginPath();
+    ctx.moveTo(0, baseY + 120);
+    for (let x = 0; x <= w; x += 36) {
+      const wave = Math.sin(x * 0.0045 + t * rb.spd + cam.yaw * 1.4 + rb.shift) * rb.amp
+        + Math.cos(x * 0.009 - t * rb.spd * 0.6 + rb.shift) * (rb.amp * 0.45);
+      ctx.lineTo(x, baseY + wave - 55);
+    }
+    ctx.lineTo(w, baseY + 120);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  if (!cam.bgStars) cam.bgStars = createStarfield(900);
+  const fov = Math.max(w, h) * (0.74 + cam.zoom * 0.56 - cam.overview * 0.14);
+  for (const s of cam.bgStars) {
+    const rel = wrap(s.theta - cam.yaw * (0.55 + s.depth * 0.45));
+    if (Math.abs(rel) > 1.45) continue;
+    const par = 0.14 + s.depth * 0.28;
+    const sx = w * cam.focusRatio + Math.sin(rel) * fov * (0.85 + s.depth * 0.36) + cam.panX * par;
+    const sy = h * 0.46 + (s.phi - cam.pitch * 0.45 * s.depth) * h * (0.78 + cam.zoom * 0.5) + cam.panY * par;
+    if (sx < -12 || sx > w + 12 || sy < -12 || sy > h + 12) continue;
+    const tw = 0.55 + 0.45 * Math.sin(t * s.speed + s.phase);
+    const al = s.alpha * tw;
+    const r = s.size * (0.85 + cam.zoom * 0.32 * s.depth);
+    ctx.fillStyle = rgbaColor(s.color, al);
+    ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill();
+    if (s.flare && tw > 0.72) {
+      ctx.strokeStyle = rgbaColor(s.color, al * 0.55);
+      ctx.lineWidth = 0.7;
+      ctx.beginPath();
+      ctx.moveTo(sx - r * 3.2, sy); ctx.lineTo(sx + r * 3.2, sy);
+      ctx.moveTo(sx, sy - r * 3.2); ctx.lineTo(sx, sy + r * 3.2);
+      ctx.stroke();
+    }
+  }
+
+  for (const m of cam.meteors) {
+    const mg = ctx.createLinearGradient(m.x, m.y, m.x - m.vx * 0.14, m.y - m.vy * 0.14);
+    mg.addColorStop(0, `rgba(255,255,255,${m.life * 0.9})`);
+    mg.addColorStop(1, 'rgba(186,230,253,0)');
+    ctx.strokeStyle = mg; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(m.x - m.vx * 0.14, m.y - m.vy * 0.14); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+export function drawSkyrimHorizonMist(ctx, w, h, yaw, zoom, overview, accentColor, t) {
+  const drop = zoom * 125 + overview * 95;
+  const vis = Math.max(0, 1 - zoom * 0.92 - overview * 0.85);
+  if (vis <= 0.02) return;
+  ctx.save();
+  ctx.globalAlpha = vis;
+  // Distant jagged Skyrim mountain ridges with yaw parallax
+  const ridges = [
+    { baseY: h * 0.85 + drop, amp: 34, freq: 0.0055, par: 0.75, fill: '#050814' },
+    { baseY: h * 0.91 + drop, amp: 24, freq: 0.0085, par: 1.15, fill: '#03050d' }
+  ];
+  for (const r of ridges) {
+    ctx.beginPath();
+    ctx.moveTo(0, h + 10);
+    for (let x = 0; x <= w + 28; x += 28) {
+      const a = x * r.freq + yaw * r.par * 2.4;
+      const peak = Math.sin(a) * r.amp + Math.sin(a * 2.3 + 1.1) * (r.amp * 0.45) + Math.cos(a * 4.7) * (r.amp * 0.18);
+      ctx.lineTo(x, r.baseY - Math.abs(peak));
+    }
+    ctx.lineTo(w, h + 10);
+    ctx.closePath();
+    ctx.fillStyle = r.fill;
+    ctx.fill();
+  }
+  // Low drifting mountain mist / atmospheric haze along the horizon
+  const mistTop = h * 0.68 + drop;
+  const mist = ctx.createLinearGradient(0, mistTop, 0, h);
+  mist.addColorStop(0, 'rgba(6, 12, 26, 0)');
+  mist.addColorStop(0.45, rgbaColor(accentColor, 0.09));
+  mist.addColorStop(0.82, 'rgba(9, 17, 34, 0.46)');
+  mist.addColorStop(1, 'rgba(2, 4, 10, 0.88)');
+  ctx.fillStyle = mist;
+  ctx.fillRect(0, mistTop, w, h - mistTop + 4);
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 2; i++) {
+    const by = h * (0.83 + i * 0.07) + drop;
+    const gr = ctx.createLinearGradient(0, by - 46, 0, by + 34);
+    gr.addColorStop(0, 'rgba(148, 163, 184, 0)');
+    gr.addColorStop(0.5, rgbaColor(i === 0 ? accentColor : '#94a3b8', i === 0 ? 0.07 : 0.05));
+    gr.addColorStop(1, 'rgba(148, 163, 184, 0)');
+    ctx.fillStyle = gr;
+    ctx.beginPath();
+    ctx.moveTo(0, by + 34);
+    for (let x = 0; x <= w + 32; x += 32) {
+      const wv = Math.sin(x * 0.006 + t * (0.22 - i * 0.07) + yaw * 1.8 + i * 2) * 14;
+      ctx.lineTo(x, by + wv - 24);
+    }
+    ctx.lineTo(w, by + 34);
+    ctx.closePath();
+    ctx.fill();
   }
   ctx.restore();
 }

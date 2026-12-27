@@ -172,6 +172,7 @@ export function createKovchegController({ board, state, render, saveCache, saveK
         state.kovchegUi.inspectorCollapsed = false;
         render();
       },
+      onStepHorizon: (dir) => roadmapCtrl.stepHorizon(dir),
       onToggleGoal: (stat, horizon, goalId) => roadmapCtrl.toggleGoalById(stat, horizon, goalId),
       onZoomSphere: (stat) => {
         if (STAT_MAP[stat]) state.kovchegUi.selectedStat = stat;
@@ -180,6 +181,7 @@ export function createKovchegController({ board, state, render, saveCache, saveK
       },
       onSetSkyMode: (mode) => {
         state.kovchegUi.skyMode = mode;
+        if (mode === 'panorama') state.kovchegUi.inspectorCollapsed = true;
         render();
       }
     });
@@ -187,9 +189,15 @@ export function createKovchegController({ board, state, render, saveCache, saveK
 
   function handleKeydown(e) {
     if (state.kovchegUi?.subtab === 'horizons') return false;
+    const isZoom = state.kovchegUi?.skyMode === 'zoom';
+    if (isZoom) {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); roadmapCtrl.stepHorizon(-1); return true; }
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); roadmapCtrl.stepHorizon(1); return true; }
+      return false;
+    }
     if (e.key === 'ArrowLeft') { e.preventDefault(); roadmapCtrl.stepSphere(-1); return true; }
     if (e.key === 'ArrowRight') { e.preventDefault(); roadmapCtrl.stepSphere(1); return true; }
-    if (e.key === 'Enter' && state.kovchegUi.skyMode !== 'zoom') {
+    if (e.key === 'Enter') {
       e.preventDefault();
       state.kovchegUi.skyMode = 'zoom';
       playCelestialChime('zoom', state.prefs?.soundEnabled !== false);
@@ -202,7 +210,13 @@ export function createKovchegController({ board, state, render, saveCache, saveK
   function handleEscape() {
     if (state.kovchegUi?.skyMode && state.kovchegUi.skyMode !== 'panorama') {
       state.kovchegUi.skyMode = 'panorama';
+      state.kovchegUi.inspectorCollapsed = true;
       playCelestialChime('glide', state.prefs?.soundEnabled !== false);
+      render();
+      return true;
+    }
+    if (state.kovchegUi && !state.kovchegUi.inspectorCollapsed) {
+      state.kovchegUi.inspectorCollapsed = true;
       render();
       return true;
     }
