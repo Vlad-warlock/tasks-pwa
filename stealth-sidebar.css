@@ -804,25 +804,26 @@ body[data-theme-mode="oled"] {
     display: none !important;
   }
   .fab-group {
-    bottom: calc(var(--safe-bottom) + 76px) !important;
+    bottom: calc(var(--safe-bottom) + 78px) !important;
+    right: calc(var(--safe-right) + 14px) !important;
   }
 }
 
 .mobile-voice-center-btn {
-  width: 46px;
-  height: 46px;
-  justify-self: center;
-  margin-top: -10px;
-  border-radius: 14px;
-  border: 2px solid var(--bg-app);
-  background: linear-gradient(135deg, #38bdf8, var(--accent));
-  color: #ffffff;
+  pointer-events: auto;
+  width: 52px;
+  height: 52px;
+  margin-top: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border-color);
+  background: var(--text-main);
+  color: var(--bg-app);
   display: inline-grid;
   place-items: center;
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  box-shadow: 0 8px 20px rgba(56, 189, 248, 0.34);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38);
   flex-shrink: 0;
   transition: transform 140ms ease;
 }
