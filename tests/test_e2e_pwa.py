@@ -397,6 +397,16 @@ class TestPwaE2E(unittest.TestCase):
                 page.locator(f'#board .column[data-column="Фокус"] .task-card[data-row="{row_id}"]').count(),
                 1,
             )
+
+            # Sphere badge visible when "Усі" is active, hidden when filtering by a specific sphere
+            self.assertGreater(page.locator("#board .task-card .badge-sphere").count(), 0)
+            page.locator('#stealthSidebar [data-sb-sphere="Крипта"]').click()
+            page.wait_for_timeout(150)
+            self.assertEqual(page.locator("#board .task-card .badge-sphere").count(), 0)
+            page.locator('#stealthSidebar [data-sb-sphere="Усі"]').click()
+            page.wait_for_timeout(150)
+            self.assertGreater(page.locator("#board .task-card .badge-sphere").count(), 0)
+
             self.assertEqual(page_err, [])
         finally:
             ctx.close()

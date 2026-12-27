@@ -282,10 +282,29 @@ body[data-theme-mode="parchment"] .task-card:hover { background: rgba(255, 250, 
 body[data-theme-mode="parchment"] .task-title { color: #1f1308; }
 body[data-theme-mode="parchment"] .task-notes { color: #5a432b; }
 body[data-theme-mode="parchment"] .task-check { background: rgba(255, 250, 238, 0.9); border-color: #8c6838; }
+body[data-theme-mode="parchment"] .board[data-view-mode="board"] .column[data-column="Фокус"] {
+  border-color: #b88644;
+  background: linear-gradient(180deg, rgba(184, 134, 68, 0.20) 0%, rgba(222, 205, 167, 0.94) 120px);
+  box-shadow: inset 0 1px 0 rgba(223, 188, 116, 0.65), 0 6px 18px rgba(0, 0, 0, 0.36);
+}
+body[data-theme-mode="parchment"] .column .inline-add-input {
+  background: transparent;
+  border-color: transparent;
+}
+body[data-theme-mode="parchment"] .column:hover .inline-add-input,
+body[data-theme-mode="parchment"] .column .inline-add-input:hover {
+  background: rgba(255, 250, 238, 0.45);
+  border-color: rgba(114, 80, 38, 0.28);
+}
+body[data-theme-mode="parchment"] .column .inline-add-input:focus {
+  background: rgba(255, 250, 238, 0.85);
+  border-color: #8f6b39;
+}
 body[data-theme-mode="parchment"] .badge { background: rgba(96, 65, 28, 0.10); color: #46321d; }
-body[data-theme-mode="parchment"] .badge-sphere[data-sphere="Крипта"] { color: #78350f; background: rgba(217, 119, 6, 0.18); }
-body[data-theme-mode="parchment"] .badge-sphere[data-sphere="Навчання"] { color: #075985; background: rgba(2, 132, 199, 0.16); }
-body[data-theme-mode="parchment"] .badge-sphere[data-sphere="Життя"] { color: #065f46; background: rgba(5, 150, 105, 0.16); }
+body[data-theme-mode="parchment"] .badge-sphere { background: transparent; border-color: transparent; padding: 0 4px 0 0; color: #46321d; }
+body[data-theme-mode="parchment"] .badge-sphere[data-sphere="Крипта"]::before { background: #b45309; }
+body[data-theme-mode="parchment"] .badge-sphere[data-sphere="Навчання"]::before { background: #0284c7; }
+body[data-theme-mode="parchment"] .badge-sphere[data-sphere="Життя"]::before { background: #059669; }
 body[data-theme-mode="parchment"] .badge-deadline.is-overdue { color: #9f1239; background: rgba(225, 29, 72, 0.14); }
 body[data-theme-mode="parchment"] .status-quick { background: rgba(96, 65, 28, 0.12); border-color: rgba(114, 80, 38, 0.3); color: #3d2814; }
 

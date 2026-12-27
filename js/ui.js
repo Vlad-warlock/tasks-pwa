@@ -171,7 +171,7 @@ function renderInlineAddComposer(status) {
     </form>`;
 }
 
-function renderTaskCard(task, meta, nowInfo, kovcheg = null) {
+function renderTaskCard(task, meta, nowInfo, kovcheg = null, activeSphere = 'Усі') {
   const dl = getDeadlineInfo(task, nowInfo);
   const dlCls = dl.overdue ? ' is-overdue' : dl.urgent ? ' is-urgent' : dl.isToday ? ' is-today' : '';
   const dlHtml = dl.label
@@ -206,7 +206,10 @@ function renderTaskCard(task, meta, nowInfo, kovcheg = null) {
     (st) => `<option value="${escapeHtml(st)}"${st === task.status ? ' selected' : ''}>${escapeHtml(st)}</option>`
   ).join('');
   const calSyncedHtml = task.inCalendar
-    ? `<span class="cal-synced" title="Додано в Google Календар"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg>Календар</span>`
+    ? `<span class="cal-synced" title="Додано в Google Календар" aria-label="Додано в Google Календар"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.2" y="3.2" width="11.6" height="10.6" rx="2"/><path d="M5.2 2v2.4M10.8 2v2.4M2.2 6.5h11.6M5.5 9.8l1.7 1.7 3.3-3.3"/></svg></span>`
+    : '';
+  const sphereHtml = activeSphere === 'Усі'
+    ? `<span class="badge badge-sphere" data-sphere="${escapeHtml(task.sphere)}">${escapeHtml(task.sphere)}</span>`
     : '';
   const calBtnHtml = !task.inCalendar
     ? `<button type="button" class="cal-btn" data-action="sync-cal" data-row="${task.row}" title="Додати в Google Календар">+ Календар</button>`
@@ -247,7 +250,7 @@ function renderTaskCard(task, meta, nowInfo, kovcheg = null) {
         ${checklistHtml}
         ${tagsHtml ? `<div class="card-tags-row">${tagsHtml}</div>` : ''}
         <div class="task-meta">
-          <span class="badge badge-sphere" data-sphere="${escapeHtml(task.sphere)}">${escapeHtml(task.sphere)}</span>
+          ${sphereHtml}
           ${dlHtml}
           ${repHtml}
           ${calSyncedHtml}
@@ -426,7 +429,7 @@ export function renderAll(state) {
       ? `<button type="button" class="col-more-btn${isExpanded ? ' is-expanded' : ''}" data-action="toggle-col-expand" data-status="${escapeHtml(status)}">${isExpanded ? `Згорнути (${colTasks.length})` : `Показати ще ${hiddenCount}`}</button>`
       : '';
     const cardsHtml = visibleTasks.length
-      ? `<div class="task-list">${visibleTasks.map((t) => renderTaskCard(t, metaMap.get(t.row), nowInfo, state.kovcheg)).join('')}${collapseBtnHtml}</div>`
+      ? `<div class="task-list">${visibleTasks.map((t) => renderTaskCard(t, metaMap.get(t.row), nowInfo, state.kovcheg, state.activeSphere)).join('')}${collapseBtnHtml}</div>`
       : renderEmptyColumn(status, state);
     const doneDrawerCls = isDoneCol ? ` column-done-drawer${state.showDoneDesktop ? '' : ' is-collapsed'}` : '';
     const mobileDoneBar = isDoneCol && colTasks.length > 0

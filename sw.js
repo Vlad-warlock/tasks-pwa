@@ -1,9 +1,9 @@
-const CACHE_NAME = 'tasks-pwa-v103';
+const CACHE_NAME = 'tasks-pwa-v104';
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css?v=64',
-  './board-views.css?v=53',
+  './styles.css?v=65',
+  './board-views.css?v=54',
   './day-view.css?v=72',
   './rules-view.css?v=63',
   './planning-view.css?v=50',
@@ -13,7 +13,7 @@ const APP_SHELL = [
   './stealth-sidebar.css?v=66',
   './kovcheg.css?v=72',
   './greenhouse.css?v=4',
-  './atlas-theme.css?v=63',
+  './atlas-theme.css?v=64',
   './assets/greenhouse/crypto-1.webp',
   './assets/greenhouse/crypto-2.webp',
   './assets/greenhouse/crypto-3.webp',
@@ -114,7 +114,7 @@ const APP_SHELL = [
   './js/constellation-map.js',
   './js/skyrim-sky.js',
   './js/roadmap-view.js',
-  './js/app.js?v=81',
+  './js/app.js?v=82',
   './manifest.json',
   './icons/favicon.svg',
   './icons/icon-192.png',
