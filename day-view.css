@@ -759,6 +759,7 @@ body[data-bg3d-mode="off"] .day-card {
 .day-focus-strip {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   padding: 6px 10px;
   background: var(--bg-panel);
@@ -777,7 +778,7 @@ body[data-bg3d-mode="off"] .day-card {
 }
 .day-focus-strip input {
   flex: 1;
-  min-width: 0;
+  min-width: 160px;
   height: 32px;
   padding: 0 6px;
   border: 0;
@@ -972,3 +973,27 @@ body[data-bg3d-mode="off"] .day-card {
   text-overflow: ellipsis;
 }
 .sb-sub.is-overdue { color: #fda4af; font-weight: 600; }
+
+@media (max-width: 720px) {
+  .day-focus-strip .day-ritual-btn {
+    width: 100%;
+    justify-content: center;
+    height: 32px;
+    font-size: 12px;
+  }
+  .day-glass-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .day-glass-actions > button {
+    width: 100%;
+    justify-content: center;
+  }
+  .sphere-balance-grid { gap: 6px; }
+  .sb-tile { padding: 8px 7px; gap: 5px; }
+  .sb-name { font-size: 11.5px; gap: 4px; }
+  .sb-dot { width: 6px; height: 6px; }
+  .sb-dip { width: 14px; height: 14px; font-size: 10px; }
+  .sb-sub { font-size: 10.5px; }
+}

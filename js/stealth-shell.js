@@ -33,6 +33,7 @@ const VIEW_LABELS = {
 const TARGET_PLACEHOLDERS = {
   auto: 'Наприклад: перенеси Bybit на завтра 18:00, встав скрін (Ctrl+V) або запиши голос...',
   task: 'Задача: назва, дата/час, пріоритет або сфера...',
+  cycle: 'Цикл: повторювана задача (напр. щотижня в неділю — бекап портфеля)...',
   journal: 'Щоденник: оцінка дня, що вдалося, що заважало або звички...',
   obsidian: 'Нотатка в Obsidian Inbox: ідея, думка, інсайт (ШІ сам додасть [[Хаби]])...'
 };
@@ -40,6 +41,7 @@ const TARGET_PLACEHOLDERS = {
 const TARGET_PREFIX = {
   auto: '',
   task: 'Створи задачу: ',
+  cycle: 'Створи повторювану задачу (цикл): ',
   journal: 'Запиши у щоденник за сьогодні: ',
   obsidian: 'Збережи нотатку в Obsidian Inbox: '
 };
@@ -78,8 +80,29 @@ function syncBg3dButton() {
   btn.classList.toggle('is-dim', mode === 'dim');
 }
 
+function hasWord(text, pattern) {
+  return new RegExp(`(?:^|[^\\p{L}\\p{N}_])(?:${pattern})(?=$|[^\\p{L}\\p{N}_])`, 'iu').test(text);
+}
+
+function detectAutoRoute(raw) {
+  const text = String(raw || '').trim();
+  if (!text) return '';
+  if (hasWord(text, 'обсідіан|обсидиан|obsidian|vault|волт|інбокс|инбокс|ідея|идея|нотатка в|заметка в')) return '◆ Obsidian';
+  if (hasWord(text, 'щоденник|дневник|сьогодні було|сегодня было|підсумок|итог|настрій|настроение|оцінка дня|оценка дня|вдалося|заважало|відчуваю|чувствую')) return '☀ Щоденник';
+  if (hasWord(text, 'щодня|кожен день|каждый день|щотижня|кожного тижня|каждую неделю|щомісяця|кожного місяця|каждый месяц|раз на|кожні \\d+|каждые \\d+|цикл|повтор\\p{L}*')) return '↻ Цикл';
+  if (hasWord(text, 'задача|зробити|сделать|купити|купить|нагадати|напомни|дедлайн|завтра|післязавтра|о \\d{1,2}[:.]\\d{2}|в \\d{1,2}[:.]\\d{2}|bybit|okx|окх|перенес\\p{L}*|закрий|видали')) return '▦ Задача';
+  return '';
+}
+
+function syncAutoRouteLabel() {
+  const opt = $('aiTargetSelect')?.querySelector('option[value="auto"]');
+  if (!opt) return;
+  const detected = activeAiTarget === 'auto' ? detectAutoRoute($('aiCommandInput')?.value) : '';
+  opt.textContent = detected ? `✦ Авто · ${detected}` : '✦ Авто';
+}
+
 function setAiTarget(target, focusInput = false) {
-  const next = ['auto', 'task', 'journal', 'obsidian'].includes(target) ? target : 'auto';
+  const next = ['auto', 'task', 'cycle', 'journal', 'obsidian'].includes(target) ? target : 'auto';
   activeAiTarget = next;
   const sel = $('aiTargetSelect');
   if (sel && sel.value !== next) sel.value = next;
@@ -94,6 +117,7 @@ function setAiTarget(target, focusInput = false) {
       inp.focus();
     }
   }
+  syncAutoRouteLabel();
 }
 
 function syncAiQuickBarVisibility() {
@@ -116,9 +140,11 @@ const MOOD_STATUS_LABELS = {
 function syncVoiceHeadStatus() {
   const stage = $('voiceBotStage');
   const statusEl = $('voiceHeadStatus');
-  if (!statusEl) return;
-  const mood = stage?.dataset?.mood || 'compose';
-  statusEl.textContent = MOOD_STATUS_LABELS[mood] || 'Готовий';
+  if (statusEl) {
+    const mood = stage?.dataset?.mood || 'compose';
+    statusEl.textContent = MOOD_STATUS_LABELS[mood] || 'Готовий';
+  }
+  syncAutoRouteLabel();
 }
 
 function openVoiceWithTarget(target) {
@@ -201,6 +227,8 @@ export function initStealthShell() {
   $('aiTargetSelect')?.addEventListener('change', (e) => {
     setAiTarget(e.target.value, true);
   });
+  $('aiCommandInput')?.addEventListener('input', syncAutoRouteLabel);
+  $('aiCommandInput')?.addEventListener('focus', syncAutoRouteLabel);
 
   const menuBtn = $('btnVoiceMenu');
   const menuEl = $('voiceToolsMenu');
