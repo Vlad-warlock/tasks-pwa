@@ -25,6 +25,7 @@ import {
   filterPlanningItems
 } from '../js/planning-store.js';
 import { renderSphereBalanceCard, renderUpcomingDeadlinesCard } from '../js/day-feed.js';
+import { renderHabitMatrix, renderJournalHistory } from '../js/day-diary.js';
 
 test('utils.js: XSS escaping and URL allowlists', () => {
   assert.equal(
@@ -288,4 +289,35 @@ test('day-feed.js: deadlines 2-column board, priority, checklist pill, reschedul
   const expandedHtml = renderUpcomingDeadlinesCard({ tasks, dayDeadlinesExpanded: true }, '2026-12-27', now);
   assert.ok(expandedHtml.includes('Сьогодні 6'));
   assert.ok(expandedHtml.includes('Згорнути'));
+});
+
+test('day-diary.js: habit matrix monthly pct & 2-col journal history with tone, limit & XSS', () => {
+  const journal = {
+    habits: [{ id: 'h1', name: 'Спорт', active: true }],
+    entries: {
+      '2026-12-01': { date: '2026-12-01', rating: 9, doneHabits: ['h1'], note: '<img src=x onerror=alert(1)>' },
+      '2026-12-02': { date: '2026-12-02', rating: 6, doneHabits: ['h1'] },
+      '2026-12-03': { date: '2026-12-03', rating: 3, doneHabits: [] },
+      '2026-12-04': { date: '2026-12-04', rating: 8, doneHabits: ['h1'] },
+      '2026-12-05': { date: '2026-12-05', rating: 7, doneHabits: [] },
+      '2026-12-06': { date: '2026-12-06', rating: 5, doneHabits: ['h1'] },
+      '2026-12-07': { date: '2026-12-07', rating: 10, doneHabits: ['h1'] }
+    }
+  };
+
+  const matrixHtml = renderHabitMatrix(journal, '2026-12-10', '2026-12-10', true);
+  assert.ok(matrixHtml.includes('class="hm-habit-pct">50%</span>')); // 5/10 days elapsed
+
+  const collapsedHist = renderJournalHistory(journal, '2026-12-07', '2026-12-10', true, false);
+  assert.equal((collapsedHist.match(/class="history-item/g) || []).length, 6);
+  assert.ok(collapsedHist.includes('data-tone="high"'));
+  assert.ok(collapsedHist.includes('data-tone="mid"'));
+  assert.ok(collapsedHist.includes('data-tone="low"'));
+  assert.ok(collapsedHist.includes('Показати всі 7'));
+
+  const expandedHist = renderJournalHistory(journal, '2026-12-07', '2026-12-10', true, true);
+  assert.equal((expandedHist.match(/class="history-item/g) || []).length, 7);
+  assert.ok(expandedHist.includes('Згорнути'));
+  assert.ok(expandedHist.includes('&lt;img src=x onerror=alert(1)&gt;'));
+  assert.ok(!expandedHist.includes('<img src=x'));
 });

@@ -2,7 +2,7 @@ import { MONTHS_SHORT, MONTHS_FULL, STORAGE_JOURNAL, escapeHtml, saveJson, getTo
 import { hasValidConfig, enqueueOfflineOrSend } from './api.js';
 import { audioFx } from './fx.js';
 import { renderRitualCarryBtn, renderDayTimelineCard } from './day-timeline.js';
-import { renderDayDiaryCard, runDayDiaryAnalysis, clearDayDiaryAnalysis, toggleDayDiaryDictation } from './day-diary.js';
+import { renderDayDiaryCard, runDayDiaryAnalysis, clearDayDiaryAnalysis, toggleDayDiaryDictation, renderHabitMatrix, renderJournalHistory, ratingTone, formatDayLabel } from './day-diary.js';
 import { renderDayGlassCard, renderDayCyclesCard, handleDayGlassAction } from './day-glass.js';
 import { renderNextEventCard, renderUpcomingDeadlinesCard, renderSphereBalanceCard, handleDayFeedAction, handleQuickNoteSubmit } from './day-feed.js';
 import {
@@ -23,19 +23,6 @@ import {
 } from './journal-store.js';
 
 export { DEFAULT_HABITS, createDefaultJournal, normalizeJournal, computeJournalStats };
-
-function ratingTone(val) {
-  return val <= 4 ? 'low' : val <= 7 ? 'mid' : 'high';
-}
-
-function formatDayLabel(dateStr, todayStr) {
-  const p = dateStr.split('-').map(Number);
-  const monthWord = MONTHS_SHORT[(p[1] || 1) - 1] || '';
-  if (dateStr === todayStr) return `Сьогодні, ${p[2]} ${monthWord}`;
-  if (dateStr === shiftDateStr(todayStr, -1)) return `Вчора, ${p[2]} ${monthWord}`;
-  if (dateStr === shiftDateStr(todayStr, 1)) return `Завтра, ${p[2]} ${monthWord}`;
-  return `${p[2]} ${monthWord} ${p[0]}`;
-}
 
 export function renderFocusBanner(state, nowInfo) {
   const journal = state.journal || createDefaultJournal();
@@ -64,99 +51,6 @@ export function renderFocusBanner(state, nowInfo) {
       </button>
       <button type="button" class="focus-banner-hide" data-action="focus-banner-hide" aria-label="Згорнути фокус" title="Згорнути">&times;</button>
     </div>`;
-}
-
-function renderHabitMatrix(journal, dateStr, todayStr, isOpen) {
-  const [year, month] = dateStr.split('-').map(Number);
-  const daysInMonth = new Date(year, month, 0).getDate();
-  const ymPrefix = `${year}-${String(month).padStart(2, '0')}`;
-  const activeHabits = journal.habits.filter((h) => h.active !== false);
-
-  const dayHeaders = [];
-  for (let d = 1; d <= daysInMonth; d++) {
-    const cellDate = `${ymPrefix}-${String(d).padStart(2, '0')}`;
-    const cls = ['hm-day-btn', cellDate === todayStr ? ' is-today' : '', cellDate === dateStr ? ' is-selected' : ''].join('');
-    dayHeaders.push(`<th class="hm-day-head"><button type="button" class="${cls}" data-action="day-select" data-date="${cellDate}" title="Відкрити ${cellDate}">${d}</button></th>`);
-  }
-
-  const rowsHtml = activeHabits.map((h) => {
-    const cells = [];
-    for (let d = 1; d <= daysInMonth; d++) {
-      const cellDate = `${ymPrefix}-${String(d).padStart(2, '0')}`;
-      const checked = Boolean(journal.entries[cellDate]?.doneHabits.includes(h.id));
-      const cls = ['hm-cell-btn', checked ? ' is-checked' : '', cellDate === todayStr ? ' is-today' : '', cellDate === dateStr ? ' is-selected' : ''].join('');
-      cells.push(`<td><button type="button" class="${cls}" data-action="toggle-habit-cell" data-date="${cellDate}" data-habit-id="${escapeHtml(h.id)}" aria-label="${escapeHtml(h.name)} ${cellDate}" aria-pressed="${checked}">${checked ? '✓' : ''}</button></td>`);
-    }
-    return `<tr><th class="hm-habit-col" scope="row">${escapeHtml(h.name)}</th>${cells.join('')}</tr>`;
-  }).join('');
-
-  return `
-    <details class="day-card day-collapsible day-matrix-card" data-day-section="matrix"${isOpen ? ' open' : ''}>
-      <summary class="day-card-head day-collapse-summary">
-        <h3 class="day-card-title">Сітка звичок · ${escapeHtml(MONTHS_FULL[month - 1] || '')} ${year}</h3>
-        <span class="day-collapse-right">
-          <span class="day-hint">Число відкриває день · клітинка ставить ✓</span>
-          <span class="day-collapse-chevron" aria-hidden="true">▾</span>
-        </span>
-      </summary>
-      <div class="habit-matrix-wrap">
-        <table class="habit-matrix">
-          <thead><tr><th class="hm-habit-col">Звичка</th>${dayHeaders.join('')}</tr></thead>
-          <tbody>${rowsHtml}</tbody>
-        </table>
-      </div>
-    </details>`;
-}
-
-function renderJournalHistory(journal, selectedDate, todayStr, isOpen) {
-  const activeCount = Math.max(1, journal.habits.filter((h) => h.active !== false).length);
-  const items = Object.values(journal.entries || {})
-    .filter((e) => e && (e.focus || e.wins || e.blockers || e.note || e.analysis || e.rating !== null || (e.doneHabits && e.doneHabits.length > 0)))
-    .sort((a, b) => b.date.localeCompare(a.date));
-
-  const bodyHtml = items.length
-    ? items.map((e) => {
-      const doneCnt = Array.isArray(e.doneHabits) ? e.doneHabits.length : 0;
-      const lines = [];
-      if (e.focus) lines.push(`<div class="history-line"><strong>Фокус:</strong> ${escapeHtml(e.focus)}</div>`);
-      if (e.note) {
-        const snippet = e.note.length > 160 ? `${e.note.slice(0, 160).trim()}…` : e.note;
-        lines.push(`<div class="history-line"><strong>Запис:</strong> ${escapeHtml(snippet)}</div>`);
-      }
-      if (e.wins) lines.push(`<div class="history-line"><strong>Вдалося:</strong> ${escapeHtml(e.wins)}</div>`);
-      if (e.blockers) lines.push(`<div class="history-line"><strong>Заважало:</strong> ${escapeHtml(e.blockers)}</div>`);
-      const ratingBadge = e.rating
-        ? `<span class="day-rating-pill" data-tone="${ratingTone(e.rating)}">${e.rating}/10</span>`
-        : '';
-      const aiBadge = e.analysis
-        ? '<span class="tab-badge day-ai-badge">ШІ</span>'
-        : '';
-      return `
-        <button type="button" class="history-item${e.date === selectedDate ? ' is-selected' : ''}" data-action="day-select" data-date="${escapeHtml(e.date)}">
-          <div class="history-head">
-            <strong class="history-date">${escapeHtml(formatDayLabel(e.date, todayStr))}</strong>
-            <div class="history-meta">
-              ${aiBadge}
-              <span class="tab-badge">✓ ${doneCnt}/${activeCount}</span>
-              ${ratingBadge}
-            </div>
-          </div>
-          ${lines.length ? `<div class="history-lines">${lines.join('')}</div>` : ''}
-        </button>`;
-    }).join('')
-    : '<p class="dash-empty">Записів за інші дні поки немає.</p>';
-
-  return `
-    <details class="day-card day-collapsible day-history-card" data-day-section="history"${isOpen ? ' open' : ''}>
-      <summary class="day-card-head day-collapse-summary">
-        <h3 class="day-card-title">Історія записів <span class="tab-badge">${items.length}</span></h3>
-        <span class="day-collapse-right">
-          <span class="day-hint">Клік відкриває день для перегляду й правки</span>
-          <span class="day-collapse-chevron" aria-hidden="true">▾</span>
-        </span>
-      </summary>
-      <div class="day-history-list">${bodyHtml}</div>
-    </details>`;
 }
 
 export function renderDayView(state, nowInfo) {
@@ -244,6 +138,8 @@ export function renderDayView(state, nowInfo) {
       ${renderDayTimelineCard(state, dateStr, nowInfo, Boolean(openMap.timeline))}`;
 
   const journalSectionHtml = `
+      ${renderDayDiaryCard(entry, dateStr)}
+
       <div class="day-columns-grid">
         <section class="day-card day-review-card">
           <div class="day-card-head">
@@ -254,11 +150,11 @@ export function renderDayView(state, nowInfo) {
             </div>
           </div>
           <div class="rating-grid" role="group" aria-label="Оцінка дня від 1 до 10">${ratingButtonsHtml}</div>
-          <div class="field">
+          <div class="field day-field-wins">
             <label for="dayWinsInput">Що вдалося</label>
             <textarea id="dayWinsInput" rows="2" data-day-field="wins" placeholder="1–2 головні перемоги або виконані кроки...">${escapeHtml(entry.wins)}</textarea>
           </div>
-          <div class="field">
+          <div class="field day-field-blockers">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
               <label for="dayBlockersInput">Що заважало</label>
               <button type="button" class="pill-btn" data-action="plan-from-blocker" title="Перенести в «Планування», щоб розібрати пізніше">У Планування</button>
@@ -284,9 +180,8 @@ export function renderDayView(state, nowInfo) {
         </details>
       </div>
 
-      ${renderDayDiaryCard(entry, dateStr)}
       ${renderHabitMatrix(journal, dateStr, nowInfo.date, isSectionOpen('matrix'))}
-      ${renderJournalHistory(journal, dateStr, nowInfo.date, isSectionOpen('history'))}`;
+      ${renderJournalHistory(journal, dateStr, nowInfo.date, isSectionOpen('history'), Boolean(state.dayHistoryExpanded))}`;
 
   return `
     <div class="day-view">
@@ -297,15 +192,14 @@ export function renderDayView(state, nowInfo) {
           <button type="button" class="icon-btn" data-action="day-next" aria-label="Наступний день">&rsaquo;</button>
           <input type="date" class="day-date-picker" value="${escapeHtml(dateStr)}" aria-label="Обрати дату">
         </div>
+        <div class="day-subtabs" role="tablist" aria-label="Підрежими дня">
+          <button type="button" class="day-subtab-btn${subTab === 'plan' ? ' is-active' : ''}" data-action="day-subtab" data-sub="plan">План і тайм-блокінг</button>
+          <button type="button" class="day-subtab-btn${subTab === 'journal' ? ' is-active' : ''}" data-action="day-subtab" data-sub="journal">Щоденник та історія</button>
+        </div>
         <div class="day-toolbar-right">
           ${dateStr !== nowInfo.date ? '<button type="button" class="btn btn-ghost day-today-btn" data-action="day-today">Сьогодні</button>' : ''}
           <span class="day-save-hint">Автозбереження</span>
         </div>
-      </div>
-
-      <div class="day-subtabs" role="tablist" aria-label="Підрежими дня">
-        <button type="button" class="day-subtab-btn${subTab === 'plan' ? ' is-active' : ''}" data-action="day-subtab" data-sub="plan">План і тайм-блокінг</button>
-        <button type="button" class="day-subtab-btn${subTab === 'journal' ? ' is-active' : ''}" data-action="day-subtab" data-sub="journal">Щоденник та історія</button>
       </div>
 
       ${subTab === 'plan' ? planSectionHtml : journalSectionHtml}
@@ -469,6 +363,11 @@ export function createDayEventController(board, appCtx) {
     }
     if (act === 'day-subtab') {
       state.daySubTab = actEl.dataset.sub === 'journal' ? 'journal' : 'plan';
+      audioFx.playClick();
+      return render();
+    }
+    if (act === 'journal-history-toggle') {
+      state.dayHistoryExpanded = !state.dayHistoryExpanded;
       audioFx.playClick();
       return render();
     }

@@ -474,14 +474,17 @@
   .cal-agenda-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
 
   /* 5. Вкладка «День»: пріоритет щоденної рутини + згортані блоки місяця/сітки/історії */
-  .day-toolbar { flex-wrap: nowrap; gap: 6px; }
+  .day-toolbar { flex-wrap: wrap; gap: 8px; padding: 8px 10px; }
   .day-nav-group { flex: 1; min-width: 0; flex-wrap: nowrap; gap: 5px; }
+  .day-toolbar .day-subtabs { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+  .day-toolbar .day-subtab-btn { text-align: center; padding: 6px 8px; }
   .day-date-title { min-width: 0; flex: 1; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .day-date-picker,
   .day-save-hint { display: none; }
 
   .day-top-focus-grid { display: contents; }
   .day-toolbar { order: 1; }
+  .day-diary-card { order: 2; }
   .day-focus-today-card { order: 2; }
   .day-columns-grid { order: 3; }
   .day-month-card { order: 4; }
