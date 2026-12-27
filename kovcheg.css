@@ -1344,238 +1344,305 @@ body[data-ark-interactive="1"] .kov-hud-nav {
   .kov-hud-hint { display: none; }
 }
 
-/* ==================== Мапа розвитку: Зоряні сузірʼя 8 сфер + горизонти ==================== */
-.rm-map-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.38fr) minmax(320px, 430px);
-  gap: 12px;
-  align-items: start;
-}
-
-.rm-map-layout > .kov-card,
-.rm-horizons-grid > .kov-card {
-  min-width: 0;
-}
-
-.cst-canvas-card {
-  gap: 10px;
-}
-
-.cst-card-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.cst-zoom-btn {
-  padding: 5px 11px;
-  font-size: 12px;
-  white-space: nowrap;
-}
-
-.cst-stage {
+/* ==================== Повноекранне небо сузірʼїв Skyrim + скляний інспектор ==================== */
+.sky-shell {
   position: relative;
-  width: 100%;
+  min-height: clamp(540px, calc(100dvh - 166px), 840px);
   border-radius: var(--radius, 6px);
   overflow: hidden;
-  border: 1px solid rgba(148, 163, 184, 0.24);
-  background: #050811;
-  box-shadow: inset 0 0 42px rgba(56, 189, 248, 0.08), 0 0 0 1px rgba(15, 23, 42, 0.6);
-}
-.cst-stage.is-zoomed {
-  border-color: color-mix(in srgb, var(--st-color, #38bdf8) 55%, rgba(148, 163, 184, 0.25));
-  box-shadow: inset 0 0 56px color-mix(in srgb, var(--st-color, #38bdf8) 18%, transparent);
+  background: #030610;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.45), inset 0 0 60px rgba(56, 189, 248, 0.06);
 }
 
-.cst-svg {
+.sky-viewport {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.sky-canvas {
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
+  touch-action: pan-y;
   user-select: none;
 }
 
-.cst-parallax-bg {
-  transform: translate(calc(var(--cst-px, 0) * -6px), calc(var(--cst-py, 0) * -6px));
-  transition: transform 0.16s ease-out;
-}
-.cst-parallax-fg {
-  transform: translate(calc(var(--cst-px, 0) * 3.5px), calc(var(--cst-py, 0) * 3.5px));
-  transition: transform 0.16s ease-out;
-}
-
-.cst-ring {
-  fill: none;
-  stroke: rgba(148, 163, 184, 0.14);
-  stroke-width: 1;
-}
-.cst-ring.is-accent {
-  stroke: rgba(186, 230, 253, 0.22);
-  stroke-dasharray: 2 5;
-}
-.cst-spoke {
-  stroke: rgba(148, 163, 184, 0.11);
-  stroke-width: 1;
-}
-
-.cst-core-lvl {
-  fill: #f8fafc;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-}
-.cst-core-xp {
-  fill: #94a3b8;
-  font-size: 10.5px;
-  font-weight: 600;
-}
-
-.cst-cluster {
-  cursor: pointer;
-  outline: none;
-  transition: opacity 0.18s ease;
-}
-.cst-cluster:hover .cst-sphere-lbl {
-  fill: #ffffff;
-}
-
-.cst-sphere-lbl {
-  fill: #cbd5e1;
-  font-size: 12px;
-  font-weight: 600;
-  paint-order: stroke;
-  stroke: rgba(5, 8, 17, 0.9);
-  stroke-width: 3px;
-}
-.cst-sphere-lbl.is-selected {
-  fill: #ffffff;
-  font-weight: 700;
-}
-
-.cst-star-hit,
-.cst-sat-goal {
-  cursor: pointer;
-  outline: none;
-}
-
-.cst-h-lbl {
-  fill: #cbd5e1;
-  font-size: 9.5px;
-  font-weight: 700;
-  paint-order: stroke;
-  stroke: rgba(5, 8, 17, 0.92);
-  stroke-width: 3px;
-  pointer-events: none;
-}
-.cst-h-lbl.is-active {
-  fill: #fef08a;
-  font-size: 10.5px;
-}
-
-.cst-tip-title {
-  fill: #f8fafc;
-  font-size: 11px;
-  font-weight: 700;
-}
-.cst-tip-xp {
-  fill: #cbd5e1;
-  font-size: 10px;
-  font-weight: 600;
-}
-.cst-tip-sub {
-  fill: #94a3b8;
-  font-size: 9.5px;
-}
-
-.cst-zoom-lbl {
-  fill: #e2e8f0;
-  font-size: 12px;
-  font-weight: 700;
-  paint-order: stroke;
-  stroke: rgba(5, 8, 17, 0.94);
-  stroke-width: 3.5px;
-  pointer-events: none;
-}
-.cst-zoom-lbl.is-active {
-  fill: #fef08a;
-}
-
-.cst-sat-lbl {
-  fill: #e2e8f0;
-  font-size: 10.5px;
-  font-weight: 500;
-  paint-order: stroke;
-  stroke: rgba(5, 8, 17, 0.95);
-  stroke-width: 3.5px;
-  pointer-events: none;
-}
-.cst-sat-lbl.is-done {
-  fill: #86efac;
-  text-decoration: line-through;
-}
-
-.cst-zoom-title {
-  fill: #f8fafc;
-  font-size: 14px;
-  font-weight: 700;
-}
-.cst-zoom-sub {
-  fill: #94a3b8;
-  font-size: 11px;
-}
-
-.cst-mobile-spheres {
-  display: none;
+.sky-hud-top {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 416px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   flex-wrap: wrap;
-  gap: 5px;
+  pointer-events: none;
+  z-index: 3;
 }
-.cst-mob-pill {
+.sky-shell.is-collapsed .sky-hud-top {
+  right: 12px;
+  justify-content: space-between;
+}
+
+.sky-mode-group {
+  display: inline-flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: var(--radius, 6px);
+  background: rgba(6, 10, 22, 0.72);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  pointer-events: auto;
+}
+
+.sky-mode-btn {
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  border-radius: calc(var(--radius, 6px) - 2px);
+  background: transparent;
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+.sky-mode-btn:hover { color: #f8fafc; }
+.sky-mode-btn.is-active {
+  color: #f8fafc;
+  background: color-mix(in srgb, var(--st-color, #38bdf8) 22%, rgba(15, 23, 42, 0.85));
+  border-color: color-mix(in srgb, var(--st-color, #38bdf8) 58%, transparent);
+}
+
+.sky-open-insp-btn {
+  pointer-events: auto;
+  background: rgba(6, 10, 22, 0.78);
+  backdrop-filter: blur(12px);
+  border-color: rgba(212, 168, 83, 0.45);
+  color: #f8fafc;
+}
+.sky-open-insp-btn:hover {
+  border-color: rgba(212, 168, 83, 0.85);
+}
+
+.sky-hint {
+  font-size: 11.5px;
+  color: rgba(203, 213, 225, 0.72);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+}
+
+/* Нижня плашка Skyrim (центрується у відкритому космосі ліворуч від інспектора) */
+.sky-hud-bottom {
+  position: absolute;
+  left: 14px;
+  right: 416px;
+  bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 3;
+}
+.sky-shell.is-collapsed .sky-hud-bottom {
+  right: 14px;
+}
+
+.sky-plate {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(460px, 100%);
+  padding: 10px 14px;
+  border-radius: var(--radius, 6px);
+  background: linear-gradient(180deg, rgba(8, 13, 26, 0.76), rgba(5, 8, 18, 0.86));
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-top-color: color-mix(in srgb, var(--st-color, #d4a853) 55%, rgba(212, 168, 83, 0.45));
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+.sky-nav-arrow {
+  width: 30px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: var(--radius, 6px);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(15, 23, 42, 0.55);
+  color: #cbd5e1;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 4px 8px;
-  border-radius: var(--radius, 6px);
-  border: 1px solid var(--border-color);
-  background: rgba(10, 15, 25, 0.72);
-  color: var(--text-muted);
-  font-size: 11.5px;
-  font-weight: 600;
-  cursor: pointer;
+  justify-content: center;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
 }
-.cst-mob-pill.is-active {
-  color: var(--text-main);
+.sky-nav-arrow:hover {
+  color: #ffffff;
   border-color: var(--st-color, #38bdf8);
   background: color-mix(in srgb, var(--st-color, #38bdf8) 18%, rgba(15, 23, 42, 0.85));
 }
 
-.rm-metrics-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+.sky-plate-center {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
 }
 
-/* Права панель-інспектор обраної сфери (Pilot Cockpit + Skyrim кутові акценти) */
-.rm-inspector {
-  border-color: color-mix(in srgb, var(--st-color, #38bdf8) 38%, rgba(148, 163, 184, 0.22));
+.sky-plate-const {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: color-mix(in srgb, var(--st-color, #38bdf8) 72%, #f8fafc);
+}
+
+.sky-plate-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  text-align: center;
+}
+.sky-plate-title strong {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+.sky-plate-lvl {
+  font-size: 11.5px;
+  color: #cbd5e1;
+}
+
+.sky-xp-bar {
+  width: 100%;
+  max-width: 240px;
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(148, 163, 184, 0.22);
+  overflow: hidden;
+}
+.sky-xp-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--st-color, #38bdf8), #fef08a);
+  box-shadow: 0 0 10px var(--st-color, #38bdf8);
+  transition: width 0.25s ease;
+}
+
+.sky-dots-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+.sky-dot-btn {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.sky-dot-core {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(148, 163, 184, 0.48);
+  transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+.sky-dot-btn:hover .sky-dot-core {
+  background: var(--st-color, #ffffff);
+  transform: scale(1.25);
+}
+.sky-dot-btn.is-active .sky-dot-core {
+  width: 8px;
+  height: 8px;
+  background: #ffffff;
+  box-shadow: 0 0 0 2px var(--st-color, #38bdf8), 0 0 10px var(--st-color, #38bdf8);
+}
+
+.sky-mini-stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 4px 12px;
+  border-radius: var(--radius, 6px);
+  background: rgba(6, 10, 22, 0.62);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  font-size: 11.5px;
+  color: #94a3b8;
+}
+.sky-mini-stats strong {
+  color: #f8fafc;
+}
+
+/* Правий скляний інспектор поверх космосу */
+.sky-inspector {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  bottom: 12px;
+  width: 392px;
+  max-width: calc(100% - 24px);
+  overflow-y: auto;
+  z-index: 4;
+  background: rgba(7, 11, 22, 0.8);
+  backdrop-filter: blur(16px);
+  border: 1px solid color-mix(in srgb, var(--st-color, #38bdf8) 42%, rgba(212, 168, 83, 0.25));
   border-top: 2px solid var(--st-color, #38bdf8);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55);
   gap: 11px;
+}
+
+.sky-collapse-btn {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  align-self: flex-start;
+  border-radius: var(--radius, 6px);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(15, 23, 42, 0.65);
+  color: #94a3b8;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+.sky-collapse-btn:hover {
+  color: #ffffff;
+  border-color: var(--st-color, #38bdf8);
+}
+
+.rm-horizons-grid > .kov-card {
+  min-width: 0;
 }
 
 .rm-insp-head {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 10px;
   min-width: 0;
 }
 
 .rm-insp-emblem {
   flex-shrink: 0;
-  width: 54px;
-  height: 54px;
+  width: 50px;
+  height: 50px;
   border-radius: var(--radius, 6px);
-  background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--st-color, #38bdf8) 20%, #090e1c), #060913);
-  border: 1px solid color-mix(in srgb, var(--st-color, #38bdf8) 42%, rgba(148, 163, 184, 0.2));
+  background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--st-color, #38bdf8) 22%, #090e1c), #060913);
+  border: 1px solid color-mix(in srgb, var(--st-color, #38bdf8) 44%, rgba(148, 163, 184, 0.2));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1598,14 +1665,14 @@ body[data-ark-interactive="1"] .kov-hud-nav {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
 }
 
 .rm-insp-title {
   margin: 0;
-  font-size: 16px;
+  font-size: 15.5px;
   font-weight: 700;
-  color: var(--text-main);
+  color: #f8fafc;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1613,23 +1680,23 @@ body[data-ark-interactive="1"] .kov-hud-nav {
 
 .rm-insp-lvl {
   padding: 2px 7px;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
   border-radius: var(--radius, 6px);
   border: 1px solid color-mix(in srgb, var(--st-color, #38bdf8) 45%, transparent);
   background: color-mix(in srgb, var(--st-color, #38bdf8) 14%, transparent);
-  color: var(--text-main);
+  color: #f8fafc;
   white-space: nowrap;
 }
 
 .rm-insp-const {
-  font-size: 12px;
-  color: var(--text-muted);
+  font-size: 11.5px;
+  color: #94a3b8;
 }
 
 .rm-insp-sources {
   font-size: 11.5px;
-  color: var(--text-muted);
+  color: #94a3b8;
   line-height: 1.4;
 }
 
@@ -1731,7 +1798,7 @@ body[data-ark-interactive="1"] .kov-hud-nav {
   gap: 7px;
   padding: 8px;
   border-radius: var(--radius, 6px);
-  background: rgba(8, 12, 22, 0.84);
+  background: rgba(8, 12, 22, 0.88);
   border: 1px solid rgba(148, 163, 184, 0.24);
 }
 .rm-hpicker-presets {
@@ -1754,16 +1821,8 @@ body[data-ark-interactive="1"] .kov-hud-nav {
   background: rgba(56, 189, 248, 0.14);
 }
 
-.rm-ai-btn {
-  padding: 5px 11px;
-  font-size: 12px;
-}
-
-.rm-editor {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
+.rm-ai-btn { padding: 5px 11px; font-size: 12px; }
+.rm-editor { display: flex; flex-direction: column; gap: 8px; }
 
 .rm-vision-input {
   width: 100%;
@@ -1784,17 +1843,8 @@ body[data-ark-interactive="1"] .kov-hud-nav {
   border-color: var(--st-color, #38bdf8);
 }
 
-.rm-goals-list {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.rm-goals-empty {
-  font-size: 12px;
-  color: var(--text-muted);
-  padding: 4px 0;
-}
+.rm-goals-list { display: flex; flex-direction: column; gap: 5px; }
+.rm-goals-empty { font-size: 12px; color: var(--text-muted); padding: 4px 0; }
 
 .rm-goal-row {
   display: flex;
@@ -1802,7 +1852,7 @@ body[data-ark-interactive="1"] .kov-hud-nav {
   gap: 8px;
   padding: 6px 8px;
   border-radius: var(--radius, 6px);
-  background: rgba(15, 23, 42, 0.5);
+  background: rgba(15, 23, 42, 0.56);
   border: 1px solid var(--border-color);
 }
 .rm-goal-row.is-done .rm-goal-text {
@@ -1879,10 +1929,7 @@ body[data-ark-interactive="1"] .kov-hud-nav {
 }
 .rm-del-btn:hover { color: #fda4af; border-color: rgba(224, 82, 99, 0.45); }
 
-.rm-add-form {
-  display: flex;
-  gap: 6px;
-}
+.rm-add-form { display: flex; gap: 6px; }
 .rm-add-input {
   flex: 1;
   min-width: 0;
@@ -1898,11 +1945,7 @@ body[data-ark-interactive="1"] .kov-hud-nav {
 .rm-add-btn { padding: 6px 12px; font-size: 12px; }
 
 /* Subtab 2: Горизонти */
-.rm-horizons-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
+.rm-horizons-wrap { display: flex; flex-direction: column; gap: 12px; }
 .rm-horizons-bar {
   display: flex;
   align-items: flex-start;
@@ -1910,17 +1953,8 @@ body[data-ark-interactive="1"] .kov-hud-nav {
   gap: 10px;
   flex-wrap: wrap;
 }
-.rm-horizons-controls {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-}
-.rm-horizons-summary {
-  font-size: 12.5px;
-  color: var(--text-muted);
-  padding-top: 4px;
-}
+.rm-horizons-controls { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.rm-horizons-summary { font-size: 12.5px; color: var(--text-muted); padding-top: 4px; }
 .rm-horizons-summary strong { color: var(--text-main); }
 
 .rm-horizons-grid {
@@ -1928,33 +1962,47 @@ body[data-ark-interactive="1"] .kov-hud-nav {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
-.rm-hcard {
-  border-left: 3px solid var(--st-color, #38bdf8);
-}
-.rm-hcard-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.rm-sphere-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-}
-.rm-hcard-lvl {
-  font-size: 11.5px;
-  color: var(--text-muted);
-  white-space: nowrap;
-}
+.rm-hcard { border-left: 3px solid var(--st-color, #38bdf8); }
+.rm-hcard-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rm-sphere-title { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
+.rm-hcard-lvl { font-size: 11.5px; color: var(--text-muted); white-space: nowrap; }
 
-@media (max-width: 1060px) {
-  .rm-map-layout { grid-template-columns: minmax(0, 1fr); }
-  .cst-mobile-spheres { display: flex; }
+@media (max-width: 920px) {
+  .sky-shell {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: visible;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    gap: 10px;
+  }
+  .sky-viewport {
+    position: relative;
+    height: 390px;
+    border-radius: var(--radius, 6px);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    background: #030610;
+  }
+  .sky-hud-top,
+  .sky-hud-bottom {
+    right: 10px;
+    left: 10px;
+  }
+  .sky-hint { display: none; }
+  .sky-plate { padding: 8px 10px; gap: 8px; }
+  .sky-mini-stats { display: none; }
+  .sky-inspector {
+    position: static;
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    overflow: visible;
+  }
+  .sky-collapse-btn { display: none; }
 }
 
 @media (max-width: 860px) {
   .rm-horizons-grid { grid-template-columns: minmax(0, 1fr); }
-  .rm-metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

@@ -8,9 +8,10 @@ import {
 } from './kovcheg-store.js';
 import { computeTailwindStreak, createKovchegCrossTabHandlers } from './kovcheg-bridge.js';
 import {
-  getRoadmapStats, renderRoadmapMapTab, renderRoadmapHorizonsTab, createRoadmapHandlers
+  getRoadmapStats, getAllRoadmapHorizons, renderRoadmapMapTab, renderRoadmapHorizonsTab, createRoadmapHandlers
 } from './roadmap-view.js';
-import { bindConstellationParallax } from './constellation-map.js';
+import { playCelestialChime } from './constellation-map.js';
+import { mountSkyrimSky, unmountSkyrimSky } from './skyrim-sky.js';
 
 export function renderKovchegView(state, nowInfo = getTodayLocal()) {
   const kov = state.kovcheg;
@@ -46,7 +47,6 @@ export function renderKovchegView(state, nowInfo = getTodayLocal()) {
 }
 
 export function createKovchegController({ board, state, render, saveCache, saveKovchegCache, enqueueAction, showToast, audioFx, nextTempRow }) {
-  bindConstellationParallax(board, () => state.prefs?.fx3d !== false);
   function syncKovcheg() {
     saveKovchegCache();
     if (hasValidConfig(state.config)) {
@@ -141,14 +141,68 @@ export function createKovchegController({ board, state, render, saveCache, saveK
     return false;
   }
 
-  function handleDblClick(e) {
-    return roadmapCtrl.handleDblClick(e);
+  function afterRender() {
+    if (state.activeView !== 'kovcheg' || state.kovchegUi?.subtab === 'horizons') {
+      unmountSkyrimSky();
+      return;
+    }
+    const canvas = board?.querySelector?.('#skyrimSkyCanvas');
+    if (!canvas) { unmountSkyrimSky(); return; }
+    const ui = state.kovchegUi || {};
+    const horizons = getAllRoadmapHorizons(state.kovcheg?.roadmap);
+    const selectedStat = STAT_MAP[ui.selectedStat] ? ui.selectedStat : 'finance';
+    const selectedHorizon = horizons.some((h) => h.id === ui.selectedHorizon) ? ui.selectedHorizon : horizons[0].id;
+    mountSkyrimSky(canvas, {
+      kov: state.kovcheg,
+      horizons,
+      selectedStat,
+      selectedHorizon,
+      skyMode: ui.skyMode || 'panorama',
+      inspectorCollapsed: Boolean(ui.inspectorCollapsed),
+      fx3d: state.prefs?.fx3d !== false,
+      soundEnabled: state.prefs?.soundEnabled !== false,
+      onSelectSphere: (stat, nextMode) => {
+        if (STAT_MAP[stat]) state.kovchegUi.selectedStat = stat;
+        if (nextMode) state.kovchegUi.skyMode = nextMode;
+        render();
+      },
+      onSelectStar: (stat, horizon) => {
+        if (STAT_MAP[stat]) state.kovchegUi.selectedStat = stat;
+        state.kovchegUi.selectedHorizon = horizon;
+        state.kovchegUi.inspectorCollapsed = false;
+        render();
+      },
+      onToggleGoal: (stat, horizon, goalId) => roadmapCtrl.toggleGoalById(stat, horizon, goalId),
+      onZoomSphere: (stat) => {
+        if (STAT_MAP[stat]) state.kovchegUi.selectedStat = stat;
+        state.kovchegUi.skyMode = 'zoom';
+        render();
+      },
+      onSetSkyMode: (mode) => {
+        state.kovchegUi.skyMode = mode;
+        render();
+      }
+    });
+  }
+
+  function handleKeydown(e) {
+    if (state.kovchegUi?.subtab === 'horizons') return false;
+    if (e.key === 'ArrowLeft') { e.preventDefault(); roadmapCtrl.stepSphere(-1); return true; }
+    if (e.key === 'ArrowRight') { e.preventDefault(); roadmapCtrl.stepSphere(1); return true; }
+    if (e.key === 'Enter' && state.kovchegUi.skyMode !== 'zoom') {
+      e.preventDefault();
+      state.kovchegUi.skyMode = 'zoom';
+      playCelestialChime('zoom', state.prefs?.soundEnabled !== false);
+      render();
+      return true;
+    }
+    return false;
   }
 
   function handleEscape() {
-    if (state.kovchegUi?.zoomed) {
-      state.kovchegUi.zoomed = false;
-      audioFx.playClick();
+    if (state.kovchegUi?.skyMode && state.kovchegUi.skyMode !== 'panorama') {
+      state.kovchegUi.skyMode = 'panorama';
+      playCelestialChime('glide', state.prefs?.soundEnabled !== false);
       render();
       return true;
     }
@@ -161,5 +215,5 @@ export function createKovchegController({ board, state, render, saveCache, saveK
   }
 
   const crossTab = createKovchegCrossTabHandlers({ state, applyAward, showToast, render, runNavigatorPlan });
-  return { handleAction, handleDblClick, handleEscape, handleSubmit, handleChange, handleInput, onTaskCompleted, onTimerCompleted, ...crossTab };
+  return { afterRender, handleAction, handleKeydown, handleEscape, handleSubmit, handleChange, handleInput, onTaskCompleted, onTimerCompleted, ...crossTab };
 }

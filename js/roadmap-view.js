@@ -1,13 +1,11 @@
-// Модуль «Мапа розвитку»: Зоряні сузірʼя 8 сфер + гнучкі горизонти цілей (6 міс – 10+ років)
+// Модуль «Мапа розвитку»: Повноекранне небо сузірʼїв Skyrim + скляний інспектор + гнучкі горизонти
 import { escapeHtml } from './utils.js';
 import { apiPost, hasValidConfig } from './api.js';
 import {
   KOVCHEG_STATS, STAT_MAP, ROADMAP_HORIZON_KEYS,
   getStatProgress, normalizeRoadmap, sanitizeCustomHorizons, buildFallbackIslandPlan
 } from './kovcheg-store.js';
-import {
-  CONSTELLATIONS, renderConstellationSky, renderConstellationZoom, renderMiniConstellation
-} from './constellation-map.js';
+import { CONSTELLATIONS, renderMiniConstellation, playCelestialChime } from './constellation-map.js';
 
 export const ROADMAP_HORIZONS = [
   { id: '6m', label: '6 місяців', short: '6 міс', star: '6м', col: 'Short', weight: 6 },
@@ -36,9 +34,7 @@ export function getAllRoadmapHorizons(roadmap) {
 export function getRoadmapStats(roadmap) {
   const rm = normalizeRoadmap(roadmap);
   const horizons = getAllRoadmapHorizons(rm);
-  let filledHorizons = 0;
-  let totalGoals = 0;
-  let doneGoals = 0;
+  let filledHorizons = 0, totalGoals = 0, doneGoals = 0;
   for (const st of KOVCHEG_STATS) {
     for (const h of horizons) {
       const cell = rm[st.key]?.[h.id];
@@ -140,48 +136,58 @@ export function renderRoadmapMapTab(state, kov, ark) {
   const def = CONSTELLATIONS[selectedStat] || CONSTELLATIONS.body;
   const prog = getStatProgress(kov?.stats?.[selectedStat]?.xp || 0);
   const rmStats = getRoadmapStats(rm);
-  const zoomed = Boolean(ui.zoomed);
+  const skyMode = ui.skyMode || (ui.zoomed ? 'zoom' : 'panorama');
+  const collapsed = Boolean(ui.inspectorCollapsed);
   const isBusy = ui.aiBusyStat === selectedStat;
 
-  const skySvg = zoomed
-    ? renderConstellationZoom({ kov, horizons, selectedStat, selectedHorizon })
-    : renderConstellationSky({ kov, ark, horizons, selectedStat, selectedHorizon });
-
-  const mobileSpheres = KOVCHEG_STATS.map((s) => `
-    <button type="button" class="cst-mob-pill${s.key === selectedStat ? ' is-active' : ''}" data-action="rm-select-sphere" data-stat="${escapeHtml(s.key)}" style="--st-color:${s.color}">
-      <span class="kov-dot" style="background:${s.color}"></span>
-      <span>${escapeHtml(s.short)}</span>
+  const dotsHtml = KOVCHEG_STATS.map((s) => `
+    <button type="button" class="sky-dot-btn${s.key === selectedStat ? ' is-active' : ''}" data-action="rm-select-sphere" data-stat="${escapeHtml(s.key)}" title="${escapeHtml(s.name)}" aria-label="${escapeHtml(s.name)}" style="--st-color:${s.color}">
+      <span class="sky-dot-core"></span>
     </button>`).join('');
 
   return `
-    <section class="rm-map-layout">
-      <article class="kov-card cst-canvas-card">
-        <div class="cst-card-head">
-          <div>
-            <h3 class="kov-card-title">${zoomed ? escapeHtml(def.name) : 'Зоряна мапа сузірʼїв'}</h3>
-            <div class="kov-card-sub">${zoomed
-              ? `Сфера «${escapeHtml(st.name)}» · клік по зірці горизонту або цілі · Esc — назад`
-              : 'Клік — обрати сферу чи зірку горизонту · подвійний клік — наблизити сузірʼя'}</div>
-          </div>
-          <button type="button" class="btn btn-secondary cst-zoom-btn" data-action="rm-toggle-zoom">
-            ${zoomed ? '← Усе небо' : 'Наблизити сузірʼя'}
-          </button>
-        </div>
-        <div class="cst-stage${zoomed ? ' is-zoomed' : ''}" style="--st-color:${st.color}">
-          ${skySvg}
-        </div>
-        <div class="cst-mobile-spheres" aria-label="Швидкий вибір сфери">${mobileSpheres}</div>
-        <div class="rm-metrics-grid tabular">
-          <div class="kov-res-box"><span>Середній рівень</span><strong>${ark.avgStatLvl}</strong></div>
-          <div class="kov-res-box"><span>Всього XP</span><strong>${ark.totalXp}</strong></div>
-          <div class="kov-res-box"><span>Горизонти</span><strong>${rmStats.filledHorizons}/${rmStats.totalHorizons}</strong></div>
-          <div class="kov-res-box"><span>Виконано цілей</span><strong>${rmStats.doneGoals}/${rmStats.totalGoals}</strong></div>
-        </div>
-      </article>
+    <section class="sky-shell${collapsed ? ' is-collapsed' : ''}" style="--st-color:${st.color}">
+      <div class="sky-viewport">
+        <canvas class="sky-canvas" id="skyrimSkyCanvas" aria-label="Зоряне небо сузірʼїв: ${escapeHtml(def.name)}"></canvas>
 
-      <article class="kov-card rm-inspector" style="--st-color:${st.color}">
+        <div class="sky-hud-top">
+          <div class="sky-mode-group" role="tablist" aria-label="Режим камери неба">
+            <button type="button" class="sky-mode-btn${skyMode === 'panorama' ? ' is-active' : ''}" data-action="rm-sky-mode" data-mode="panorama">Панорама</button>
+            <button type="button" class="sky-mode-btn${skyMode === 'zoom' ? ' is-active' : ''}" data-action="rm-sky-mode" data-mode="zoom">Вліт у зірки</button>
+            <button type="button" class="sky-mode-btn${skyMode === 'overview' ? ' is-active' : ''}" data-action="rm-sky-mode" data-mode="overview">Усе небо</button>
+          </div>
+          <span class="sky-hint">Свайп / колесо / ← → — політ · Подвійний клік — вліт</span>
+          ${collapsed
+            ? '<button type="button" class="sky-mode-btn sky-open-insp-btn" data-action="rm-toggle-inspector">« Відкрити план</button>'
+            : ''}
+        </div>
+
+        <div class="sky-hud-bottom">
+          <div class="sky-plate">
+            <button type="button" class="sky-nav-arrow" data-action="rm-step-sphere" data-dir="-1" title="Попереднє сузірʼя (←)" aria-label="Попереднє сузірʼя">‹</button>
+            <div class="sky-plate-center">
+              <div class="sky-plate-const">${escapeHtml(def.name)}</div>
+              <div class="sky-plate-title">
+                <strong>${escapeHtml(st.name)}</strong>
+                <span class="sky-plate-lvl tabular">Рів. ${prog.level} · ${prog.currentXp}/${prog.nextXp} XP</span>
+              </div>
+              <div class="sky-xp-bar"><div class="sky-xp-fill" style="width:${prog.pct}%"></div></div>
+              <div class="sky-dots-row" role="tablist" aria-label="8 сузірʼїв">${dotsHtml}</div>
+            </div>
+            <button type="button" class="sky-nav-arrow" data-action="rm-step-sphere" data-dir="1" title="Наступне сузірʼя (→)" aria-label="Наступне сузірʼя">›</button>
+          </div>
+          <div class="sky-mini-stats tabular">
+            <span>Середній рів. <strong>${ark.avgStatLvl}</strong></span>
+            <span>Горизонти <strong>${rmStats.filledHorizons}/${rmStats.totalHorizons}</strong></span>
+            <span>Цілі <strong>${rmStats.doneGoals}/${rmStats.totalGoals}</strong></span>
+          </div>
+        </div>
+      </div>
+
+      ${collapsed ? '' : `
+      <aside class="kov-card rm-inspector sky-inspector" style="--st-color:${st.color}">
         <div class="rm-insp-head">
-          <div class="rm-insp-emblem">${renderMiniConstellation(selectedStat, kov, horizons, 52)}</div>
+          <div class="rm-insp-emblem">${renderMiniConstellation(selectedStat, kov, horizons, 48)}</div>
           <div class="rm-insp-meta">
             <div class="rm-insp-title-row">
               <h3 class="rm-insp-title">${escapeHtml(st.name)}</h3>
@@ -190,6 +196,7 @@ export function renderRoadmapMapTab(state, kov, ark) {
             <div class="rm-insp-const">${escapeHtml(def.name)} · <span class="tabular">${prog.currentXp}/${prog.nextXp} XP</span></div>
             <div class="kov-prog-track"><div class="kov-prog-fill" style="width:${prog.pct}%;background:${st.color}"></div></div>
           </div>
+          <button type="button" class="sky-collapse-btn" data-action="rm-toggle-inspector" title="Згорнути панель і милуватись космосом" aria-label="Згорнути інспектор">»</button>
         </div>
         <div class="rm-insp-sources">Джерела XP: ${escapeHtml(st.sources)}</div>
 
@@ -201,7 +208,7 @@ export function renderRoadmapMapTab(state, kov, ark) {
         </div>
 
         ${renderHorizonEditor(st, horizonObj, rm[selectedStat]?.[selectedHorizon])}
-      </article>
+      </aside>`}
     </section>`;
 }
 
@@ -213,9 +220,7 @@ export function renderRoadmapHorizonsTab(state, kov) {
   const selectedHorizon = horizonObj.id;
   const aiBusyStat = ui.aiBusyStat || '';
 
-  let filledSpheres = 0;
-  let totalGoals = 0;
-  let doneGoals = 0;
+  let filledSpheres = 0, totalGoals = 0, doneGoals = 0;
   for (const st of KOVCHEG_STATS) {
     const cell = rm[st.key]?.[selectedHorizon];
     if (cell?.vision || cell?.goals?.length) filledSpheres++;
@@ -262,8 +267,7 @@ function addCustomHorizonToRoadmap(kov, def) {
   kov.roadmap = normalizeRoadmap(kov.roadmap);
   const existing = getAllRoadmapHorizons(kov.roadmap);
   if (existing.length >= 8 || existing.some((h) => h.id === def.id)) return false;
-  const list = [...sanitizeCustomHorizons(kov.roadmap._horizons), { ...def, custom: true }];
-  kov.roadmap._horizons = list;
+  kov.roadmap._horizons = [...sanitizeCustomHorizons(kov.roadmap._horizons), { ...def, custom: true }];
   for (const st of KOVCHEG_STATS) {
     if (!kov.roadmap[st.key][def.id]) kov.roadmap[st.key][def.id] = { vision: '', goals: [] };
   }
@@ -275,8 +279,7 @@ function applyDecomposedSteps(kov, statKey, stages) {
   const targets = ['6m', '1y', '5y'];
   let added = 0;
   (stages || []).forEach((stage, sIdx) => {
-    const hKey = targets[Math.min(sIdx, targets.length - 1)];
-    const cell = ensureCell(kov, statKey, hKey);
+    const cell = ensureCell(kov, statKey, targets[Math.min(sIdx, targets.length - 1)]);
     const seen = new Set(cell.goals.map((g) => g.text.toLowerCase()));
     for (const stepText of stage?.steps || []) {
       const clean = String(stepText || '').trim().slice(0, 140);
@@ -291,12 +294,31 @@ function applyDecomposedSteps(kov, statKey, stages) {
 
 export function createRoadmapHandlers({ state, render, saveCache, syncKovcheg, enqueueAction, showToast, audioFx, nextTempRow }) {
   const findHorizon = (hId) => getAllRoadmapHorizons(state.kovcheg?.roadmap).find((h) => h.id === hId) || null;
+  const sfxOn = () => state.prefs?.soundEnabled !== false;
   const finish = (doSync = false, sound = 'click') => {
     if (doSync) { state.kovcheg.updatedAt = Date.now(); syncKovcheg(); }
-    (sound === 'ok' ? audioFx.playSuccess : audioFx.playClick)();
+    if (sound === 'glide' || sound === 'zoom' || sound === 'star' || sound === 'supernova') playCelestialChime(sound, sfxOn());
+    else (sound === 'ok' ? audioFx.playSuccess : audioFx.playClick)();
     render();
     return true;
   };
+
+  function stepSphere(dir) {
+    const idx = KOVCHEG_STATS.findIndex((s) => s.key === state.kovchegUi.selectedStat);
+    const next = KOVCHEG_STATS[((idx < 0 ? 0 : idx) + dir + KOVCHEG_STATS.length) % KOVCHEG_STATS.length];
+    state.kovchegUi.selectedStat = next.key;
+    return finish(false, 'glide');
+  }
+
+  function toggleGoalById(stat, horizon, goalId) {
+    const cell = ensureCell(state.kovcheg, stat, horizon);
+    const goal = cell.goals.find((g) => g.id === goalId);
+    if (!goal) return true;
+    goal.done = !goal.done;
+    const allDone = goal.done && cell.goals.length > 0 && cell.goals.every((g) => g.done);
+    if (allDone) showToast('Усі цілі горизонту виконано — зірка спалахнула!', 'success');
+    return finish(true, allDone ? 'supernova' : 'star');
+  }
 
   async function runAiDecompose(statKey) {
     const st = STAT_MAP[statKey];
@@ -322,7 +344,7 @@ export function createRoadmapHandlers({ state, render, saveCache, syncKovcheg, e
       const added = applyDecomposedSteps(state.kovcheg, statKey, (plan || buildFallbackIslandPlan(`${st.name}: ${sourceText}`)).stages);
       state.kovcheg.updatedAt = Date.now();
       syncKovcheg();
-      audioFx.playSuccess();
+      playCelestialChime('supernova', sfxOn());
       showToast(added ? `Додано ${added} кроків у горизонти 6 міс – 5 р.` : 'Усі запропоновані кроки вже є у плані', 'success');
     } catch (_) {
       const added = applyDecomposedSteps(state.kovcheg, statKey, buildFallbackIslandPlan(`${st.name}: ${sourceText}`).stages);
@@ -340,21 +362,22 @@ export function createRoadmapHandlers({ state, render, saveCache, syncKovcheg, e
     if (act === 'rm-select-sphere') {
       if (!STAT_MAP[ds.stat]) return false;
       state.kovchegUi.selectedStat = ds.stat;
-      return finish();
+      return finish(false, 'glide');
     }
-    if (act === 'rm-select-star') {
-      if (STAT_MAP[ds.stat]) state.kovchegUi.selectedStat = ds.stat;
-      if (findHorizon(ds.horizon)) state.kovchegUi.selectedHorizon = ds.horizon;
-      return finish();
+    if (act === 'rm-step-sphere') return stepSphere(Number(ds.dir) < 0 ? -1 : 1);
+    if (act === 'rm-sky-mode') {
+      const mode = ['panorama', 'zoom', 'overview'].includes(ds.mode) ? ds.mode : 'panorama';
+      state.kovchegUi.skyMode = mode;
+      return finish(false, mode === 'zoom' ? 'zoom' : 'glide');
     }
-    if (act === 'rm-toggle-zoom') {
-      state.kovchegUi.zoomed = !state.kovchegUi.zoomed;
+    if (act === 'rm-toggle-inspector') {
+      state.kovchegUi.inspectorCollapsed = !state.kovchegUi.inspectorCollapsed;
       return finish();
     }
     if (act === 'rm-select-horizon') {
       if (!findHorizon(ds.horizon)) return false;
       state.kovchegUi.selectedHorizon = ds.horizon;
-      return finish();
+      return finish(false, 'star');
     }
     if (act === 'rm-toggle-horizon-picker') {
       state.kovchegUi.horizonPickerOpen = !state.kovchegUi.horizonPickerOpen;
@@ -366,7 +389,7 @@ export function createRoadmapHandlers({ state, render, saveCache, syncKovcheg, e
       state.kovchegUi.selectedHorizon = preset.id;
       state.kovchegUi.horizonPickerOpen = false;
       showToast(`Додано зірку горизонту «${preset.label}»`, 'success');
-      return finish(true, 'ok');
+      return finish(true, 'supernova');
     }
     if (act === 'rm-remove-horizon') {
       if (!ds.horizon || ROADMAP_HORIZON_KEYS.includes(ds.horizon)) return true;
@@ -378,15 +401,7 @@ export function createRoadmapHandlers({ state, render, saveCache, syncKovcheg, e
       if (state.kovchegUi.selectedHorizon === ds.horizon) state.kovchegUi.selectedHorizon = '6m';
       return finish(true);
     }
-    if (act === 'rm-toggle-goal') {
-      const cell = ensureCell(state.kovcheg, ds.stat, ds.horizon);
-      const goal = cell.goals.find((g) => g.id === ds.goalId);
-      if (!goal) return true;
-      goal.done = !goal.done;
-      const allDone = goal.done && cell.goals.length > 0 && cell.goals.every((g) => g.done);
-      if (allDone) showToast('Усі цілі горизонту виконано — зірка спалахнула!', 'success');
-      return finish(true, allDone ? 'ok' : 'click');
-    }
+    if (act === 'rm-toggle-goal') return toggleGoalById(ds.stat, ds.horizon, ds.goalId);
     if (act === 'rm-delete-goal') {
       const cell = ensureCell(state.kovcheg, ds.stat, ds.horizon);
       cell.goals = cell.goals.filter((g) => g.id !== ds.goalId);
@@ -411,20 +426,6 @@ export function createRoadmapHandlers({ state, render, saveCache, syncKovcheg, e
     return false;
   }
 
-  function handleDblClick(e) {
-    const zt = e.target.closest?.('[data-rm-dblzoom]');
-    if (zt) {
-      if (STAT_MAP[zt.dataset.rmDblzoom]) state.kovchegUi.selectedStat = zt.dataset.rmDblzoom;
-      state.kovchegUi.zoomed = true;
-      return finish();
-    }
-    if (e.target.closest?.('[data-rm-dblunzoom]') && !e.target.closest?.('.cst-star-hit, .cst-sat-goal')) {
-      state.kovchegUi.zoomed = false;
-      return finish();
-    }
-    return false;
-  }
-
   function handleSubmit(e) {
     const hForm = e.target.closest('form[data-rm-form="add-horizon"]');
     if (hForm) {
@@ -441,7 +442,7 @@ export function createRoadmapHandlers({ state, render, saveCache, syncKovcheg, e
       state.kovchegUi.selectedHorizon = slug;
       state.kovchegUi.horizonPickerOpen = false;
       showToast(`Додано зірку горизонту «${label}»`, 'success');
-      return finish(true, 'ok');
+      return finish(true, 'supernova');
     }
     const form = e.target.closest('form[data-rm-form="add-goal"]');
     if (!form) return false;
@@ -455,7 +456,7 @@ export function createRoadmapHandlers({ state, render, saveCache, syncKovcheg, e
     if (cell.goals.length >= 12) { showToast('Максимум 12 цілей на один горизонт сфери', 'error'); return true; }
     cell.goals.push({ id: `g_${Date.now().toString(36)}`, text, done: false, sentToBoard: false });
     if (inp) inp.value = '';
-    return finish(true);
+    return finish(true, 'star');
   }
 
   function handleChange(e) {
@@ -473,5 +474,5 @@ export function createRoadmapHandlers({ state, render, saveCache, syncKovcheg, e
     return true;
   }
 
-  return { handleAction, handleDblClick, handleSubmit, handleChange };
+  return { handleAction, handleSubmit, handleChange, stepSphere, toggleGoalById };
 }

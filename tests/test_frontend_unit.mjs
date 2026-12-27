@@ -361,6 +361,8 @@ test('kovcheg-store, constellation-map & roadmap-view: 8 constellations, zoom, c
   ]);
   for (const st of KOVCHEG_STATS) {
     assert.ok(CONSTELLATIONS[st.key]?.stars?.length === 8, `missing 8-star constellation for ${st.key}`);
+    assert.ok(CONSTELLATIONS[st.key]?.stars[0]?.length === 3, `missing 3D coordinates for ${st.key}`);
+    assert.ok(CONSTELLATIONS[st.key]?.silhouette?.length >= 1, `missing silhouette for ${st.key}`);
   }
 
   const localKov = normalizeKovchegState({
@@ -390,12 +392,12 @@ test('kovcheg-store, constellation-map & roadmap-view: 8 constellations, zoom, c
   assert.equal(getRoadmapStats(merged.roadmap).totalHorizons, 40);
 
   const ark = getArkOverview(merged);
-  const mapHtml = renderRoadmapMapTab({ kovchegUi: { selectedStat: 'finance', selectedHorizon: '6m', zoomed: false } }, merged, ark);
-  assert.ok(mapHtml.includes('Зоряна мапа сузірʼїв'));
+  const mapHtml = renderRoadmapMapTab({ kovchegUi: { selectedStat: 'finance', selectedHorizon: '6m', skyMode: 'panorama' } }, merged, ark);
+  assert.ok(mapHtml.includes('id="skyrimSkyCanvas"'));
   assert.ok(mapHtml.includes('Сузірʼя Корони'));
-  assert.ok(mapHtml.includes('data-action="rm-select-sphere"'));
-  assert.ok(mapHtml.includes('data-action="rm-select-star"'));
-  assert.ok(mapHtml.includes('data-action="rm-toggle-zoom"'));
+  assert.ok(mapHtml.includes('data-action="rm-sky-mode"'));
+  assert.ok(mapHtml.includes('data-action="rm-step-sphere"'));
+  assert.ok(mapHtml.includes('data-action="rm-toggle-inspector"'));
   assert.ok(mapHtml.includes('data-action="rm-promote-goal"'));
   assert.ok(mapHtml.includes('data-action="rm-ai-decompose"'));
   assert.ok(mapHtml.includes('data-action="rm-toggle-horizon-picker"'));
@@ -404,10 +406,10 @@ test('kovcheg-store, constellation-map & roadmap-view: 8 constellations, zoom, c
   assert.ok(!mapHtml.includes('<script>alert(1)'));
   assert.ok(!mapHtml.includes('<img src=x'));
 
-  const zoomHtml = renderRoadmapMapTab({ kovchegUi: { selectedStat: 'finance', selectedHorizon: '6m', zoomed: true } }, merged, ark);
-  assert.ok(zoomHtml.includes('is-zoomed'));
-  assert.ok(zoomHtml.includes('← Усе небо'));
-  assert.ok(zoomHtml.includes('class="cst-sat-goal'));
+  const collapsedHtml = renderRoadmapMapTab({ kovchegUi: { selectedStat: 'finance', selectedHorizon: '6m', skyMode: 'zoom', inspectorCollapsed: true } }, merged, ark);
+  assert.ok(collapsedHtml.includes('is-collapsed'));
+  assert.ok(collapsedHtml.includes('« Відкрити план'));
+  assert.ok(!collapsedHtml.includes('class="kov-card rm-inspector sky-inspector"'));
 
   const horHtml = renderRoadmapHorizonsTab({ kovchegUi: { selectedHorizon: '3y' } }, merged);
   assert.ok(horHtml.includes('6 міс'));

@@ -63,7 +63,7 @@ const state = {
   planning: normalizePlanningState(loadJson(STORAGE_PLANNING, null)),
   planningUi: { stage: 'active', sphere: 'Усі', query: '', draftText: '', draftSphere: '', promoteCol: 'Sort', loading: false, composing: false, busyId: '', editingId: '', deleteConfirmId: '' },
   kovcheg: normalizeKovchegState(loadJson(STORAGE_KOVCHEG, null)),
-  kovchegUi: { subtab: 'map', selectedStat: 'finance', selectedHorizon: '6m', zoomed: false, horizonPickerOpen: false, aiBusyStat: '' },
+  kovchegUi: { subtab: 'map', selectedStat: 'finance', selectedHorizon: '6m', skyMode: 'panorama', inspectorCollapsed: false, horizonPickerOpen: false, aiBusyStat: '' },
   rulesCategory: 'Усі', rulesType: 'Усі', rulesStatus: 'active', rulesAddingCat: false,
   dayDate: getTodayLocal().date, dayEditHabits: false, mobileDayOpen: { month: false, matrix: false, history: false },
   dashRange: '14', dashTagScope: 'all', quickFilter: 'all', searchQuery: '', editingRow: null, modalChecklist: [],
@@ -78,7 +78,7 @@ const saveJournalCache = () => saveJson(STORAGE_JOURNAL, state.journal);
 const saveRulesCache = () => saveJson(STORAGE_RULES, state.rules);
 const savePlanningCache = () => saveJson(STORAGE_PLANNING, state.planning);
 const saveKovchegCache = () => saveJson(STORAGE_KOVCHEG, state.kovcheg);
-const render = () => { renderAll(state); updateVoiceFabBadge(state); syncStealthShell(state); unmountGreenhouseFx(); if (state.activeView === 'planning') planCtrlRef?.loadFromServer(false); };
+const render = () => { renderAll(state); updateVoiceFabBadge(state); syncStealthShell(state); unmountGreenhouseFx(); kovCtrlRef?.afterRender?.(); if (state.activeView === 'planning') planCtrlRef?.loadFromServer(false); };
 const isEditingInBoard = () => Boolean(document.activeElement && $('board')?.contains(document.activeElement) && document.activeElement.closest('input, textarea, select, [contenteditable="true"]'));
 const safeBackgroundRender = () => { if (isEditingInBoard()) { deferredRender = true; return; } deferredRender = false; render(); };
 const findTaskByRow = (row) => state.tasks.find((t) => t.row === Number(row));
@@ -393,7 +393,6 @@ function bindEvents() {
     if (select) { e.stopPropagation(); quickChangeStatus(Number(select.dataset.row), select.value); }
   });
   board.addEventListener('input', (e) => { if (!kovCtrl.handleInput(e)) planCtrl.handleInput(e); });
-  board.addEventListener('dblclick', (e) => { if (state.activeView === 'kovcheg') kovCtrl.handleDblClick(e); });
   board.addEventListener('keydown', (e) => { planCtrl.handleKeydown(e); });
 
   initBoardDragDrop(board, appCtx);
@@ -430,6 +429,7 @@ function bindEvents() {
     else if (e.code === 'KeyN') { e.preventDefault(); openTaskModal(appCtx, null); }
     else if (e.code === 'KeyV') { e.preventDefault(); openAiAssistant(); }
     else if (e.code === 'KeyR') { e.preventDefault(); refreshFromServer(false); }
+    else if (state.activeView === 'kovcheg' && kovCtrl.handleKeydown(e)) return;
   });
 
   window.addEventListener('online', () => { showToast('З’єднання відновлено', 'success'); refreshFromServer(true); });
