@@ -14,6 +14,7 @@ import {
 import { CONSTELLATIONS, playCelestialChime } from './constellation-map.js';
 import { mountSkyrimSky, unmountSkyrimSky, triggerStarEvent } from './skyrim-sky.js';
 import { showSkyLevelUpBanner } from './sky-fx.js';
+import { startFocusTimer } from './timers-dock.js';
 
 export function renderKovchegView(state, nowInfo = getTodayLocal()) {
   const kov = state.kovcheg;
@@ -154,9 +155,23 @@ export function createKovchegController({ board, state, render, saveCache, saveK
       return true;
     }
     if (act === 'rm-toggle-sky-fs') {
-      state.kovchegUi.skyFullscreen = !state.kovchegUi.skyFullscreen;
+      const isMobileViewport = typeof window !== 'undefined' && window.innerWidth <= 768;
+      if (isMobileViewport) {
+        state.kovchegUi.subtab = 'horizons';
+        state.kovchegUi.skyFullscreen = false;
+      } else {
+        state.kovchegUi.skyFullscreen = !state.kovchegUi.skyFullscreen;
+      }
       render();
       if (typeof window !== 'undefined') requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+      return true;
+    }
+    if (act === 'rm-quick-sprint') {
+      const statKey = actEl.dataset.stat || state.kovchegUi?.selectedStat || 'discipline';
+      const stName = STAT_MAP[statKey]?.name || 'Фокус';
+      startFocusTimer(5, `5-хв: ${stName}`);
+      audioFx.playClick();
+      showToast(`Запущено 5-хв старт: ${stName}`, 'success');
       return true;
     }
     if (act === 'kov-subtab') {
@@ -194,8 +209,9 @@ export function createKovchegController({ board, state, render, saveCache, saveK
 
   function afterRender() {
     const isSkyActive = state.activeView === 'kovcheg' && state.kovchegUi?.subtab !== 'horizons';
+    const isMobileViewport = typeof window !== 'undefined' && window.innerWidth <= 768;
     if (typeof document !== 'undefined') {
-      document.body.classList.toggle('is-sky-fullscreen', Boolean(isSkyActive && state.kovchegUi?.skyFullscreen));
+      document.body.classList.toggle('is-sky-fullscreen', Boolean(isSkyActive && (state.kovchegUi?.skyFullscreen || isMobileViewport)));
     }
     if (!isSkyActive) {
       unmountSkyrimSky();

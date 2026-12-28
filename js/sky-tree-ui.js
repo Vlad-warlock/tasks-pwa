@@ -39,6 +39,7 @@ export function buildPerkTooltipHtml({ kov, horizons, selectedStat, selectedHori
       ? '<span class="sky-tip-badge is-sent">На Дошці</span>'
       : `<button type="button" class="sky-tip-btn" data-action="rm-promote-goal" data-stat="${sEsc}" data-horizon="${hEsc}" data-goal-id="${gEsc}">У задачі</button>`;
     return `
+      <div class="sky-tip-handle" aria-hidden="true"></div>
       <div class="sky-tip-head">
         <span class="sky-tip-kicker">✦ ${escapeHtml(st.short)} · ${escapeHtml(hObj.short)}</span>
         <button type="button" class="sky-tip-close" data-action="rm-close-perk-tip" aria-label="Закрити підказку">×</button>
@@ -59,8 +60,23 @@ export function buildPerkTooltipHtml({ kov, horizons, selectedStat, selectedHori
   const visionHtml = visionText
     ? `<div class="sky-tip-vision">${escapeHtml(visionText.slice(0, 120))}${visionText.length > 120 ? '…' : ''}</div>`
     : '<div class="sky-tip-vision is-empty">Візія горизонту ще не описана</div>';
+  const goalsListHtml = goals.length ? `
+    <div class="sky-tip-goals">
+      ${goals.slice(0, 6).map((g) => {
+        const gEsc = escapeHtml(g.id);
+        const rightBtn = g.sentToBoard
+          ? '<span class="sky-tip-mini-sent" title="Уже на Дошці">Дошка</span>'
+          : `<button type="button" class="sky-tip-mini-btn" data-action="rm-promote-goal" data-stat="${sEsc}" data-horizon="${hEsc}" data-goal-id="${gEsc}" title="Відправити на Дошку">↗</button>`;
+        return `<div class="sky-tip-goal-row${g.done ? ' is-done' : ''}">
+          <button type="button" class="sky-tip-check${g.done ? ' is-done' : ''}" data-action="rm-toggle-goal" data-stat="${sEsc}" data-horizon="${hEsc}" data-goal-id="${gEsc}" aria-label="${g.done ? 'Зняти виконання' : 'Виконати ціль'}">${g.done ? '✓' : ''}</button>
+          <span class="sky-tip-goal-text">${escapeHtml(g.text)}</span>
+          ${rightBtn}
+        </div>`;
+      }).join('')}
+    </div>` : '';
   const isBusy = aiBusyStat === selectedStat;
   return `
+    <div class="sky-tip-handle" aria-hidden="true"></div>
     <div class="sky-tip-head">
       <span class="sky-tip-kicker">✦ ${escapeHtml(st.short)} · ${escapeHtml(hObj.label)}</span>
       <button type="button" class="sky-tip-close" data-action="rm-close-perk-tip" aria-label="Закрити підказку">×</button>
@@ -69,11 +85,13 @@ export function buildPerkTooltipHtml({ kov, horizons, selectedStat, selectedHori
     <div class="sky-tip-meta tabular">
       <span>Цілі: <strong>${doneCnt}/${goals.length}</strong></span>
     </div>
+    ${goalsListHtml}
     <form class="sky-tip-form" data-rm-form="add-goal" data-stat="${sEsc}" data-horizon="${hEsc}">
       <input type="text" class="sky-tip-input" name="goalText" maxlength="140" placeholder="+ Нова ціль на ${escapeHtml(hObj.short)}…" autocomplete="off">
       <button type="submit" class="sky-tip-btn is-primary" title="Додати ціль">+</button>
     </form>
     <div class="sky-tip-actions">
+      <button type="button" class="sky-tip-btn is-sprint" data-action="rm-quick-sprint" data-stat="${sEsc}" title="Запустити 5-хвилинний старт по цій сфері">5-хв старт</button>
       <button type="button" class="sky-tip-btn" data-action="rm-open-inspector">Редагувати</button>
       <button type="button" class="sky-tip-btn" data-action="rm-ai-decompose" data-stat="${sEsc}"${isBusy ? ' disabled' : ''}>${isBusy ? 'ШІ…' : 'Розкласти ШІ'}</button>
     </div>`;
@@ -97,13 +115,34 @@ export function createSkyOverlayController(viewportEl) {
 
   const pool = new Map();
   let lastTipSig = '';
+  let touchStartY = 0;
+  let touchCanDismiss = false;
+
+  if (!tipEl.dataset.swipeBound) {
+    tipEl.dataset.swipeBound = '1';
+    tipEl.addEventListener('touchstart', (e) => {
+      if (!tipEl.classList.contains('is-sheet') || e.touches.length !== 1) return;
+      const list = tipEl.querySelector('.sky-tip-goals');
+      const scrolled = list && list.contains(e.target) && list.scrollTop > 0;
+      touchCanDismiss = !scrolled && tipEl.scrollTop <= 0;
+      touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+    tipEl.addEventListener('touchend', (e) => {
+      if (!touchCanDismiss || !e.changedTouches?.length) return;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      touchCanDismiss = false;
+      if (dy > 52) tipEl.querySelector('[data-action="rm-close-perk-tip"]')?.click();
+    }, { passive: true });
+  }
 
   function update({ w, h, labels, activeAnchor }, stateOpts) {
+    const isSheetMode = w < 768;
     const hud = viewportEl.querySelector('.sky-hud-bottom');
-    const safeBottom = (hud && hud.offsetHeight > 20) ? hud.offsetHeight + 18 : (w < 640 ? 114 : 152);
+    const safeBottom = (hud && hud.offsetHeight > 20) ? hud.offsetHeight + 18 : (isSheetMode ? 104 : 152);
     const seen = new Set();
 
     for (const lb of labels) {
+      if (w < 640 && lb.kind === 'sphere' && lb.dim) continue;
       if (lb.y < 46 || lb.y > h - safeBottom + 16 || lb.x < 18 || lb.x > w - 18) continue;
       const key = `${lb.kind}:${lb.stat}:${lb.horizon || lb.goalId || ''}`;
       seen.add(key);
@@ -116,6 +155,7 @@ export function createSkyOverlayController(viewportEl) {
       }
       el.classList.toggle('is-active', Boolean(lb.active));
       el.classList.toggle('is-done', Boolean(lb.done));
+      el.classList.toggle('is-dim', Boolean(lb.dim));
       el.style.setProperty('--lbl-color', lb.color || '#e2e8f0');
       const htmlText = lb.sub
         ? `<span class="sky-nlabel-main">${escapeHtml(lb.text)}</span><span class="sky-nlabel-sub">${escapeHtml(lb.sub)}</span>`
@@ -137,6 +177,7 @@ export function createSkyOverlayController(viewportEl) {
     );
     if (!showTip) {
       tipEl.hidden = true;
+      tipEl.classList.remove('is-sheet');
       return;
     }
 
@@ -150,8 +191,13 @@ export function createSkyOverlayController(viewportEl) {
       lastTipSig = sig;
     }
     tipEl.hidden = false;
-    const tipW = tipEl.offsetWidth || 248;
-    const tipH = tipEl.offsetHeight || 144;
+    tipEl.classList.toggle('is-sheet', isSheetMode);
+    if (isSheetMode) {
+      tipEl.style.transform = '';
+      return;
+    }
+    const tipW = tipEl.offsetWidth || 268;
+    const tipH = tipEl.offsetHeight || 168;
     const pos = clampTooltipPosition(activeAnchor.x, activeAnchor.y, w, h, tipW, tipH, safeBottom);
     tipEl.style.transform = `translate3d(${pos.x}px, ${pos.y}px, 0)`;
   }

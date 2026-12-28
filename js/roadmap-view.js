@@ -142,7 +142,10 @@ export function renderRoadmapMapTab(state, kov, ark) {
     : 'Свайп / колесо / ← → — панорама · Клік по сузірʼю — вліт · Клік по зірці — план';
   const stepAct = isZoom ? 'rm-step-horizon' : 'rm-step-sphere';
 
-  const isFs = Boolean(ui.skyFullscreen);
+  const isMobileViewport = typeof window !== 'undefined' && window.innerWidth <= 768;
+  const isFs = Boolean(ui.skyFullscreen || isMobileViewport);
+  const fsBtnCls = isMobileViewport ? 'sky-mode-btn sky-fs-exit-btn' : `sky-mode-btn sky-sound-btn${isFs ? ' is-active' : ''}`;
+  const fsBtnText = isMobileViewport ? '← Вийти' : (isFs ? '✕' : '⛶');
   return `
     <section class="sky-shell${collapsed ? ' is-collapsed' : ''}${isFs ? ' is-fullscreen' : ''}" style="--st-color:${st.color}">
       <div class="sky-viewport">
@@ -156,10 +159,10 @@ export function renderRoadmapMapTab(state, kov, ark) {
           </div>
           <span class="sky-hint">${hintText}</span>
           <div class="sky-hud-top-actions">
-            <button type="button" class="sky-mode-btn sky-sound-btn${isFs ? ' is-active' : ''}" data-action="rm-toggle-sky-fs" title="${isFs ? 'Вийти з повного екрана (F / Esc)' : 'На весь екран (F)'}" aria-label="${isFs ? 'Вийти з повного екрана' : 'На весь екран'}" aria-pressed="${isFs ? 'true' : 'false'}">${isFs ? '✕' : '⛶'}</button>
+            <button type="button" class="${fsBtnCls}" data-action="rm-toggle-sky-fs" title="${isFs ? 'Вийти з повного екрана (F / Esc)' : 'На весь екран (F)'}" aria-label="${isFs ? 'Вийти з повного екрана' : 'На весь екран'}" aria-pressed="${isFs ? 'true' : 'false'}">${fsBtnText}</button>
             <button type="button" class="sky-mode-btn sky-sound-btn${state.prefs?.fx3d !== false ? ' is-active' : ''}" data-action="rm-toggle-sky-3d" title="${state.prefs?.fx3d !== false ? 'WebGL 3D увімкнено (перемкнути на 2D Eco)' : '2D Eco режим (увімкнути WebGL 3D)'}">${state.prefs?.fx3d !== false ? '3D' : '2D'}</button>
             <button type="button" class="sky-mode-btn sky-sound-btn${skySoundOn ? ' is-active' : ''}" data-action="rm-toggle-sky-sound" title="${skySoundOn ? 'Вимкнути звук космосу' : 'Увімкнути звук космосу'}" aria-label="${skySoundOn ? 'Вимкнути звук космосу' : 'Увімкнути звук космосу'}" aria-pressed="${skySoundOn ? 'true' : 'false'}">${soundSvg}</button>
-            ${collapsed ? '<button type="button" class="sky-mode-btn sky-open-insp-btn" data-action="rm-toggle-inspector">« Відкрити план</button>' : ''}
+            ${collapsed ? `<button type="button" class="sky-mode-btn sky-open-insp-btn" data-action="rm-toggle-inspector">${isMobileViewport ? 'План' : '« Відкрити план'}</button>` : ''}
           </div>
         </div>
 

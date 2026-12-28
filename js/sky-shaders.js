@@ -215,13 +215,13 @@ export function createNodeStarMaterial(colorHex) {
         float isSel = step(2.5, uState);
         float pulse = 1.0 + 0.08 * sin(uTime * 2.6);
 
-        float coreSharp = mix(28.0, mix(19.0, 12.0, isDone), isPlanned);
-        float core = exp(-r * r * coreSharp) * mix(0.65, 1.35, isPlanned) * (1.0 + uHover * 0.38);
-        float halo = exp(-r * mix(4.2, 2.5, isDone)) * mix(0.28, mix(0.62, 0.92, isDone), isPlanned);
+        float coreSharp = mix(30.0, mix(18.0, 11.5, isDone), isPlanned);
+        float core = exp(-r * r * coreSharp) * mix(0.55, 1.48, isPlanned) * (1.0 + uHover * 0.42);
+        float halo = exp(-r * mix(4.6, 2.35, isDone)) * mix(0.24, mix(0.68, 0.96, isDone), isPlanned);
 
         // 4-променевий дифракційний блік
-        float ray4 = (exp(-abs(p.x) * 26.0) * exp(-abs(p.y) * 3.1) + exp(-abs(p.y) * 26.0) * exp(-abs(p.x) * 3.1))
-          * (isPlanned * 0.72 + uHover * 0.36) * pulse;
+        float ray4 = (exp(-abs(p.x) * 24.0) * exp(-abs(p.y) * 2.9) + exp(-abs(p.y) * 24.0) * exp(-abs(p.x) * 2.9))
+          * (isPlanned * 0.92 + isDone * 0.28 + uHover * 0.42) * pulse;
         // Додаткові 4 діагональні промені для прокачаної/обраної зірки
         vec2 d = vec2(p.x + p.y, p.x - p.y) * 0.7071;
         float rayDiag = (exp(-abs(d.x) * 30.0) * exp(-abs(d.y) * 4.4) + exp(-abs(d.y) * 30.0) * exp(-abs(d.x) * 4.4))

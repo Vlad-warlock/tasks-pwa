@@ -4,6 +4,7 @@ import { KOVCHEG_STATS, STAT_MAP, getStatProgress } from './kovcheg-store.js';
 import { CONSTELLATIONS, getHorizonStarStatus, playCelestialChime } from './constellation-map.js';
 import { buildSkyAtmosphere, buildConstellationCluster, syncClusterPerks } from './sky-webgl-scene.js';
 import { createSkyParticles, setSkyAmbientEnabled } from './sky-fx.js';
+import { computeSkyCameraFraming, attachSkyInputHandlers } from './sky-touch.js';
 
 const TWO_PI = Math.PI * 2;
 const STAT_INDEX = Object.fromEntries(KOVCHEG_STATS.map((s, i) => [s.key, i]));
@@ -119,7 +120,9 @@ function stepAndRender(dt, stateCtx) {
   const selCluster = gl.clusters[selIdx];
   const ov = gl.overview;
   const zm = gl.zoom;
-  const isMobile = w < 640;
+  const aspect = Math.max(0.32, w / Math.max(1, h));
+  const isMobile = w < 768;
+  const isPortrait = aspect < 0.92;
 
   // Розташування 8 сузірʼїв: кільце в Panorama/Zoom ↔ небесний амфітеатр в Overview
   gl.clusters.forEach((c, idx) => {
@@ -130,14 +133,14 @@ function stepAndRender(dt, stateCtx) {
     const ry = 0.65;
 
     const ovAng = -Math.PI / 2 + idx * (TWO_PI / 8);
-    const ox = Math.cos(ovAng) * (isMobile ? 9.5 : 14.5);
-    const oy = 0.8 + Math.sin(ovAng) * (isMobile ? 6.2 : 6.8);
+    const ox = Math.cos(ovAng) * (isPortrait ? 7.8 : (isMobile ? 9.5 : 14.5));
+    const oy = (isPortrait ? 0.6 : 0.8) + Math.sin(ovAng) * (isPortrait ? 8.4 : (isMobile ? 6.2 : 6.8));
     const oz = -25.5;
 
     c.group.position.set(rx + (ox - rx) * ov, ry + (oy - ry) * ov, rz + (oz - rz) * ov);
     c.group.lookAt(camera.position.x * 0.25, c.group.position.y, camera.position.z * 0.25);
     const isSel = c.stat.key === selectedStat;
-    const baseScale = ov > 0.5 ? (isMobile ? 0.52 : 0.66) : (isSel ? 1.08 + zm * 0.14 : Math.max(0.72, 1.0 - zm * 0.26));
+    const baseScale = ov > 0.5 ? (isPortrait ? 0.48 : (isMobile ? 0.52 : 0.66)) : (isSel ? 1.08 + zm * 0.14 : Math.max(0.72, 1.0 - zm * 0.26));
     c.group.scale.setScalar(baseScale);
 
     const depthDim = isSel ? 1.0 : Math.max(0.24, (1.0 - zm * 0.78) * (ov > 0.4 ? 0.94 : 0.72));
@@ -148,7 +151,7 @@ function stepAndRender(dt, stateCtx) {
     c.neb2.material.uniforms.uAlpha.value = nebAlpha * 0.85;
 
     const isSphereHov = gl.hovered?.stat === c.stat.key;
-    const silTarget = isSphereHov ? 0.78 : (isSel ? 0.56 : 0.22);
+    const silTarget = isSphereHov ? 0.68 : (isSel ? 0.48 : 0.20);
     c.silhouette.material.opacity += (silTarget - c.silhouette.material.opacity) * k;
 
     const starStatuses = c.starMeshes.map((_, si) => (horizons[si] ? getHorizonStarStatus(kov, c.stat.key, horizons[si].id) : null));
@@ -168,7 +171,7 @@ function stepAndRender(dt, stateCtx) {
       m.material.uniforms.uHover.value = isHov ? 1.0 : 0.0;
       m.material.uniforms.uAlpha.value = hObj ? depthDim : depthDim * 0.54;
       m.material.uniforms.uFlash.value = gl.flashes.get(`${c.stat.key}:${si}`) || 0;
-      const sz = !hObj ? 0.68 : (isStarSel ? 2.25 : (stInfo?.completed ? 1.85 : (stInfo?.hasContent ? 1.48 : 0.96))) * (isHov ? 1.24 : 1.0);
+      const sz = !hObj ? 0.66 : (isStarSel ? 2.42 : (stInfo?.completed ? 2.05 : (stInfo?.hasContent ? 1.62 : 0.84))) * (isHov ? 1.24 : 1.0);
       m.scale.setScalar(sz);
       return m.position;
     });
@@ -181,7 +184,7 @@ function stepAndRender(dt, stateCtx) {
       ePosAttr.setXYZ(ei * 2, pa.x, pa.y, pa.z);
       ePosAttr.setXYZ(ei * 2 + 1, pb.x, pb.y, pb.z);
       const sa = starStatuses[a], sb = starStatuses[b];
-      const str = (sa?.completed || sb?.completed) ? 1.0 : ((sa?.hasContent || sb?.hasContent) ? 0.62 : 0.16);
+      const str = (sa?.completed || sb?.completed) ? 1.0 : ((sa?.hasContent || sb?.hasContent) ? 0.72 : 0.20);
       eStrAttr.setX(ei * 2, str); eStrAttr.setX(ei * 2 + 1, str);
     });
     ePosAttr.needsUpdate = true;
@@ -210,9 +213,9 @@ function stepAndRender(dt, stateCtx) {
     }
   });
 
-  // Цільова позиція камери з урахуванням безпечної зони під нижній HUD
-  const hudShiftY = isMobile ? -1.75 : -2.25;
-  let focusWorld = new THREE.Vector3(0, hudShiftY, -RING_R);
+  // Цільова позиція камери з урахуванням портретного екрана та безпечної зони під нижній HUD
+  const focusShiftY = isPortrait ? -1.45 : (isMobile ? -1.65 : -2.25);
+  let focusWorld = new THREE.Vector3(0, focusShiftY, -RING_R);
   if (selCluster && skyMode === 'zoom') {
     let targetNode = null;
     if (selectedGoalId) targetNode = selCluster.perkNodes.find((p) => p.goal.id === selectedGoalId)?.mesh;
@@ -222,24 +225,16 @@ function stepAndRender(dt, stateCtx) {
     }
     if (targetNode) {
       targetNode.getWorldPosition(focusWorld);
-      focusWorld.y += hudShiftY * 0.52;
+      focusWorld.y += focusShiftY * 0.52;
     }
   }
 
-  if (skyMode === 'overview') {
-    gl.targetCamPos.set(gl.orbitX * 6.5 + gl.cursorX * 1.6, -0.3 + gl.orbitY * 4.2 - gl.cursorY * 1.0, 2.2 + gl.zoomDist * 1.2);
-    gl.targetLookAt.set(0, -0.6, -25.5);
-  } else if (skyMode === 'zoom') {
-    gl.targetCamPos.set(
-      focusWorld.x * 0.55 + gl.orbitX * 4.2 + gl.cursorX * 1.1,
-      focusWorld.y * 0.35 + gl.orbitY * 2.6 - gl.cursorY * 0.7,
-      -RING_R + (isMobile ? 12.2 : 9.8) + gl.zoomDist
-    );
-    gl.targetLookAt.copy(focusWorld);
-  } else {
-    gl.targetCamPos.set(gl.cursorX * 2.1, 0.4 + gl.orbitY * 1.8 - gl.cursorY * 1.0, 4.8 + gl.zoomDist * 0.8);
-    gl.targetLookAt.set(0, hudShiftY, -RING_R);
-  }
+  const framing = computeSkyCameraFraming({
+    w, h, skyMode, ringR: RING_R, focusWorld,
+    orbitX: gl.orbitX, orbitY: gl.orbitY, cursorX: gl.cursorX, cursorY: gl.cursorY, zoomDist: gl.zoomDist
+  });
+  gl.targetCamPos.set(...framing.camPos);
+  gl.targetLookAt.set(...framing.lookAt);
 
   gl.camPos.lerp(gl.targetCamPos, k);
   gl.lookAt.lerp(gl.targetLookAt, k);
@@ -284,7 +279,7 @@ function stepAndRender(dt, stateCtx) {
         const prog = getStatProgress(kov?.stats?.[c.stat.key]?.xp || 0);
         labels.push({
           kind: 'sphere', stat: c.stat.key, x: center.x, y: center.y + (skyMode === 'overview' ? 40 : 72),
-          text: c.stat.short, sub: `Рів. ${prog.level}`, color: c.stat.color, active: isSel
+          text: c.stat.short, sub: `Рів. ${prog.level}`, color: c.stat.color, active: isSel, dim: !isSel && skyMode === 'panorama'
         });
       }
     }
@@ -355,118 +350,10 @@ export function mountSkyWebGL(placeholderCanvas, opts) {
   if (opts.skyMode === 'panorama') { gl.targetOrbitX = 0; gl.targetOrbitY = 0; gl.targetZoomDist = 0; }
   setSkyAmbientEnabled(Boolean(opts.soundEnabled));
 
-  const toLocal = (e) => {
-    const r = gl.canvas.getBoundingClientRect();
-    return [e.clientX - r.left, e.clientY - r.top, r.width, r.height];
-  };
-  const pickHit = (x, y) => {
-    for (const kind of ['goal', 'star', 'sphere']) {
-      let best = null, bestD = Infinity;
-      for (const h of gl.hits) {
-        if (h.kind !== kind) continue;
-        const d = Math.hypot(x - h.x, y - h.y);
-        if (d <= h.r && d < bestD) { best = h; bestD = d; }
-      }
-      if (best) return best;
-    }
-    return null;
-  };
-
-  const onDown = (e) => {
-    gl.dragging = true; gl.dragMoved = false;
-    gl.dragStartX = e.clientX; gl.dragStartY = e.clientY;
-    gl.dragBaseYaw = gl.yaw;
-    try { gl.canvas.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
-  };
-  const onMove = (e) => {
-    const [x, y, rw, rh] = toLocal(e);
-    gl.targetCursorX = (x / Math.max(1, rw) - 0.5) * 2;
-    gl.targetCursorY = (y / Math.max(1, rh) - 0.5) * 2;
-    if (gl.dragging) {
-      const dx = e.clientX - gl.dragStartX;
-      const dy = e.clientY - gl.dragStartY;
-      if (Math.hypot(dx, dy) > 6) gl.dragMoved = true;
-      if (gl.dragMoved) {
-        if (gl.stateCtx.skyMode === 'zoom' || gl.stateCtx.skyMode === 'overview') {
-          gl.targetOrbitX = Math.max(-1.6, Math.min(1.6, gl.targetOrbitX + dx * 0.004));
-          gl.targetOrbitY = Math.max(-0.95, Math.min(0.95, gl.targetOrbitY - dy * 0.004));
-          gl.dragStartX = e.clientX; gl.dragStartY = e.clientY;
-        } else if (gl.stateCtx.skyMode === 'panorama') {
-          gl.yaw = gl.dragBaseYaw - dx * 0.0048;
-          gl.targetOrbitY = Math.max(-0.85, Math.min(0.85, -dy * 0.004));
-        }
-      }
-      return;
-    }
-    gl.hovered = pickHit(x, y);
-    gl.canvas.style.cursor = gl.hovered ? 'pointer' : 'grab';
-  };
-  const onUp = (e) => {
-    if (!gl.dragging) return;
-    const moved = gl.dragMoved;
-    gl.dragging = false; gl.dragMoved = false;
-    if (moved) {
-      if (gl.stateCtx.skyMode === 'panorama') {
-        const nearest = ((Math.round(gl.yaw / (TWO_PI / 8)) % 8) + 8) % 8;
-        const nextKey = KOVCHEG_STATS[nearest].key;
-        if (nextKey !== gl.stateCtx.selectedStat) {
-          playCelestialChime('glide', gl.stateCtx.soundEnabled);
-          gl.stateCtx.onSelectSphere(nextKey);
-        }
-      }
-      return;
-    }
-    const [x, y] = toLocal(e);
-    const hit = pickHit(x, y);
-    if (!hit) { gl.stateCtx.onClearPerkFocus?.(); return; }
-    if (hit.kind === 'goal') {
-      triggerWebGLStarEvent({ stat: hit.stat, horizon: hit.horizon, kind: 'goal-select' });
-      playCelestialChime('star', gl.stateCtx.soundEnabled);
-      gl.stateCtx.onSelectGoal ? gl.stateCtx.onSelectGoal(hit.stat, hit.horizon, hit.goalId) : gl.stateCtx.onToggleGoal(hit.stat, hit.horizon, hit.goalId);
-    } else if (hit.kind === 'star') {
-      triggerWebGLStarEvent({ stat: hit.stat, horizon: hit.horizon, kind: 'star-click' });
-      playCelestialChime('star', gl.stateCtx.soundEnabled);
-      gl.stateCtx.onSelectStar(hit.stat, hit.horizon, true);
-    } else if (hit.kind === 'sphere') {
-      if (hit.stat === gl.stateCtx.selectedStat && gl.stateCtx.skyMode !== 'zoom') {
-        playCelestialChime('zoom', gl.stateCtx.soundEnabled);
-        gl.stateCtx.onZoomSphere(hit.stat);
-      } else if (hit.stat !== gl.stateCtx.selectedStat) {
-        playCelestialChime('glide', gl.stateCtx.soundEnabled);
-        gl.stateCtx.onSelectSphere(hit.stat, gl.stateCtx.skyMode === 'overview' ? 'panorama' : undefined);
-      }
-    }
-  };
-  const onDblClick = (e) => {
-    const [x, y] = toLocal(e);
-    const hit = pickHit(x, y);
-    if (hit?.kind === 'goal') return;
-    playCelestialChime('zoom', gl.stateCtx.soundEnabled);
-    if (gl.stateCtx.skyMode === 'zoom') gl.stateCtx.onSetSkyMode('panorama');
-    else gl.stateCtx.onZoomSphere(hit?.stat || gl.stateCtx.selectedStat);
-  };
-  const onWheel = (e) => {
-    if (e.ctrlKey || e.metaKey) {
-      e.preventDefault();
-      gl.targetZoomDist = Math.max(-3.6, Math.min(4.6, gl.targetZoomDist + Math.sign(e.deltaY) * 0.9));
-      return;
-    }
-    if (Math.abs(e.deltaY) < 8 && Math.abs(e.deltaX) < 8) return;
-    e.preventDefault();
-    const now = performance.now();
-    if (now - gl.lastWheelAt < 240) return;
-    gl.lastWheelAt = now;
-    const dir = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) > 0 ? 1 : -1;
-    if (gl.stateCtx.skyMode === 'zoom' && gl.stateCtx.onStepHorizon) {
-      playCelestialChime('star', gl.stateCtx.soundEnabled);
-      gl.stateCtx.onStepHorizon(dir);
-    } else {
-      const nextKey = KOVCHEG_STATS[((STAT_INDEX[gl.stateCtx.selectedStat] ?? 0) + dir + 8) % 8].key;
-      playCelestialChime('glide', gl.stateCtx.soundEnabled);
-      gl.stateCtx.onSelectSphere(nextKey);
-    }
-  };
-  const onLeave = () => { gl.hovered = null; gl.targetCursorX = 0; gl.targetCursorY = 0; };
+  const detachInput = attachSkyInputHandlers({
+    canvas: gl.canvas, gl, twoPi: TWO_PI, statIndex: STAT_INDEX,
+    statsList: KOVCHEG_STATS, playChime: playCelestialChime, triggerEvent: triggerWebGLStarEvent
+  });
 
   gl.paused = false;
   gl.lastTs = performance.now();
@@ -482,13 +369,9 @@ export function mountSkyWebGL(placeholderCanvas, opts) {
     else if (gl.paused) { gl.paused = false; setSkyAmbientEnabled(Boolean(gl.stateCtx?.soundEnabled)); gl.lastTs = performance.now(); gl.raf = requestAnimationFrame(loop); }
   };
 
-  const binds = [['pointerdown', onDown], ['pointermove', onMove], ['pointerup', onUp], ['pointercancel', onUp], ['pointerleave', onLeave], ['dblclick', onDblClick]];
-  binds.forEach(([ev, fn]) => gl.canvas.addEventListener(ev, fn));
-  gl.canvas.addEventListener('wheel', onWheel, { passive: false });
   document.addEventListener('visibilitychange', onVis);
   gl.cleanup = () => {
-    binds.forEach(([ev, fn]) => gl.canvas.removeEventListener(ev, fn));
-    gl.canvas.removeEventListener('wheel', onWheel);
+    detachInput();
     document.removeEventListener('visibilitychange', onVis);
   };
 
