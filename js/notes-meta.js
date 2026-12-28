@@ -4,6 +4,8 @@ const CHECK_LINE_RE = /^\s*-\s*\[([ xX])\]\s*(.+)$/;
 const REPEAT_RE = /\[repeat:(daily|weekly|monthly|every_n)(?::([0-9,]+))?\]/g;
 const PIN_RE = /\[pin\]/gi;
 const POS_RE = /\[pos:(-?\d+(?:\.\d+)?)\]/gi;
+const STAR_RE = /\[star:([a-z]+):([a-z0-9_-]+):([a-z0-9_-]+)\]/i;
+const STAR_STRIP_RE = /\[star:[a-z]+:[a-z0-9_-]+:[a-z0-9_-]+\]/gi;
 const TAG_RE = /(?:^|\s)(#[a-zA-Zа-яА-ЯіїєґІЇЄҐ0-9_\/-]{1,40})/g;
 
 export function extractTags(str) {
@@ -28,6 +30,8 @@ export function parseTaskMeta(rawNotes) {
   POS_RE.lastIndex = 0;
   const posMatch = POS_RE.exec(raw);
   const pos = posMatch ? Number(posMatch[1]) : null;
+  const starMatch = raw.match(STAR_RE);
+  const starLink = starMatch ? { stat: starMatch[1].toLowerCase(), horizon: starMatch[2], goalId: starMatch[3] } : null;
 
   REPEAT_RE.lastIndex = 0;
   const repMatch = REPEAT_RE.exec(raw);
@@ -47,6 +51,7 @@ export function parseTaskMeta(rawNotes) {
     const cleaned = line
       .replace(PIN_RE, '')
       .replace(POS_RE, '')
+      .replace(STAR_STRIP_RE, '')
       .replace(/\[repeat:(daily|weekly|monthly|every_n)(?::([0-9,]+))?\]/g, '')
       .replace(/\s{2,}/g, ' ')
       .trimEnd();
@@ -73,10 +78,10 @@ export function parseTaskMeta(rawNotes) {
     }
   }
 
-  return { cleanNotes, checklist, tags, pinned, repeat, pos };
+  return { cleanNotes, checklist, tags, pinned, repeat, pos, starLink };
 }
 
-export function serializeTaskMeta({ cleanNotes = '', checklist = [], tags = [], pinned = false, repeat = null, pos = null }) {
+export function serializeTaskMeta({ cleanNotes = '', checklist = [], tags = [], pinned = false, repeat = null, pos = null, starLink = null }) {
   const blocks = [];
   const baseText = String(cleanNotes || '').trim();
   if (baseText) blocks.push(baseText);
@@ -106,6 +111,9 @@ export function serializeTaskMeta({ cleanNotes = '', checklist = [], tags = [], 
   }
   if (repeat && repeat.type && repeat.type !== 'none') {
     markers.push(repeat.value ? `[repeat:${repeat.type}:${repeat.value}]` : `[repeat:${repeat.type}]`);
+  }
+  if (starLink && starLink.stat && starLink.horizon && starLink.goalId) {
+    markers.push(`[star:${starLink.stat}:${starLink.horizon}:${starLink.goalId}]`);
   }
   if (markers.length) blocks.push(markers.join(' '));
 

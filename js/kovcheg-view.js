@@ -1,5 +1,6 @@
 // Вкладка «Розвиток»: Мапа 8 сфер (Октагон + рівні XP) та Горизонти цілей (6 міс / 1 / 5 / 10 років)
 import { getTodayLocal } from './utils.js';
+import { parseTaskMeta } from './notes-meta.js';
 import { apiPost, hasValidConfig } from './api.js';
 import {
   STAT_MAP, getStatProgress, getArkOverview,
@@ -74,11 +75,35 @@ export function createKovchegController({ board, state, render, saveCache, saveK
     }
   }
 
+  function syncTaskStarGoal(task, isDone) {
+    const link = parseTaskMeta(task?.notes || '').starLink;
+    if (!link || !STAT_MAP[link.stat]) return;
+    state.kovcheg.roadmap = normalizeRoadmap(state.kovcheg.roadmap);
+    const cell = state.kovcheg.roadmap[link.stat]?.[link.horizon];
+    const goal = cell?.goals?.find((g) => g.id === link.goalId);
+    if (!goal || Boolean(goal.done) === Boolean(isDone)) return;
+    goal.done = Boolean(isDone);
+    state.kovcheg.updatedAt = Date.now();
+    syncKovcheg();
+    if (isDone) {
+      const allDone = cell.goals.length > 0 && cell.goals.every((g) => g.done);
+      triggerStarEvent({ stat: link.stat, horizon: link.horizon, kind: allDone ? 'supernova' : 'goal-done' });
+      const st = STAT_MAP[link.stat];
+      showToast(`✦ Зірку «${goal.text.slice(0, 34)}» запалено в сузірʼї «${st.short}»!`, 'success');
+    }
+  }
+
   function onTaskCompleted(task) {
     if (!task) return;
+    syncTaskStarGoal(task, true);
     const stats = mapTaskToStats(task, state.kovcheg.islands || []);
     const xp = task.priority === 'Високий' ? 35 : task.priority === 'Низький' ? 15 : 25;
     applyAward({ stats, xp, label: task.task || 'Задача' }, '');
+  }
+
+  function onTaskUncompleted(task) {
+    if (!task) return;
+    syncTaskStarGoal(task, false);
   }
 
   function onTimerCompleted({ label, minutes }) {
@@ -111,6 +136,20 @@ export function createKovchegController({ board, state, render, saveCache, saveK
   });
 
   function handleAction(act, actEl) {
+    if (act === 'jump-star') {
+      if (!STAT_MAP[actEl.dataset.stat]) return false;
+      state.activeView = 'kovcheg';
+      state.kovchegUi.subtab = 'map';
+      state.kovchegUi.selectedStat = actEl.dataset.stat;
+      state.kovchegUi.selectedHorizon = actEl.dataset.horizon || '6m';
+      state.kovchegUi.selectedGoalId = actEl.dataset.goalId || '';
+      state.kovchegUi.skyMode = 'zoom';
+      state.kovchegUi.perkTipOpen = true;
+      state.kovchegUi.inspectorCollapsed = true;
+      playCelestialChime('zoom', Boolean(state.prefs?.skySoundEnabled));
+      render();
+      return true;
+    }
     if (act === 'kov-subtab') {
       state.kovchegUi.subtab = actEl.dataset.sub === 'horizons' ? 'horizons' : 'map';
       audioFx.playClick();
@@ -274,5 +313,5 @@ export function createKovchegController({ board, state, render, saveCache, saveK
   }
 
   const crossTab = createKovchegCrossTabHandlers({ state, applyAward, showToast, render, runNavigatorPlan });
-  return { afterRender, handleAction, handleKeydown, handleEscape, handleSubmit, handleChange, handleInput, onTaskCompleted, onTimerCompleted, ...crossTab };
+  return { afterRender, handleAction, handleKeydown, handleEscape, handleSubmit, handleChange, handleInput, onTaskCompleted, onTaskUncompleted, onTimerCompleted, ...crossTab };
 }

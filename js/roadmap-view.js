@@ -439,7 +439,7 @@ export function createRoadmapHandlers({ state, render, saveCache, syncKovcheg, e
       const goal = st && hObj ? ensureCell(state.kovcheg, ds.stat, ds.horizon).goals.find((g) => g.id === ds.goalId) : null;
       if (!goal) return true;
       const priority = hObj.col === 'Short' ? 'Високий' : 'Середній';
-      const notes = `#стратегія #${st.short.toLowerCase()} [${hObj.short}]`;
+      const notes = `#стратегія #${st.short.toLowerCase()} [${hObj.short}]\n[star:${ds.stat}:${ds.horizon}:${goal.id}]`;
       const fields = { sphere: st.sphereHint, task: goal.text, status: hObj.col, priority, deadline: '', time: '', notes };
       state.tasks.push({ row: nextTempRow(), done: false, ...fields, inCalendar: false });
       if (hasValidConfig(state.config)) enqueueAction({ action: 'create', fields: { ...fields, addToCalendar: false }, successText: '' });

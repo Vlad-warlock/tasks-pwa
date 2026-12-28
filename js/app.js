@@ -28,6 +28,7 @@ import { parseQuickTaskInput } from './quick-parser.js';
 import { initCommandPalette, isCommandPaletteOpen, closeCommandPalette } from './command-palette.js';
 import { rescheduleOverdueToToday } from './day-timeline.js';
 import { initStealthShell, syncStealthShell, getInitialView } from './stealth-shell.js';
+import { createWeeklyReviewController } from './weekly-review.js';
 import { unmountGreenhouseFx } from './greenhouse-fx.js';
 
 const $ = (id) => document.getElementById(id);
@@ -188,7 +189,8 @@ function toggleTaskDone(row) {
   const next = reconcileClientDoneStatus(!prevDone, prevStatus, prevDone, prevStatus, 'done');
 
   target.done = next.done; target.status = next.status; saveCache(); render();
-  if (next.done) { audioFx.playSuccess(); if (!prevDone) kovCtrlRef?.onTaskCompleted(target); } else audioFx.playClick();
+  if (next.done) { audioFx.playSuccess(); if (!prevDone) kovCtrlRef?.onTaskCompleted(target); }
+  else { audioFx.playClick(); if (prevDone) kovCtrlRef?.onTaskUncompleted?.(target); }
 
   enqueueOfflineOrSend(state, { action: 'update', targetRow: row, expectedTask, fields: { done: next.done } }, syncCallbacks);
 
@@ -199,6 +201,7 @@ function toggleTaskDone(row) {
         const cur = findTaskByRow(row) || state.tasks.find((t) => t.task === expectedTask);
         if (!cur) return;
         cur.done = prevDone; cur.status = prevStatus;
+        if (!prevDone) kovCtrlRef?.onTaskUncompleted?.(cur);
         saveCache(); render(); audioFx.playClick();
         enqueueOfflineOrSend(state, { action: 'update', targetRow: cur.row, expectedTask: cur.task, fields: { done: prevDone, status: prevStatus } }, syncCallbacks);
       }
@@ -226,7 +229,8 @@ function quickChangeStatus(row, newStatus) {
   const wasDone = target.done;
   const next = reconcileClientDoneStatus(target.done, newStatus, target.done, target.status, 'status');
   target.done = next.done; target.status = next.status; saveCache(); render();
-  if (next.done) { audioFx.playSuccess(); if (!wasDone) kovCtrlRef?.onTaskCompleted(target); } else audioFx.playClick();
+  if (next.done) { audioFx.playSuccess(); if (!wasDone) kovCtrlRef?.onTaskCompleted(target); }
+  else { audioFx.playClick(); if (wasDone) kovCtrlRef?.onTaskUncompleted?.(target); }
 
   enqueueOfflineOrSend(state, { action: 'update', targetRow: row, expectedTask, fields: { status: next.status } }, syncCallbacks);
 }
@@ -292,6 +296,7 @@ function bindEvents() {
   const rulesCtrl = createRulesController({ state, render, saveRulesCache, saveJournalCache, enqueueAction: (item) => enqueueOfflineOrSend(state, item, syncCallbacks), showToast, openModal, closeModal, ensureConfigured, audioFx, onHabitToggled: (title, id, dt) => kovCtrlRef?.onHabitChecked(title, id, dt), onRuleMastered: (rule) => kovCtrlRef?.onRuleMastered(rule) });
   const planCtrl = (planCtrlRef = createPlanningController({ state, render, saveCache, savePlanningCache, syncCallbacks, showToast, ensureConfigured, audioFx, nextTempRow: () => tempRowSeq--, onPlanProcessed: (item) => kovCtrlRef?.onPlanProcessed(item), onSendToKovcheg: (goal) => kovCtrlRef?.sendPlanToNavigator(goal) }));
   const kovCtrl = (kovCtrlRef = createKovchegController({ board, state, render, saveCache, saveKovchegCache, saveJournalCache, enqueueAction: (item) => enqueueOfflineOrSend(state, item, syncCallbacks), showToast, audioFx, nextTempRow: () => tempRowSeq-- }));
+  const wrCtrl = createWeeklyReviewController({ state, render, saveCache, enqueueAction: (item) => enqueueOfflineOrSend(state, item, syncCallbacks), showToast, audioFx, nextTempRow: () => tempRowSeq-- });
   board.addEventListener('focusout', () => { if (deferredRender) setTimeout(() => { if (deferredRender && !isEditingInBoard()) { deferredRender = false; render(); } }, 0); });
 
   $('viewSwitcher').addEventListener('click', (e) => {
@@ -378,7 +383,7 @@ function bindEvents() {
       else if (act === 'open-kovcheg') { state.activeView = 'kovcheg'; state.kovchegUi.subtab = 'map'; audioFx.playClick(); render(); }
       else if (act === 'open-kovcheg-island') { state.kovcheg.activeIslandId = actEl.dataset.id || ''; state.activeView = 'kovcheg'; state.kovchegUi.subtab = 'map'; audioFx.playClick(); render(); }
       else if (act === 'toggle-done-drawer') { state.showDoneDesktop = !state.showDoneDesktop; audioFx.playClick(); render(); }
-      else if (rulesCtrl.handleAction(act, actEl) || planCtrl.handleAction(act, actEl) || kovCtrl.handleAction(act, actEl)) return;
+      else if (rulesCtrl.handleAction(act, actEl) || planCtrl.handleAction(act, actEl) || kovCtrl.handleAction(act, actEl) || wrCtrl.handleAction(act, actEl)) return;
       else dayCtrl.handleAction(act, actEl);
       return;
     }

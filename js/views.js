@@ -15,6 +15,7 @@ import {
   renderRecordsAndExtremesCard,
   renderMonthlySummaryCard
 } from './analytics.js';
+import { renderWeeklyReviewCard } from './weekly-review.js';
 
 function formatIsoDate(dt) {
   const pad = (n) => String(n).padStart(2, '0');
@@ -319,6 +320,8 @@ export function renderDashboardView(allTasks, state, nowInfo) {
 
   return `
     <div class="dashboard-view">
+      ${renderWeeklyReviewCard(state, nowInfo.date)}
+
       <div class="dash-card dash-hero">
         <div class="dash-hero-head">
           <div>

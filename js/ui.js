@@ -14,6 +14,7 @@ import {
   COLUMN_COLLAPSE_THRESHOLD
 } from './utils.js';
 import { parseTaskMeta, formatRepeatBadge } from './notes-meta.js';
+import { STAT_MAP } from './kovcheg-store.js';
 import { hasValidConfig } from './api.js';
 import { renderCalendarView, renderDashboardView } from './views.js';
 import { renderDayView, renderFocusBanner } from './day-view.js';
@@ -180,6 +181,10 @@ function renderTaskCard(task, meta, nowInfo, kovcheg = null, activeSphere = 'У�
 
   const repText = formatRepeatBadge(meta.repeat);
   const repHtml = repText ? `<span class="badge badge-repeat" title="Повторювана задача">↻ ${escapeHtml(repText)}</span>` : '';
+  const starInfo = meta.starLink && STAT_MAP[meta.starLink.stat] ? STAT_MAP[meta.starLink.stat] : null;
+  const starHtml = starInfo
+    ? `<button type="button" class="badge badge-star-link" data-action="jump-star" data-stat="${escapeHtml(meta.starLink.stat)}" data-horizon="${escapeHtml(meta.starLink.horizon)}" data-goal-id="${escapeHtml(meta.starLink.goalId)}" style="--star-c:${escapeHtml(starInfo.color)}" title="Відкрити зірку в Мапі 8 сфер">✦ ${escapeHtml(starInfo.short)} · ${escapeHtml(meta.starLink.horizon)}</button>`
+    : '';
 
   const totalChecks = meta.checklist.length;
   const doneChecks = meta.checklist.filter((c) => c.done).length;
@@ -251,6 +256,7 @@ function renderTaskCard(task, meta, nowInfo, kovcheg = null, activeSphere = 'У�
         ${tagsHtml ? `<div class="card-tags-row">${tagsHtml}</div>` : ''}
         <div class="task-meta">
           ${sphereHtml}
+          ${starHtml}
           ${dlHtml}
           ${repHtml}
           ${calSyncedHtml}

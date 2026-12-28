@@ -22,7 +22,7 @@ class TestProjectSuites(unittest.TestCase):
         node = shutil.which("node")
         self.assertIsNotNone(node, "node executable not found in PATH")
         proc = subprocess.run(
-            [node, "--test", "tests/test_frontend_unit.mjs", "tests/test_gas_backend.mjs"],
+            [node, "--test", "tests/test_frontend_unit.mjs", "tests/test_weekly_and_sync.mjs", "tests/test_gas_backend.mjs"],
             cwd=str(REPO_ROOT),
             capture_output=True,
             text=True,

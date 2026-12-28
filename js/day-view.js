@@ -5,6 +5,7 @@ import { renderRitualCarryBtn, renderDayTimelineCard } from './day-timeline.js';
 import { renderDayDiaryCard, runDayDiaryAnalysis, clearDayDiaryAnalysis, toggleDayDiaryDictation, renderHabitMatrix, renderJournalHistory, ratingTone, formatDayLabel } from './day-diary.js';
 import { renderDayGlassCard, renderDayCyclesCard, handleDayGlassAction } from './day-glass.js';
 import { renderNextEventCard, renderUpcomingDeadlinesCard, renderSphereBalanceCard, handleDayFeedAction, handleQuickNoteSubmit } from './day-feed.js';
+import { shouldShowWeeklyReminder } from './weekly-review.js';
 import {
   DEFAULT_HABITS,
   createDefaultJournal,
@@ -197,6 +198,7 @@ export function renderDayView(state, nowInfo) {
           <button type="button" class="day-subtab-btn${subTab === 'journal' ? ' is-active' : ''}" data-action="day-subtab" data-sub="journal">Щоденник та історія</button>
         </div>
         <div class="day-toolbar-right">
+          ${shouldShowWeeklyReminder(nowInfo.date, state.weeklyReviews) ? '<button type="button" class="pill-btn day-wr-pill" data-action="jump-weekly-review" title="Зробити тижневий ШІ-огляд">✦ Тижневий огляд</button>' : ''}
           ${dateStr !== nowInfo.date ? '<button type="button" class="btn btn-ghost day-today-btn" data-action="day-today">Сьогодні</button>' : ''}
           <span class="day-save-hint">Автозбереження</span>
         </div>

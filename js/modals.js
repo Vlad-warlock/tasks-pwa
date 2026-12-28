@@ -331,13 +331,15 @@ export function initModals(ctx) {
     if ($('btnSaveTask')) $('btnSaveTask').disabled = true;
 
     const existing = state.editingRow !== null ? findByRow(state.editingRow) : null;
+    const prevMeta = existing ? parseTaskMeta(existing.notes) : null;
     const serializedNotes = serializeTaskMeta({
       cleanNotes: $('fieldNotes').value.trim(),
       checklist: state.modalChecklist,
       tags: allTags,
       pinned: $('fieldPinned').checked,
       repeat: { type: repeatType, value: repeatValue },
-      pos: existing ? parseTaskMeta(existing.notes).pos : null
+      pos: prevMeta ? prevMeta.pos : null,
+      starLink: prevMeta ? prevMeta.starLink : null
     });
 
     if (state.editingRow === null) {
