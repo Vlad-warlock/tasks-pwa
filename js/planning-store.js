@@ -52,38 +52,63 @@ export function normalizePlanningState(raw) {
   };
 }
 
+const OBS_IMG_RE = /!\[\[([^\]|]+?\.(?:png|jpe?g|webp|gif))(?:\|[^\]]*)?\]\]/gi;
+const MD_IMG_RE = /!\[([^\]]*)\]\((https?:\/\/[^\s)]+|data:image\/[a-z0-9+.-]+;base64,[A-Za-z0-9+/=]+)\)/gi;
+
 export function extractPlanContent(body) {
   const lines = String(body || '').replace(/\r\n/g, '\n').split('\n');
   const proseLines = [];
   const steps = [];
+  const images = [];
+  const seenImg = new Set();
 
   lines.forEach((line, idx) => {
     const m = line.match(/^\s*-\s*\[([ xX])\]\s*(.+)$/);
-    if (!m) {
-      proseLines.push(line);
+    if (m) {
+      const done = m[1].toLowerCase() === 'x';
+      let text = m[2].trim();
+      let suggestedStatus = 'Sort';
+      let suggestedPriority = 'Середній';
+
+      const colMatch = text.match(/\s*\[(Sort|Short|Mid|Long|Фокус)\]\s*$/i);
+      if (colMatch) {
+        const found = [...VALID_COLS].find((c) => c.toLowerCase() === colMatch[1].toLowerCase());
+        if (found) suggestedStatus = found;
+        text = text.replace(colMatch[0], '').trim();
+      }
+      if (text.includes('⏫')) {
+        suggestedPriority = 'Високий';
+        text = text.replace(/⏫/g, '').trim();
+      } else if (text.includes('🔽')) {
+        suggestedPriority = 'Низький';
+        text = text.replace(/🔽/g, '').trim();
+      }
+
+      if (text) {
+        steps.push({ lineIndex: idx, done, text, suggestedStatus, suggestedPriority });
+      }
       return;
     }
-    const done = m[1].toLowerCase() === 'x';
-    let text = m[2].trim();
-    let suggestedStatus = 'Sort';
-    let suggestedPriority = 'Середній';
 
-    const colMatch = text.match(/\s*\[(Sort|Short|Mid|Long|Фокус)\]\s*$/i);
-    if (colMatch) {
-      const found = [...VALID_COLS].find((c) => c.toLowerCase() === colMatch[1].toLowerCase());
-      if (found) suggestedStatus = found;
-      text = text.replace(colMatch[0], '').trim();
-    }
-    if (text.includes('⏫')) {
-      suggestedPriority = 'Високий';
-      text = text.replace(/⏫/g, '').trim();
-    } else if (text.includes('🔽')) {
-      suggestedPriority = 'Низький';
-      text = text.replace(/🔽/g, '').trim();
-    }
+    let cleanedLine = line.replace(OBS_IMG_RE, (full, rawPath) => {
+      const path = String(rawPath || '').trim();
+      if (path && !seenImg.has(path)) {
+        seenImg.add(path);
+        images.push({ kind: 'obsidian', path, raw: full, alt: path.split('/').pop() || 'Зображення' });
+      }
+      return '';
+    });
+    cleanedLine = cleanedLine.replace(MD_IMG_RE, (full, alt, url) => {
+      const cleanUrl = String(url || '').trim();
+      if (cleanUrl && !seenImg.has(cleanUrl)) {
+        seenImg.add(cleanUrl);
+        images.push({ kind: 'url', url: cleanUrl, raw: full, alt: String(alt || '').trim() || 'Зображення' });
+      }
+      return '';
+    });
 
-    if (text) {
-      steps.push({ lineIndex: idx, done, text, suggestedStatus, suggestedPriority });
+    if (cleanedLine.trim() || !line.trim()) {
+      proseLines.push(cleanedLine);
     }
   });
 
@@ -95,7 +120,25 @@ export function extractPlanContent(body) {
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 
-  return { prose, steps };
+  return { prose, steps, images };
+}
+
+export function appendImagesToBody(body, embeds = []) {
+  const cleanEmbeds = (Array.isArray(embeds) ? embeds : []).map((e) => String(e || '').trim()).filter(Boolean);
+  if (!cleanEmbeds.length) return String(body || '').trim();
+  const base = String(body || '').replace(/\r\n/g, '\n').trim();
+  return base ? `${base}\n\n${cleanEmbeds.join('\n')}` : cleanEmbeds.join('\n');
+}
+
+export function removeImageFromBody(body, rawEmbed) {
+  const target = String(rawEmbed || '').trim();
+  if (!target) return String(body || '').trim();
+  return String(body || '')
+    .replace(/\r\n/g, '\n')
+    .split(target)
+    .join('')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 }
 
 export function setPlanStepDone(body, lineIndex, forceDone = null) {

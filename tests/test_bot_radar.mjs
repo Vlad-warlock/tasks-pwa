@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 
 import { collectRadarData, getBotSpriteSrc } from '../js/bot-roam.js';
 import { initAiStickies, STORAGE_AI_STICKIES } from '../js/ai-companion.js';
+import { extractPlanContent, appendImagesToBody, removeImageFromBody, normalizePlanItem } from '../js/planning-store.js';
+import { renderPlanCard, renderPlanDetailModal } from '../js/planning-media.js';
 
 test('bot-roam.js: collectRadarData splits overdue, today, focus without duplicates and counts habits', () => {
   const now = { date: '2026-12-28', time: '14:00' };
@@ -94,4 +96,52 @@ test('ai-companion.js: initAiStickies purges legacy auto-stickies and preserves 
     globalThis.window = prevWin;
     globalThis.CSS = prevCSS;
   }
+});
+
+test('planning-store.js & planning-media.js: extracts images, builds compact cards, modal gallery & escapes XSS', () => {
+  const rawBody = [
+    'Ідея інтерфейсу <img src=x onerror=alert(1)>',
+    '![[attachments/img-2026-12-28-ab12.jpg]]',
+    '![Реф](https://example.com/ref.png)',
+    '![bad](javascript:alert(1))',
+    '- [x] Крок 1 [Short]',
+    '- [ ] Крок 2 [Mid]'
+  ].join('\n');
+
+  const parsed = extractPlanContent(rawBody);
+  assert.equal(parsed.images.length, 2);
+  assert.equal(parsed.images[0].kind, 'obsidian');
+  assert.equal(parsed.images[0].path, 'attachments/img-2026-12-28-ab12.jpg');
+  assert.equal(parsed.images[1].kind, 'url');
+  assert.equal(parsed.steps.length, 2);
+  assert.ok(!parsed.prose.includes('![[attachments/'));
+
+  const appended = appendImagesToBody('Нотатка', ['![[attachments/new.jpg]]']);
+  assert.ok(appended.includes('![[attachments/new.jpg]]'));
+  const removed = removeImageFromBody(appended, '![[attachments/new.jpg]]');
+  assert.equal(removed, 'Нотатка');
+
+  const item = normalizePlanItem({
+    id: 'p1',
+    title: '<script>xss()</script> Редизайн',
+    body: rawBody,
+    stage: 'thinking',
+    sphere: 'Життя',
+    tags: ['ui', 'ux', 'design', 'extra'],
+    date: '2026-12-28'
+  });
+
+  const cardHtml = renderPlanCard(item, { busyId: '' });
+  assert.ok(cardHtml.includes('plan-card-cover'));
+  assert.ok(cardHtml.includes('plan-cover-more">+1</span>'));
+  assert.ok(cardHtml.includes('plan-progress-txt">1/2</span>'));
+  assert.ok(cardHtml.includes('+1</span>'));
+  assert.ok(cardHtml.includes('&lt;script&gt;xss()&lt;/script&gt;'));
+  assert.ok(!cardHtml.includes('<script>xss()'));
+
+  const modalHtml = renderPlanDetailModal(item, { editingId: '', busyId: '', uploadingId: '', deleteConfirmId: '', promoteCol: 'Sort' });
+  assert.ok(modalHtml.includes('plan-detail-gallery'));
+  assert.ok(modalHtml.includes('data-action="plan-attach-photo"'));
+  assert.ok(modalHtml.includes('data-action="plan-remove-image"'));
+  assert.ok(!modalHtml.includes('<img src=x onerror=alert(1)>'));
 });

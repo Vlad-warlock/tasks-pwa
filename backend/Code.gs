@@ -216,6 +216,24 @@ function doPost(e) {
     }
   }
 
+  if (action === 'uploadPlanningImage') {
+    try {
+      const upRes = handleUploadPlanningImage_(payload);
+      return jsonResponse_({ ok: true, image: upRes });
+    } catch (err) {
+      return jsonResponse_({ ok: false, error: err && err.message ? err.message : 'Не вдалося завантажити зображення' });
+    }
+  }
+
+  if (action === 'getPlanningImage') {
+    try {
+      const imgRes = handleGetPlanningImage_(payload);
+      return jsonResponse_({ ok: true, dataUrl: imgRes.dataUrl, mimeType: imgRes.mimeType, path: imgRes.path });
+    } catch (err) {
+      return jsonResponse_({ ok: false, error: err && err.message ? err.message : 'Не вдалося відкрити зображення' });
+    }
+  }
+
   if (action === 'aiReviewPlanning') {
     try {
       const revRes = handleAiReviewPlanning_(payload);

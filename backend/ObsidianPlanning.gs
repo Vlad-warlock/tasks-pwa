@@ -322,13 +322,27 @@ function handleAiAnalyzePlanning_(payload) {
 
   const rawText = String((payload && (payload.text || payload.body)) || '').trim();
   const curTitle = String((payload && payload.title) || '').trim();
-  if (!rawText && !curTitle) throw new Error('Немає тексту для аналізу');
+  let imgData = String((payload && payload.image && payload.image.data) || '').replace(/\s+/g, '');
+  let imgMime = normalizeImageMime_(payload && payload.image && payload.image.mimeType);
+
+  if (!imgData && payload && payload.imagePath) {
+    try {
+      const loaded = handleGetPlanningImage_({ path: payload.imagePath });
+      if (loaded && loaded.base64) {
+        imgData = loaded.base64;
+        imgMime = loaded.mimeType || imgMime;
+      }
+    } catch (_) {}
+  }
+
+  if (!rawText && !curTitle && !imgData) throw new Error('Немає тексту або зображення для аналізу');
 
   const cfg = getObsidianConfig_();
   const hubsStr = (cfg.hubs || []).join(', ');
   const prompt = [
     'Ти — персональний стратег і редактор думок українською мовою.',
     'Користувач записав сиру думку, ідею або начерк у розділ «Планування».',
+    imgData ? 'До думки прикріплене зображення — обовʼязково врахуй його зміст у назві, суті й кроках.' : '',
     'Твоє завдання — дбайливо структурувати її, НЕ втрачаючи сенс, і розбити на конкретні наступні кроки.',
     'Доступні сфери: "Крипта", "Навчання", "Життя" (або "" якщо не підходить).',
     'Доступні хаби Obsidian для звʼязків: ' + hubsStr + '.',
@@ -379,7 +393,11 @@ function handleAiAnalyzePlanning_(payload) {
     required: ['title', 'summary', 'steps']
   };
 
-  const result = callGeminiStructured_(apiKey, [{ type: 'text', text: prompt }], schema);
+  const inputParts = [{ type: 'text', text: prompt }];
+  if (imgData && imgData.length <= MAX_IMAGE_BASE64_LEN) {
+    inputParts.push({ type: 'image', data: imgData, mime_type: imgMime });
+  }
+  const result = callGeminiStructured_(apiKey, inputParts, schema);
   const steps = Array.isArray(result && result.steps)
     ? result.steps
         .map(function(st) {
@@ -407,6 +425,96 @@ function handleAiAnalyzePlanning_(payload) {
       steps: steps
     }
   };
+}
+
+function planImageExt_(mime) {
+  if (mime === 'image/png') return 'png';
+  if (mime === 'image/webp') return 'webp';
+  if (mime === 'image/gif') return 'gif';
+  return 'jpg';
+}
+
+function planGuessMimeFromPath_(path) {
+  const low = String(path || '').toLowerCase();
+  if (/\.png$/.test(low)) return 'image/png';
+  if (/\.webp$/.test(low)) return 'image/webp';
+  if (/\.gif$/.test(low)) return 'image/gif';
+  return 'image/jpeg';
+}
+
+function planResolveImagePath_(rawPath, folder) {
+  let clean = String(rawPath || '').replace(/\\/g, '/').replace(/^\/+|\/+$/g, '').trim();
+  if (!clean || clean.indexOf('..') !== -1) throw new Error('Некоректний шлях до зображення');
+  if (!/\.(png|jpe?g|webp|gif)$/i.test(clean)) throw new Error('Непідтримуваний формат зображення');
+  const baseFolder = String(folder || 'Inbox').replace(/^\/+|\/+$/g, '');
+  if (clean.indexOf('/') === -1) return baseFolder + '/attachments/' + clean;
+  if (clean.indexOf('attachments/') === 0) return baseFolder + '/' + clean;
+  return clean;
+}
+
+function handleUploadPlanningImage_(payload) {
+  const auth = planGetAuth_();
+  const rawData = String((payload && payload.data) || '').replace(/^data:[^;]+;base64,/i, '').replace(/\s+/g, '');
+  if (!rawData) throw new Error('Порожнє зображення');
+  if (rawData.length > MAX_IMAGE_BASE64_LEN) throw new Error('Зображення завелике (макс. ~1.8 МБ)');
+
+  const mimeType = normalizeImageMime_(payload && payload.mimeType);
+  const ext = planImageExt_(mimeType);
+  const stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'Europe/Kyiv', 'yyyy-MM-dd-HHmmss');
+  const rand = Math.random().toString(36).slice(2, 6);
+  const fileName = 'img-' + stamp + '-' + rand + '.' + ext;
+  const relPath = 'attachments/' + fileName;
+  const fullPath = (auth.cfg.folder || 'Inbox') + '/' + relPath;
+
+  const putUrl = 'https://api.github.com/repos/' + auth.cfg.repo + '/contents/' + encodeGhPath_(fullPath);
+  const putRes = planGhFetch_(auth.token, putUrl, 'put', {
+    message: 'Tasks PWA: upload planning image ' + fileName,
+    content: rawData
+  });
+  if (putRes.code < 200 || putRes.code >= 300) {
+    const msg = (putRes.body && putRes.body.message) ? putRes.body.message : ('HTTP ' + putRes.code);
+    throw new Error('Не вдалося зберегти зображення в Obsidian: ' + msg);
+  }
+  return {
+    path: fullPath,
+    relPath: relPath,
+    embed: '![[' + relPath + ']]',
+    name: fileName,
+    mimeType: mimeType
+  };
+}
+
+function handleGetPlanningImage_(payload) {
+  const auth = planGetAuth_();
+  const fullPath = planResolveImagePath_(payload && payload.path, auth.cfg.folder);
+  const mimeType = planGuessMimeFromPath_(fullPath);
+  const cache = CacheService.getScriptCache();
+  const cacheKey = 'plan_img_' + Utilities.base64EncodeWebSafe(fullPath).slice(0, 44);
+  const cached = cache.get(cacheKey);
+  if (cached) {
+    return { path: fullPath, mimeType: mimeType, base64: cached, dataUrl: 'data:' + mimeType + ';base64,' + cached };
+  }
+
+  const getUrl = 'https://api.github.com/repos/' + auth.cfg.repo + '/contents/' + encodeGhPath_(fullPath);
+  const res = planGhFetch_(auth.token, getUrl, 'get', null);
+  if (res.code < 200 || res.code >= 300 || !res.body) {
+    const msg = (res.body && res.body.message) ? res.body.message : ('HTTP ' + res.code);
+    throw new Error('Не вдалося завантажити зображення: ' + msg);
+  }
+
+  let b64 = String(res.body.content || '').replace(/\s+/g, '');
+  if (!b64 && res.body.sha) {
+    const blobUrl = 'https://api.github.com/repos/' + auth.cfg.repo + '/git/blobs/' + encodeURIComponent(res.body.sha);
+    const blobRes = planGhFetch_(auth.token, blobUrl, 'get', null);
+    if (blobRes.code >= 200 && blobRes.code < 300 && blobRes.body && blobRes.body.content) {
+      b64 = String(blobRes.body.content || '').replace(/\s+/g, '');
+    }
+  }
+  if (!b64) throw new Error('Зображення порожнє');
+  if (b64.length < 90000) {
+    try { cache.put(cacheKey, b64, 21600); } catch (_) {}
+  }
+  return { path: fullPath, mimeType: mimeType, base64: b64, dataUrl: 'data:' + mimeType + ';base64,' + b64 };
 }
 
 function handleAiReviewPlanning_(payload) {

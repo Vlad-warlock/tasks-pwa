@@ -1,199 +1,32 @@
-import { escapeHtml, renderRichText, getTodayLocal } from './utils.js';
+import { getTodayLocal } from './utils.js';
 import { apiPost, hasValidConfig, enqueueOfflineOrSend } from './api.js';
 import {
-  PLAN_STAGES,
   normalizePlanItem,
   extractPlanContent,
   setPlanStepDone,
-  mergeAiAnalysisIntoNote,
-  filterPlanningItems,
-  countPlanStages
+  appendImagesToBody,
+  removeImageFromBody,
+  mergeAiAnalysisIntoNote
 } from './planning-store.js';
-import { createPlanVoiceDictation, renderPlanReviewPanel, handlePlanReviewAction } from './planning-tools.js';
+import { createPlanVoiceDictation, handlePlanReviewAction } from './planning-tools.js';
+import {
+  uploadPlanImageFile,
+  hydratePlanImages,
+  openPlanLightbox,
+  closePlanLightbox,
+  isPlanLightboxOpen,
+  renderPlanningView
+} from './planning-media.js';
+
+export { renderPlanningView };
 
 const PROMOTE_COLS = ['Sort', 'Short', 'Mid', 'Long', 'Фокус'];
-const SPHERE_OPTIONS = ['', 'Крипта', 'Навчання', 'Життя'];
-
-function renderPlanProse(prose) {
-  return renderRichText(prose).replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
-}
-
-function renderStepRow(item, step) {
-  const col = step.suggestedStatus || 'Sort';
-  return `
-    <div class="plan-step${step.done ? ' is-done' : ''}">
-      <button type="button" class="plan-step-check${step.done ? ' is-checked' : ''}" data-action="plan-toggle-step" data-plan-id="${escapeHtml(item.id)}" data-line="${step.lineIndex}" aria-label="Позначити крок">${step.done ? '✓' : ''}</button>
-      <span class="plan-step-text">${escapeHtml(step.text)}</span>
-      ${step.done
-        ? '<span class="plan-step-sent">Готово</span>'
-        : `<button type="button" class="plan-step-promote" data-action="plan-promote-step" data-plan-id="${escapeHtml(item.id)}" data-line="${step.lineIndex}" data-col="${escapeHtml(col)}" title="Створити задачу у колонці ${escapeHtml(col)}">У ${escapeHtml(col)}</button>`}
-    </div>`;
-}
-
-function renderEditCard(item, saving) {
-  return `
-    <article class="plan-card is-editing" data-plan-id="${escapeHtml(item.id)}">
-      <form class="plan-edit-form" data-plan-edit-id="${escapeHtml(item.id)}">
-        <input type="text" name="title" class="plan-inp" value="${escapeHtml(item.title)}" placeholder="Назва думки або теми" maxlength="120" required>
-        <div class="plan-edit-meta">
-          <select name="stage" class="plan-select" aria-label="Стадія">
-            ${PLAN_STAGES.map((s) => `<option value="${s.id}"${item.stage === s.id ? ' selected' : ''}>${escapeHtml(s.label)}</option>`).join('')}
-          </select>
-          <select name="sphere" class="plan-select" aria-label="Сфера">
-            ${SPHERE_OPTIONS.map((sp) => `<option value="${escapeHtml(sp)}"${item.sphere === sp ? ' selected' : ''}>${sp || 'Без сфери'}</option>`).join('')}
-          </select>
-          <input type="text" name="tags" class="plan-inp" value="${escapeHtml(item.tags.join(', '))}" placeholder="Теги через кому">
-          <input type="text" name="links" class="plan-inp" value="${escapeHtml(item.links.join(', '))}" placeholder="Хаби Obsidian (Ідеї, Крипта)">
-        </div>
-        <textarea name="body" class="plan-textarea" rows="6" placeholder="Вільні думки, аргументи або кроки (- [ ] крок)...">${escapeHtml(item.body)}</textarea>
-        <div class="plan-card-foot">
-          <button type="button" class="btn btn-ghost" data-action="plan-edit-cancel">Скасувати</button>
-          <button type="submit" class="btn btn-primary"${saving ? ' disabled' : ''}>${saving ? 'Збереження…' : 'Зберегти'}</button>
-        </div>
-      </form>
-    </article>`;
-}
-
-function renderPlanCard(item, ui) {
-  const isEditing = ui.editingId === item.id;
-  const isBusy = ui.busyId === item.id;
-  if (isEditing) return renderEditCard(item, isBusy);
-
-  const { prose, steps } = extractPlanContent(item.body);
-  const doneSteps = steps.filter((s) => s.done).length;
-  const isConfirmDel = ui.deleteConfirmId === item.id;
-  const targetCol = ui.promoteCol || 'Sort';
-
-  const sphereDot = item.sphere
-    ? `<span class="plan-sphere-pill" data-sphere="${escapeHtml(item.sphere)}">${escapeHtml(item.sphere)}</span>`
-    : '';
-  const tagsHtml = item.tags.map((t) => `<span class="plan-tag">#${escapeHtml(t)}</span>`).join('');
-  const linksHtml = item.links.map((l) => `<span class="plan-hub">[[${escapeHtml(l)}]]</span>`).join('');
-
-  return `
-    <article class="plan-card is-stage-${escapeHtml(item.stage)}${isBusy ? ' is-busy' : ''}" data-plan-id="${escapeHtml(item.id)}">
-      <div class="plan-card-head">
-        <div class="plan-card-badges">
-          <select class="plan-stage-select is-${escapeHtml(item.stage)}" data-action="plan-change-stage" data-plan-id="${escapeHtml(item.id)}" aria-label="Статус думки">
-            ${PLAN_STAGES.map((s) => `<option value="${s.id}"${item.stage === s.id ? ' selected' : ''}>${escapeHtml(s.label)}</option>`).join('')}
-          </select>
-          ${sphereDot}
-          ${item.localOnly ? '<span class="plan-local-badge" title="Збережено локально">Локально</span>' : ''}
-        </div>
-        <span class="plan-date">${escapeHtml(item.date || '')}</span>
-      </div>
-
-      <h3 class="plan-card-title">${escapeHtml(item.title)}</h3>
-
-      ${prose ? `<div class="plan-card-prose">${renderPlanProse(prose)}</div>` : ''}
-
-      ${steps.length ? `
-        <div class="plan-steps-wrap">
-          <div class="plan-steps-head">
-            <span>Кроки</span>
-            <span class="plan-steps-count">${doneSteps}/${steps.length}</span>
-          </div>
-          <div class="plan-steps-list">${steps.map((st) => renderStepRow(item, st)).join('')}</div>
-        </div>` : ''}
-
-      ${(tagsHtml || linksHtml) ? `<div class="plan-meta-row">${tagsHtml}${linksHtml}</div>` : ''}
-
-      <div class="plan-card-foot">
-        <div class="plan-foot-left">
-          <button type="button" class="plan-btn is-ai" data-action="plan-ai-analyze" data-plan-id="${escapeHtml(item.id)}"${isBusy ? ' disabled' : ''}>${isBusy ? 'ШІ розбирає…' : 'Розібрати ШІ'}</button>
-          <button type="button" class="plan-btn is-promote" data-action="plan-promote-card" data-plan-id="${escapeHtml(item.id)}" data-col="${escapeHtml(targetCol)}"${isBusy ? ' disabled' : ''} title="Перенести картку на Дошку у колонку ${escapeHtml(targetCol)}">У задачі</button>
-        </div>
-        <div class="plan-foot-right">
-          <button type="button" class="plan-btn-icon" data-action="plan-edit-open" data-plan-id="${escapeHtml(item.id)}" title="Редагувати">✎</button>
-          <button type="button" class="plan-btn-icon is-danger${isConfirmDel ? ' is-confirming' : ''}" data-action="plan-delete" data-plan-id="${escapeHtml(item.id)}" title="Видалити">${isConfirmDel ? 'Точно?' : '×'}</button>
-        </div>
-      </div>
-    </article>`;
-}
-
-export function renderPlanningView(state) {
-  const plan = state.planning || { items: [], folder: 'Inbox', lastLoadedAt: 0 };
-  const ui = state.planningUi || { stage: 'active', sphere: 'Усі', query: '', draftText: '', draftSphere: '', promoteCol: 'Sort', loading: false, busyId: '', editingId: '', deleteConfirmId: '' };
-  const counts = countPlanStages(plan.items);
-  const filtered = filterPlanningItems(plan.items, ui);
-  const obsConnected = Boolean(state.obsidian?.hasToken || state.obsidian?.enabled);
-
-  const stageTabs = [
-    { id: 'active', label: 'Активні', count: counts.active },
-    { id: 'idea', label: 'Ідеї', count: counts.idea },
-    { id: 'thinking', label: 'Продумую', count: counts.thinking },
-    { id: 'ready', label: 'В задачі', count: counts.ready },
-    { id: 'archived', label: 'Розібрано', count: counts.archived }
-  ];
-
-  const listHtml = filtered.length
-    ? `<div class="plan-grid">${filtered.map((it) => renderPlanCard(it, ui)).join('')}</div>`
-    : `<div class="plan-empty">
-        <div class="plan-empty-title">${ui.loading ? 'Завантаження нотаток із Obsidian…' : (plan.items.length ? 'За цим фільтром нічого не знайдено' : 'Тут поки порожньо')}</div>
-        <p class="plan-empty-sub">${plan.items.length ? 'Спробуйте іншу стадію або очистіть пошук.' : 'Запишіть будь-яку сиру думку вище — ШІ допоможе розкласти її на кроки, а потрібні пункти ви перенесете на Дошку.'}</p>
-      </div>`;
-
-  return `
-    <section class="planning-view" aria-label="Планування і думки">
-      <div class="plan-top-bar">
-        <div class="plan-top-left">
-          <h2 class="plan-heading">Планування і думки</h2>
-          <span class="plan-folder-badge" title="Синхронізація з Obsidian">${obsConnected ? `Obsidian · ${escapeHtml(plan.folder || 'Inbox')}/` : 'Локальний режим'}</span>
-        </div>
-        <div class="plan-top-right">
-          <button type="button" class="pill-btn plan-review-btn" data-action="plan-review-run"${ui.reviewing || counts.active < 2 ? ' disabled' : ''} title="Тижневе ШІ-зведення всіх активних думок">${ui.reviewing ? 'ШІ зводить…' : 'Звести думки'}</button>
-          <button type="button" class="pill-btn" data-action="plan-refresh"${ui.loading ? ' disabled' : ''}>${ui.loading ? 'Оновлення…' : 'Оновити'}</button>
-        </div>
-      </div>
-
-      <form class="plan-composer${ui.draftText || ui.recording || ui.transcribing ? ' is-expanded' : ''}" id="planComposerForm">
-        <div class="plan-composer-collapsed">
-          <button type="button" class="plan-collapsed-trigger" data-action="plan-expand-composer">✎ Записати швидку думку…</button>
-          <button type="button" class="plan-mic-btn${ui.recording ? ' is-recording' : ''}" data-action="plan-voice-toggle"${ui.transcribing ? ' disabled' : ''}>${ui.transcribing ? '…' : (ui.recording ? '■ Стоп' : '🎙 Голос')}</button>
-        </div>
-        <textarea id="planDraftInput" class="plan-composer-input" rows="3" placeholder="Запиши або надиктуй будь-яку думку, ідею чи тему на подумати… (Ctrl+Enter — зберегти)">${escapeHtml(ui.draftText || '')}</textarea>
-        <div class="plan-composer-bar">
-          <div class="plan-sphere-group" role="group" aria-label="Сфера думки">
-            ${SPHERE_OPTIONS.map((sp) => `
-              <button type="button" class="plan-sphere-btn${(ui.draftSphere || '') === sp ? ' is-active' : ''}" data-action="plan-draft-sphere" data-sphere="${escapeHtml(sp)}">${sp || 'Будь-яка'}</button>`).join('')}
-          </div>
-          <div class="plan-composer-actions">
-            <button type="button" class="plan-mic-btn${ui.recording ? ' is-recording' : ''}" data-action="plan-voice-toggle"${ui.transcribing ? ' disabled' : ''} title="${ui.recording ? 'Зупинити запис' : 'Надиктувати думку голосом'}">${ui.transcribing ? 'Розшифровка…' : (ui.recording ? '■ Стоп' : '🎙 Голос')}</button>
-            <button type="submit" class="btn btn-secondary" data-submit-mode="save"${ui.composing ? ' disabled' : ''}>Записати</button>
-            <button type="button" class="btn btn-primary" data-action="plan-compose-ai"${ui.composing ? ' disabled' : ''}>${ui.composing ? 'ШІ розбирає…' : 'Записати і розібрати ШІ'}</button>
-          </div>
-        </div>
-      </form>
-
-      ${renderPlanReviewPanel(ui.review)}
-
-      <div class="plan-filters-bar">
-        <div class="plan-stage-tabs" role="tablist">
-          ${stageTabs.map((t) => `
-            <button type="button" class="plan-stage-tab${(ui.stage || 'active') === t.id ? ' is-active' : ''}" data-action="plan-filter-stage" data-stage="${t.id}">
-              <span>${escapeHtml(t.label)}</span>
-              <span class="tab-badge">${t.count}</span>
-            </button>`).join('')}
-        </div>
-        <div class="plan-filter-right">
-          <select class="plan-select" data-action="plan-filter-sphere" aria-label="Фільтр сфери">
-            <option value="Усі"${(ui.sphere || 'Усі') === 'Усі' ? ' selected' : ''}>Усі сфери</option>
-            <option value="Крипта"${ui.sphere === 'Крипта' ? ' selected' : ''}>Крипта</option>
-            <option value="Навчання"${ui.sphere === 'Навчання' ? ' selected' : ''}>Навчання</option>
-            <option value="Життя"${ui.sphere === 'Життя' ? ' selected' : ''}>Життя</option>
-          </select>
-          <input type="search" class="plan-search-inp" data-action="plan-search" value="${escapeHtml(ui.query || '')}" placeholder="Пошук думок або #тег…" autocomplete="off">
-        </div>
-      </div>
-
-      ${listHtml}
-    </section>`;
-}
 
 export function createPlanningController(ctx) {
   const { state, render, saveCache, savePlanningCache, syncCallbacks, showToast, ensureConfigured, audioFx, nextTempRow, onPlanProcessed, onSendToKovcheg } = ctx;
   const voiceDictation = createPlanVoiceDictation(ctx);
   let deleteTimer = null;
+  let pendingPhotoTargetId = '';
 
   const ui = () => state.planningUi;
   const findItem = (id) => (state.planning?.items || []).find((it) => it.id === id);
@@ -206,6 +39,11 @@ export function createPlanningController(ctx) {
     else list.unshift(clean);
     state.planning.items = list;
     savePlanningCache();
+  }
+
+  function afterRender() {
+    const view = document.querySelector('.planning-view');
+    if (view) hydratePlanImages(view, state.config);
   }
 
   async function loadFromServer(force = false) {
@@ -242,22 +80,72 @@ export function createPlanningController(ctx) {
     const res = await apiPost(state.config, { action: 'savePlanningNote', note: item });
     const saved = normalizePlanItem(res.item || item);
     upsertItem(saved, replaceId || item.id);
+    if (ui().openId === (replaceId || item.id)) ui().openId = saved.id;
     return saved;
+  }
+
+  async function handleFilesUpload(files, targetItemId = '') {
+    const list = [...(files || [])].filter((f) => f && String(f.type || '').startsWith('image/')).slice(0, 4);
+    if (!list.length) return;
+
+    if (targetItemId) {
+      const item = findItem(targetItemId);
+      if (!item) return;
+      ui().uploadingId = targetItemId;
+      render();
+      try {
+        const embeds = [];
+        for (const file of list) {
+          const uploaded = await uploadPlanImageFile(file, state.config);
+          embeds.push(uploaded.embed);
+        }
+        const next = normalizePlanItem({ ...item, body: appendImagesToBody(item.body, embeds) });
+        await persistItem(next, item.id);
+        audioFx.playSuccess();
+        showToast(embeds.length > 1 ? `Додано фото (${embeds.length})` : 'Зображення додано', 'success');
+      } catch (err) {
+        showToast(err?.message || 'Не вдалося завантажити зображення', 'error');
+      } finally {
+        ui().uploadingId = '';
+        render();
+      }
+      return;
+    }
+
+    ui().composerOpen = true;
+    ui().draftUploading = true;
+    render();
+    try {
+      const cur = Array.isArray(ui().draftImages) ? [...ui().draftImages] : [];
+      for (const file of list) {
+        const uploaded = await uploadPlanImageFile(file, state.config);
+        cur.push(uploaded);
+      }
+      ui().draftImages = cur.slice(0, 6);
+      audioFx.playClick();
+    } catch (err) {
+      showToast(err?.message || 'Не вдалося додати зображення', 'error');
+    } finally {
+      ui().draftUploading = false;
+      render();
+    }
   }
 
   async function saveDraft(withAi = false) {
     const inp = document.getElementById('planDraftInput');
     const rawText = (inp ? inp.value : ui().draftText || '').trim();
-    if (!rawText) {
+    const draftImgs = Array.isArray(ui().draftImages) ? ui().draftImages : [];
+    if (!rawText && !draftImgs.length) {
       inp?.focus();
-      return showToast('Напишіть хоча б одну думку', 'error');
+      return showToast('Напишіть думку або додайте зображення', 'error');
     }
 
     const firstLine = rawText.split('\n')[0].replace(/^[-*#\s]+/, '').trim();
     const today = getTodayLocal().date;
+    const bodyWithImgs = appendImagesToBody(rawText, draftImgs.map((im) => im.embed));
     let draft = normalizePlanItem({
-      title: firstLine.slice(0, 68) || 'Нова думка',
-      body: rawText,
+      title: firstLine.slice(0, 68) || 'Нотатка із зображенням',
+      body: bodyWithImgs,
       stage: 'idea',
       sphere: ui().draftSphere || '',
       date: today,
@@ -271,11 +159,16 @@ export function createPlanningController(ctx) {
     try {
       if (withAi) {
         if (!ensureConfigured()) return;
-        const aiRes = await apiPost(state.config, { action: 'aiAnalyzePlanning', title: draft.title, text: rawText });
+        const firstImg = draftImgs[0];
+        const aiPayload = { action: 'aiAnalyzePlanning', title: draft.title, text: rawText || 'Проаналізуй прикріплене зображення' };
+        if (firstImg?.data) aiPayload.image = { data: firstImg.data, mimeType: firstImg.mimeType };
+        const aiRes = await apiPost(state.config, aiPayload);
         draft = mergeAiAnalysisIntoNote(draft, aiRes.analysis);
       }
       await persistItem(draft);
       ui().draftText = '';
+      ui().draftImages = [];
+      ui().composerOpen = false;
       audioFx.playSuccess();
       showToast(withAi ? 'Думку записано і розібрано ШІ' : 'Думку збережено в Планування', 'success');
     } catch (err) {
@@ -292,7 +185,11 @@ export function createPlanningController(ctx) {
     ui().busyId = id;
     render();
     try {
-      const res = await apiPost(state.config, { action: 'aiAnalyzePlanning', title: item.title, text: item.body || item.title });
+      const { images } = extractPlanContent(item.body);
+      const aiPayload = { action: 'aiAnalyzePlanning', title: item.title, text: item.body || item.title };
+      const firstObs = images.find((im) => im.kind === 'obsidian' && im.path);
+      if (firstObs) aiPayload.imagePath = firstObs.path;
+      const res = await apiPost(state.config, aiPayload);
       const merged = mergeAiAnalysisIntoNote(item, res.analysis);
       await persistItem(merged, item.id);
       audioFx.playSuccess();
@@ -353,6 +250,7 @@ export function createPlanningController(ctx) {
 
     const updated = normalizePlanItem({ ...item, stage: 'archived' });
     upsertItem(updated, item.id);
+    ui().openId = '';
     if (onPlanProcessed) onPlanProcessed(item);
     audioFx.playSuccess();
     render();
@@ -370,6 +268,8 @@ export function createPlanningController(ctx) {
       return;
     }
     ui().deleteConfirmId = '';
+    if (ui().openId === id) ui().openId = '';
+    if (ui().editingId === id) ui().editingId = '';
     state.planning.items = state.planning.items.filter((it) => it.id !== id);
     savePlanningCache();
     audioFx.playClick();
@@ -383,6 +283,28 @@ export function createPlanningController(ctx) {
       }
     }
   }
+
+  function openPhotoPicker(targetId = '') {
+    pendingPhotoTargetId = targetId;
+    const inp = document.getElementById('planPhotoInput');
+    if (inp) { inp.value = ''; inp.click(); }
+  }
+
+  document.addEventListener('paste', (e) => {
+    if (state.activeView !== 'planning') return;
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    const files = [];
+    for (const it of items) {
+      if (it.kind === 'file' && String(it.type || '').startsWith('image/')) {
+        const f = it.getAsFile();
+        if (f) files.push(f);
+      }
+    }
+    if (!files.length) return;
+    e.preventDefault();
+    handleFilesUpload(files, ui().openId && !ui().editingId ? ui().openId : '');
+  });
 
   function handleBoardSubmit(e) {
     if (e.target.id === 'planComposerForm') {
@@ -421,7 +343,45 @@ export function createPlanningController(ctx) {
     if (!act || !act.startsWith('plan-')) return false;
     if (handlePlanReviewAction(act, actEl, ctx, persistItem)) return true;
     const id = actEl.dataset.planId || '';
-    if (act === 'plan-voice-toggle') voiceDictation.toggle();
+    if (act === 'plan-expand-composer') {
+      ui().composerOpen = true;
+      render();
+      document.getElementById('planDraftInput')?.focus();
+    } else if (act === 'plan-collapse-composer') {
+      ui().composerOpen = false;
+      render();
+    } else if (act === 'plan-draft-photo') openPhotoPicker('');
+    else if (act === 'plan-attach-photo') openPhotoPicker(id);
+    else if (act === 'plan-draft-img-del') {
+      const idx = Number(actEl.dataset.imgIdx);
+      ui().draftImages = (ui().draftImages || []).filter((_, i) => i !== idx);
+      render();
+    } else if (act === 'plan-remove-image') {
+      const item = findItem(id);
+      const rawEmbed = actEl.dataset.rawEmbed || '';
+      if (item && rawEmbed) {
+        const next = normalizePlanItem({ ...item, body: removeImageFromBody(item.body, rawEmbed) });
+        upsertItem(next, id);
+        render();
+        persistItem(next, id).catch(() => {});
+      }
+    } else if (act === 'plan-lightbox') {
+      const src = actEl.getAttribute('src');
+      if (src) openPlanLightbox(src, actEl.getAttribute('alt') || '');
+    } else if (act === 'plan-open-detail') {
+      ui().openId = id;
+      ui().editingId = '';
+      ui().deleteConfirmId = '';
+      audioFx.playClick();
+      render();
+    } else if (act === 'plan-modal-noop') {
+      return true;
+    } else if (act === 'plan-detail-close' || act === 'plan-detail-backdrop') {
+      ui().openId = '';
+      ui().editingId = '';
+      ui().deleteConfirmId = '';
+      render();
+    } else if (act === 'plan-voice-toggle') voiceDictation.toggle();
     else if (act === 'plan-refresh') loadFromServer(true);
     else if (act === 'plan-draft-sphere') { ui().draftSphere = actEl.dataset.sphere || ''; audioFx.playClick(); render(); }
     else if (act === 'plan-compose-ai') saveDraft(true);
@@ -440,13 +400,20 @@ export function createPlanningController(ctx) {
         persistItem(next, id).catch(() => {});
       }
     }
-    else if (act === 'plan-edit-open') { ui().editingId = id; render(); }
+    else if (act === 'plan-edit-open') { ui().openId = id; ui().editingId = id; render(); }
     else if (act === 'plan-edit-cancel') { ui().editingId = ''; render(); }
     else if (act === 'plan-delete') deleteItem(id);
     return true;
   }
 
   function handleChange(e) {
+    if (e.target.id === 'planPhotoInput') {
+      const files = e.target.files;
+      const tid = pendingPhotoTargetId;
+      pendingPhotoTargetId = '';
+      handleFilesUpload(files, tid);
+      return true;
+    }
     const el = e.target.closest('[data-action^="plan-"]');
     if (!el) return false;
     const act = el.dataset.action;
@@ -486,8 +453,21 @@ export function createPlanningController(ctx) {
       saveDraft(false);
       return true;
     }
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('plan-card')) {
+      e.preventDefault();
+      ui().openId = e.target.dataset.planId || '';
+      ui().editingId = '';
+      render();
+      return true;
+    }
     return false;
   }
 
-  return { loadFromServer, handleBoardSubmit, handleAction, handleChange, handleInput, handleKeydown };
+  function handleEscape() {
+    if (isPlanLightboxOpen()) { closePlanLightbox(); return true; }
+    if (ui().openId) { ui().openId = ''; ui().editingId = ''; ui().deleteConfirmId = ''; render(); return true; }
+    return false;
+  }
+
+  return { loadFromServer, afterRender, handleBoardSubmit, handleAction, handleChange, handleInput, handleKeydown, handleEscape };
 }

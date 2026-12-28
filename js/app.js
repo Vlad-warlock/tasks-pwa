@@ -79,7 +79,7 @@ const saveJournalCache = () => saveJson(STORAGE_JOURNAL, state.journal);
 const saveRulesCache = () => saveJson(STORAGE_RULES, state.rules);
 const savePlanningCache = () => saveJson(STORAGE_PLANNING, state.planning);
 const saveKovchegCache = () => saveJson(STORAGE_KOVCHEG, state.kovcheg);
-const render = () => { renderAll(state); updateVoiceFabBadge(state); refreshBotRadar(state); syncStealthShell(state); unmountGreenhouseFx(); kovCtrlRef?.afterRender?.(); if (state.activeView === 'planning') planCtrlRef?.loadFromServer(false); };
+const render = () => { renderAll(state); updateVoiceFabBadge(state); refreshBotRadar(state); syncStealthShell(state); unmountGreenhouseFx(); kovCtrlRef?.afterRender?.(); if (state.activeView === 'planning') { planCtrlRef?.loadFromServer(false); planCtrlRef?.afterRender?.(); } };
 const isEditingInBoard = () => Boolean(document.activeElement && $('board')?.contains(document.activeElement) && document.activeElement.closest('input, textarea, select, [contenteditable="true"]'));
 const safeBackgroundRender = () => { if (isEditingInBoard()) { deferredRender = true; return; } deferredRender = false; render(); };
 const findTaskByRow = (row) => state.tasks.find((t) => t.row === Number(row));
@@ -424,6 +424,7 @@ function bindEvents() {
       if (!$('taskModal').hidden) return closeModal('taskModal', () => resetDeleteConfirm(state));
       if (!$('ruleModal')?.hidden) return rulesCtrl.closeRuleModal();
       if (!$('settingsModal').hidden) return closeModal('settingsModal', () => resetLogoutConfirm(state));
+      if (state.activeView === 'planning' && planCtrl.handleEscape?.()) return;
       if (state.activeView === 'kovcheg' && kovCtrl.handleEscape()) return;
       if (state.searchQuery) { $('fieldSearch').value = ''; state.searchQuery = ''; render(); }
       return;
@@ -437,7 +438,6 @@ function bindEvents() {
     else if (e.code === 'KeyR') { e.preventDefault(); refreshFromServer(false); }
     else if (state.activeView === 'kovcheg' && kovCtrl.handleKeydown(e)) return;
   });
-
   window.addEventListener('online', () => { showToast('З’єднання відновлено', 'success'); refreshFromServer(true); });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && hasValidConfig(state.config) && navigator.onLine) {
