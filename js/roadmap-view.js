@@ -155,10 +155,9 @@ export function renderRoadmapMapTab(state, kov, ark) {
           </div>
           <span class="sky-hint">${hintText}</span>
           <div class="sky-hud-top-actions">
+            <button type="button" class="sky-mode-btn sky-sound-btn${state.prefs?.fx3d !== false ? ' is-active' : ''}" data-action="rm-toggle-sky-3d" title="${state.prefs?.fx3d !== false ? 'WebGL 3D увімкнено (перемкнути на 2D Eco)' : '2D Eco режим (увімкнути WebGL 3D)'}">${state.prefs?.fx3d !== false ? '3D' : '2D'}</button>
             <button type="button" class="sky-mode-btn sky-sound-btn${skySoundOn ? ' is-active' : ''}" data-action="rm-toggle-sky-sound" title="${skySoundOn ? 'Вимкнути звук космосу' : 'Увімкнути звук космосу'}" aria-label="${skySoundOn ? 'Вимкнути звук космосу' : 'Увімкнути звук космосу'}" aria-pressed="${skySoundOn ? 'true' : 'false'}">${soundSvg}</button>
-            ${collapsed
-              ? '<button type="button" class="sky-mode-btn sky-open-insp-btn" data-action="rm-toggle-inspector">« Відкрити план</button>'
-              : ''}
+            ${collapsed ? '<button type="button" class="sky-mode-btn sky-open-insp-btn" data-action="rm-toggle-inspector">« Відкрити план</button>' : ''}
           </div>
         </div>
 
@@ -392,13 +391,16 @@ export function createRoadmapHandlers({ state, render, saveCache, syncKovcheg, e
       state.kovchegUi.inspectorCollapsed = false; state.kovchegUi.perkTipOpen = false; return finish();
     }
     if (act === 'rm-close-perk-tip') { state.kovchegUi.perkTipOpen = false; state.kovchegUi.selectedGoalId = ''; return finish(); }
+    if (act === 'rm-toggle-sky-3d') {
+      state.prefs = { ...(state.prefs || {}), fx3d: state.prefs?.fx3d === false };
+      try { saveJson(STORAGE_PREFS, state.prefs); } catch (_) {}
+      render(); return true;
+    }
     if (act === 'rm-toggle-sky-sound') {
-      if (!state.prefs) state.prefs = {};
-      state.prefs.skySoundEnabled = !state.prefs.skySoundEnabled;
+      state.prefs = { ...(state.prefs || {}), skySoundEnabled: !state.prefs?.skySoundEnabled };
       try { saveJson(STORAGE_PREFS, state.prefs); } catch (_) {}
       if (state.prefs.skySoundEnabled) playCelestialChime('star', true);
-      render();
-      return true;
+      render(); return true;
     }
     if (act === 'rm-select-horizon') {
       if (!findHorizon(ds.horizon)) return false;

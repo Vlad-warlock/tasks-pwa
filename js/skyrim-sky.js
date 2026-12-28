@@ -296,8 +296,9 @@ export function unmountSkyrimSky() {
 export function mountSkyrimSky(canvas, stateCtx) {
   unmountSkyrimSky();
   if (!canvas || typeof canvas.getContext !== 'function') return;
+  const wantWebGL = stateCtx.fx3d !== false;
   const eco = stateCtx.fx3d === false || Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
-  if (!eco && canvas.parentElement) {
+  if (wantWebGL && canvas.parentElement) {
     const overlay = createSkyOverlayController(canvas.parentElement);
     if (mountSkyWebGL(canvas, { ...stateCtx, onOverlayFrame: (data) => overlay.update(data, stateCtx) })) { activeOverlay = overlay; return; }
     overlay.clear();
