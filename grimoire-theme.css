@@ -229,6 +229,38 @@ body[data-theme-mode="grimoire"] .sb-astrolabe-mark {
   body.has-stealth-sidebar .stat-pill { padding: 0 7px; }
 }
 
+@media (min-width: 1280px) {
+  body.has-stealth-sidebar .topbar-inner { gap: 5px 6px; flex-wrap: nowrap; }
+  body.has-stealth-sidebar .brand-group { min-width: 0; }
+  body.has-stealth-sidebar .stealth-page-title {
+    font-size: 13.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  body.has-stealth-sidebar .right-filters { gap: 4px; }
+  body.has-stealth-sidebar .prio-filter-select {
+    max-width: 92px;
+    height: 28px;
+    padding: 0 18px 0 7px;
+    font-size: 11.5px;
+  }
+  body.has-stealth-sidebar .search-wrap { width: 112px; }
+  body.has-stealth-sidebar .search-input { height: 28px; font-size: 11.5px; }
+  body.has-stealth-sidebar .stats-strip { gap: 4px; }
+  body.has-stealth-sidebar .stat-pill {
+    height: 28px;
+    padding: 0 6px;
+    gap: 4px;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+  body.has-stealth-sidebar .header-actions { gap: 4px; }
+  body.has-stealth-sidebar .sheet-link-btn { height: 28px; padding: 0 8px; font-size: 11.5px; }
+  body.has-stealth-sidebar .top-add-btn { height: 28px; padding: 0 10px; font-size: 12px; white-space: nowrap; }
+  body.has-stealth-sidebar .topbar .icon-btn { width: 28px; height: 28px; }
+}
+
 .sb-timer-card.is-running {
   border-color: rgba(235, 198, 126, 0.62);
   box-shadow: 0 0 18px rgba(216, 175, 96, 0.22);
@@ -299,6 +331,8 @@ body[data-focus-sprint="1"]:not([data-theme-mode="eco"]) .sb-astro-inner {
 
 /* Глобальний XP · Рів. бейдж у шапці */
 .topbar-xp-pill {
+  position: relative;
+  overflow: visible;
   border-color: rgba(216, 175, 96, 0.48);
   background: linear-gradient(135deg, rgba(216, 175, 96, 0.18), rgba(16, 23, 36, 0.88));
   color: var(--gold-bright);
@@ -322,6 +356,71 @@ body[data-focus-sprint="1"]:not([data-theme-mode="eco"]) .sb-astro-inner {
 
 .topbar-xp-pill .xp-sep {
   color: var(--gold-dim);
+}
+
+.xp-pill-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 224px;
+  padding: 9px 11px;
+  border-radius: var(--radius);
+  border: 1px solid rgba(216, 175, 96, 0.48);
+  background: rgba(11, 16, 27, 0.96);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.68), 0 0 18px rgba(216, 175, 96, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+  color: var(--text-main);
+  z-index: 90;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(4px);
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+
+.topbar-xp-pill:hover .xp-pill-popover,
+.topbar-xp-pill:focus-visible .xp-pill-popover {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.xp-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--gold-bright);
+}
+
+.xp-pop-bar {
+  display: block;
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(216, 175, 96, 0.14);
+  overflow: hidden;
+}
+
+.xp-pop-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #c69644, #f6df9e);
+  box-shadow: 0 0 8px rgba(216, 175, 96, 0.45);
+}
+
+.xp-pop-meta {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+@media (max-width: 720px) {
+  .xp-pill-popover { display: none; }
 }
 
 /* Смужка клікабельних орбів сфер над Дошкою */
@@ -640,6 +739,45 @@ body[data-theme-mode="grimoire"] .habit-row.is-done .habit-check {
   100% { opacity: 0; transform: translate(calc(-50% + var(--sx, 0px)), calc(-50% + var(--sy, -18px))) scale(0.2); }
 }
 
+.grim-levelup-banner {
+  position: fixed;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 120;
+  pointer-events: none;
+  padding: 10px 20px;
+  border-radius: var(--radius);
+  border: 1px solid rgba(246, 223, 158, 0.65);
+  background: linear-gradient(135deg, rgba(18, 25, 40, 0.96), rgba(32, 26, 14, 0.95));
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72), 0 0 28px rgba(216, 175, 96, 0.32);
+  text-align: center;
+  max-width: min(360px, calc(100vw - 24px));
+  animation: grimLevelUpIn 3.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.grim-levelup-title {
+  font-size: 13.5px;
+  font-weight: 750;
+  letter-spacing: 0.03em;
+  color: var(--gold-bright);
+  text-shadow: 0 0 12px rgba(216, 175, 96, 0.45);
+}
+
+.grim-levelup-sub {
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--lvl-color, #e2b866);
+}
+
+@keyframes grimLevelUpIn {
+  0% { opacity: 0; transform: translate(-50%, -12px) scale(0.95); }
+  12% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  84% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -8px) scale(0.97); }
+}
+
 /* ==========================================================================
    ФАЗА 2: КАЛЕНДАР, ДАШБОРД, ПЛАНУВАННЯ, ПРАВИЛА, РОЗВИТОК, МОДАЛКИ
    ========================================================================== */
@@ -939,6 +1077,27 @@ body[data-theme-mode="grimoire"] .mobile-voice-center-btn {
   box-shadow: 0 6px 18px rgba(216, 175, 96, 0.35);
 }
 
+/* Мобільний поліш «Дня» та «Розвитку → Горизонти» (<= 720px) */
+@media (max-width: 720px) {
+  .day-toolbar { padding: 9px 10px; gap: 8px; }
+  .day-date-nav { width: 100%; justify-content: space-between; }
+  .day-card-head { flex-wrap: wrap; gap: 6px; }
+  .day-habit-btn,
+  .habit-check-btn { min-height: 36px; }
+
+  .kov-header { padding: 8px 10px; gap: 6px; flex-wrap: wrap; }
+  .kov-subtabs { width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); }
+  .kov-res-strip { width: 100%; justify-content: space-between; gap: 4px; }
+  .kov-res-pill { font-size: 11px; padding: 3px 6px; }
+
+  .rm-horizons-bar { flex-direction: column; gap: 8px; }
+  .rm-horizon-tabs { gap: 4px; }
+  .rm-hcard { padding: 10px; }
+  .rm-hcard-head { flex-wrap: wrap; gap: 6px; }
+  .rm-sphere-title { min-width: 0; flex: 1; }
+  .rm-ai-mini { font-size: 11px; padding: 4px 8px; }
+}
+
 /* ТИХИЙ РЕЖИМ / ECO (економія батареї, без blur та світінь) */
 body[data-theme-mode="eco"] {
   --bg-app: #070a10;
@@ -977,4 +1136,10 @@ body[data-theme-mode="eco"] .obs-star-halo {
 body[data-theme-mode="eco"] .sb-orb-wrap,
 body[data-theme-mode="eco"] .dash-sphere-orb {
   filter: none !important;
+}
+
+body[data-theme-mode="eco"] .grim-levelup-banner {
+  background: #131a26;
+  border-color: var(--accent-border);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
 }

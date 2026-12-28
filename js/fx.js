@@ -120,6 +120,29 @@ class SoundEngine {
       });
     } catch (_) {}
   }
+
+  playLevelUp() {
+    haptic([18, 30, 18, 30, 32]);
+    if (!this.enabled) return;
+    this._init();
+    if (!this.ctx) return;
+    try {
+      [440, 554.37, 659.25, 880, 1108.73].forEach((freq, idx) => {
+        const start = this.ctx.currentTime + idx * 0.065;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.linearRampToValueAtTime(0.095, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.38);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(start);
+        osc.stop(start + 0.4);
+      });
+    } catch (_) {}
+  }
 }
 
 export const audioFx = new SoundEngine();

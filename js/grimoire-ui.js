@@ -174,13 +174,55 @@ export function bindBoardOrbsSlot({ state, render, audioFx }) {
 }
 
 export function updateTopbarXpPill(kovcheg) {
+  if (typeof document === 'undefined') return;
   const ark = getArkOverview(kovcheg || {});
+  const remaining = Math.max(0, ark.nextXp - ark.currentXp);
   const xpEl = document.getElementById('topbarXpVal');
   const lvlEl = document.getElementById('topbarLvlVal');
   const subEl = document.getElementById('sbSyncSub');
+  const pill = document.getElementById('topbarXpPill');
   if (xpEl) xpEl.textContent = `XP ${ark.totalXp}`;
   if (lvlEl) lvlEl.textContent = `Рів. ${ark.level}`;
   if (subEl) subEl.textContent = `Рівень ${ark.level} · Гримуар`;
+  if (pill) {
+    pill.title = `Розвиток · Рівень ${ark.level} (${ark.currentXp}/${ark.nextXp} XP, ще ${remaining} XP до Рів. ${ark.level + 1})`;
+    let pop = document.getElementById('topbarXpPopover');
+    if (!pop && typeof document.createElement === 'function' && typeof pill.appendChild === 'function') {
+      pop = document.createElement('span');
+      pop.className = 'xp-pill-popover';
+      pop.id = 'topbarXpPopover';
+      pop.setAttribute('role', 'tooltip');
+      pill.appendChild(pop);
+    }
+    if (pop) {
+      pop.innerHTML = `
+        <span class="xp-pop-head"><span>Рівень ${ark.level} → ${ark.level + 1}</span><strong class="tabular">${ark.pct}%</strong></span>
+        <span class="xp-pop-bar"><i style="width:${ark.pct}%"></i></span>
+        <span class="xp-pop-meta tabular">Ще ${remaining} XP (${ark.currentXp}/${ark.nextXp})</span>`;
+    }
+  }
+}
+
+export function showGrimoireLevelUpBanner({ level, sphereName = '', xp = 0, color = '#e2b866' } = {}) {
+  if (typeof document === 'undefined' || !document.body) return;
+  const existing = document.querySelector('.grim-levelup-banner');
+  if (existing) existing.remove();
+  const lvlNum = Math.max(1, Number(level) || 1);
+  const xpAmount = Math.round(Number(xp) || 0);
+  const subParts = [];
+  if (sphereName) subParts.push(escapeHtml(sphereName));
+  if (xpAmount > 0) subParts.push(`+${xpAmount} XP`);
+
+  const banner = document.createElement('div');
+  banner.className = 'grim-levelup-banner';
+  banner.setAttribute('role', 'status');
+  banner.setAttribute('aria-live', 'polite');
+  banner.style.setProperty('--lvl-color', color || '#e2b866');
+  banner.innerHTML = `
+    <div class="grim-levelup-title">✦ НОВИЙ РІВЕНЬ · Рів. ${lvlNum}</div>
+    ${subParts.length ? `<div class="grim-levelup-sub">${subParts.join(' · ')}</div>` : ''}`;
+  document.body.appendChild(banner);
+  setTimeout(() => banner.remove(), 3600);
 }
 
 export function updateAstrolabeTimerDial({ clockText = '25:00', pct = 0, isRunning = false, isDone = false } = {}) {

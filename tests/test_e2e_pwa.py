@@ -424,10 +424,12 @@ class TestPwaE2E(unittest.TestCase):
             page.locator('#sbThemeSwatches [data-theme-pick="grimoire"]').click()
             self.assertEqual(page.evaluate("() => document.body.dataset.themeMode"), "grimoire")
 
-            # Global XP pill in topbar navigates to kovcheg
+            # Global XP pill & popover in topbar + 1-row topbar at 1440x900
             xp_pill = page.locator("#topbarXpPill")
             self.assertTrue(xp_pill.is_visible())
-            self.assertIn("XP", xp_pill.inner_text())
+            self.assertIn("XP", page.locator("#topbarXpPopover").inner_text())
+            page.set_viewport_size({"width": 1440, "height": 900})
+            self.assertLessEqual(page.evaluate("() => document.querySelector('.topbar-inner').getBoundingClientRect().height"), 42)
             xp_pill.click()
             page.wait_for_timeout(150)
             self.assertEqual(page.evaluate("() => document.getElementById('board')?.dataset.viewMode"), "kovcheg")
@@ -478,6 +480,11 @@ class TestPwaE2E(unittest.TestCase):
             page.click("#btnSbCmdk")
             page.wait_for_selector("#cmdkModal:not([hidden])")
             page.keyboard.press("Escape")
+
+            page.set_viewport_size({"width": 375, "height": 812})
+            page.locator('[data-action="rm-toggle-sky-fs"]').click()
+            page.wait_for_selector(".rm-horizons-grid", timeout=5000)
+            self.assertLessEqual(page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth"), 1)
             self.assertEqual(console_err, [])
             self.assertEqual(page_err, [])
             self.assertEqual(bad_resp, [])

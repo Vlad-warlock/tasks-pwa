@@ -1,7 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { computeTaskXpPreview, renderStarlightChecklist } from '../js/grimoire-ui.js';
+import {
+  computeTaskXpPreview,
+  renderStarlightChecklist,
+  updateTopbarXpPill,
+  showGrimoireLevelUpBanner
+} from '../js/grimoire-ui.js';
 import { normalizeKovchegState } from '../js/kovcheg-store.js';
 import { renderJournalTrendCard, renderTagDonutCard } from '../js/analytics.js';
 import { renderDashboardView } from '../js/views.js';
@@ -98,4 +103,84 @@ test('grimoire-phase2: Observatory charts & dashboard sphere orbs render cleanly
   assert.ok(dashHtml.includes('dorbClip-0'));
   assert.ok(dashHtml.includes('dorbClip-1'));
   assert.ok(dashHtml.includes('dorbClip-2'));
+});
+
+test('grimoire-polish: updateTopbarXpPill renders XP popover & showGrimoireLevelUpBanner escapes and deduplicates', () => {
+  const prevDoc = globalThis.document;
+  const prevSetTimeout = globalThis.setTimeout;
+  const byId = new Map();
+  const bodyChildren = [];
+
+  const makeEl = (tag = 'div', id = '') => {
+    const el = {
+      tagName: tag.toUpperCase(),
+      id,
+      className: '',
+      textContent: '',
+      innerHTML: '',
+      title: '',
+      attributes: {},
+      style: { setProperty(k, v) { this[k] = v; } },
+      children: [],
+      setAttribute(k, v) { this.attributes[k] = String(v); },
+      appendChild(child) {
+        this.children.push(child);
+        if (child.id) byId.set(child.id, child);
+        return child;
+      },
+      remove() {
+        const idx = bodyChildren.indexOf(this);
+        if (idx >= 0) bodyChildren.splice(idx, 1);
+      }
+    };
+    if (id) byId.set(id, el);
+    return el;
+  };
+
+  makeEl('button', 'topbarXpPill');
+  makeEl('strong', 'topbarXpVal');
+  makeEl('span', 'topbarLvlVal');
+  makeEl('div', 'sbSyncSub');
+
+  const bodyEl = {
+    dataset: { themeMode: 'grimoire' },
+    appendChild(child) { bodyChildren.push(child); return child; }
+  };
+
+  globalThis.document = {
+    body: bodyEl,
+    getElementById: (id) => byId.get(id) || null,
+    createElement: (tag) => makeEl(tag),
+    querySelector: (sel) => sel === '.grim-levelup-banner'
+      ? bodyChildren.find((c) => c.className === 'grim-levelup-banner') || null
+      : null
+  };
+  globalThis.setTimeout = () => 0;
+
+  try {
+    const kov = normalizeKovchegState({ stats: { finance: { xp: 90, buildingLvl: 1 } } });
+    updateTopbarXpPill(kov);
+    assert.equal(byId.get('topbarXpVal').textContent, 'XP 90');
+    assert.equal(byId.get('topbarLvlVal').textContent, 'Рів. 1');
+    assert.ok(byId.get('topbarXpPill').title.includes('ще 90 XP до Рів. 2'));
+    const pop = byId.get('topbarXpPopover');
+    assert.ok(pop);
+    assert.ok(pop.innerHTML.includes('Рівень 1 → 2'));
+    assert.ok(pop.innerHTML.includes('50%'));
+    assert.ok(pop.innerHTML.includes('Ще 90 XP (90/180)'));
+
+    showGrimoireLevelUpBanner({ level: 2, sphereName: '<Фінанси>', xp: 35, color: '#f59e0b' });
+    showGrimoireLevelUpBanner({ level: 3, sphereName: 'Енергія', xp: 40, color: '#34d399' });
+    assert.equal(bodyChildren.length, 1);
+    assert.ok(bodyChildren[0].innerHTML.includes('Рів. 3'));
+    assert.ok(bodyChildren[0].innerHTML.includes('Енергія · +40 XP'));
+
+    showGrimoireLevelUpBanner({ level: 4, sphereName: '<script>xss</script>', xp: 10 });
+    assert.equal(bodyChildren.length, 1);
+    assert.ok(!bodyChildren[0].innerHTML.includes('<script>'));
+    assert.ok(bodyChildren[0].innerHTML.includes('&lt;script&gt;'));
+  } finally {
+    globalThis.document = prevDoc;
+    globalThis.setTimeout = prevSetTimeout;
+  }
 });
