@@ -1,12 +1,12 @@
-const CACHE_NAME = 'tasks-pwa-v108';
+const CACHE_NAME = 'tasks-pwa-v109';
 const APP_SHELL = [
   './',
   './index.html',
   './styles.css?v=65',
-  './board-views.css?v=55',
+  './board-views.css?v=56',
   './day-view.css?v=72',
-  './rules-view.css?v=63',
-  './planning-view.css?v=50',
+  './rules-view.css?v=64',
+  './planning-view.css?v=51',
   './mobile.css?v=54',
   './ai-companion.css?v=48',
   './responsive.css?v=48',
@@ -121,7 +121,7 @@ const APP_SHELL = [
   './js/sky-tree-ui.js',
   './js/skyrim-sky.js',
   './js/roadmap-view.js',
-  './js/app.js?v=86',
+  './js/app.js?v=87',
   './manifest.json',
   './icons/favicon.svg',
   './icons/icon-192.png',

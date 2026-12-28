@@ -13,8 +13,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
+  padding: 9px 12px;
+  background: color-mix(in srgb, var(--bg-panel) 84%, transparent);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 .plan-top-left,
@@ -52,9 +57,10 @@
 
 /* Quick Thought Composer */
 .plan-composer {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
+  background: color-mix(in srgb, var(--bg-panel) 84%, transparent);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
   padding: 12px;
   display: flex;
   flex-direction: column;
@@ -208,7 +214,9 @@
 }
 
 .plan-card:hover {
-  border-color: #3b4659;
+  border-color: var(--border-strong);
+  background: var(--bg-card-hover);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 6px 18px rgba(2, 6, 23, 0.38);
 }
 
 .plan-card.is-busy {
@@ -259,9 +267,9 @@
   color: var(--text-secondary);
 }
 
-.plan-sphere-pill[data-sphere="Крипта"] { background: rgba(34, 197, 94, 0.14); color: #86efac; }
-.plan-sphere-pill[data-sphere="Навчання"] { background: rgba(96, 165, 250, 0.14); color: #93c5fd; }
-.plan-sphere-pill[data-sphere="Життя"] { background: rgba(245, 158, 11, 0.14); color: #fcd34d; }
+.plan-sphere-pill[data-sphere="Крипта"] { background: rgba(245, 158, 11, 0.14); color: #fcd34d; }
+.plan-sphere-pill[data-sphere="Навчання"] { background: rgba(56, 189, 248, 0.14); color: #7dd3fc; }
+.plan-sphere-pill[data-sphere="Життя"] { background: rgba(16, 185, 129, 0.14); color: #6ee7b7; }
 
 .plan-local-badge {
   font-size: 10px;
