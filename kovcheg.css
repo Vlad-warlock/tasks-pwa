@@ -17,7 +17,8 @@
 }
 .kov-wrap.is-sky-wide {
   max-width: none;
-  padding-bottom: 8px;
+  padding-bottom: 0;
+  gap: 10px;
 }
 
 .kov-header {
@@ -2062,6 +2063,17 @@ body[data-theme-mode="parchment"] .kov-card.sky-inspector {
 .rm-hcard-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .rm-sphere-title { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
 .rm-hcard-lvl { font-size: 11.5px; color: var(--text-muted); white-space: nowrap; }
+
+@media (min-width: 921px) {
+  .board-wrap:has(.kov-wrap.is-sky-wide),
+  body.has-stealth-sidebar .board-wrap:has(.kov-wrap.is-sky-wide) {
+    padding-bottom: 10px;
+  }
+  .kov-wrap.is-sky-wide .sky-shell:not(.is-fullscreen) {
+    height: calc(100dvh - 142px);
+    min-height: 440px;
+  }
+}
 
 @media (max-width: 920px) {
   .sky-shell:not(.is-fullscreen) {

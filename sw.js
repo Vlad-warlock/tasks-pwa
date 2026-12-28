@@ -1,8 +1,8 @@
-const CACHE_NAME = 'tasks-pwa-v121';
+const CACHE_NAME = 'tasks-pwa-v122';
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css?v=66',
+  './styles.css?v=67',
   './board-views.css?v=56',
   './day-view.css?v=74',
   './rules-view.css?v=64',
@@ -11,7 +11,7 @@ const APP_SHELL = [
   './ai-companion.css?v=49',
   './responsive.css?v=48',
   './stealth-sidebar.css?v=67',
-  './kovcheg.css?v=79',
+  './kovcheg.css?v=80',
   './grimoire-theme.css?v=4',
   './js/utils.js',
   './js/notes-meta.js',
