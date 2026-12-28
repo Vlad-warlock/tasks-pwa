@@ -1,4 +1,5 @@
 import { escapeHtml, getTodayLocal } from './utils.js';
+import { makeUndoToast } from './undo-stack.js';
 import {
   DEFAULT_RULE_CATEGORIES,
   getRuleHabitId,
@@ -334,10 +335,23 @@ export function createRulesController(ctx) {
         return;
       }
       const idToDelete = editingRuleId;
+      const prevRules = structuredClone(state.rules);
       deleteRule(state.rules, idToDelete);
       closeRuleModal();
       audioFx?.playClick?.();
-      persistRules('Правило видалено');
+      saveRulesCache();
+      if (syncRulesToJournalHabits(state.rules, state.journal)) saveJournalCache();
+      render();
+      enqueueAction({ action: 'saveRules', fields: { rules: state.rules }, successText: '' });
+      showToast('Правило видалено', '', makeUndoToast('Видалення правила', () => {
+        state.rules.categories = prevRules.categories;
+        state.rules.items = prevRules.items;
+        saveRulesCache();
+        if (syncRulesToJournalHabits(state.rules, state.journal)) saveJournalCache();
+        render(); audioFx?.playClick?.();
+        enqueueAction({ action: 'saveRules', fields: { rules: state.rules }, successText: '' });
+        showToast('Правило відновлено', 'success');
+      }));
     });
   }
 

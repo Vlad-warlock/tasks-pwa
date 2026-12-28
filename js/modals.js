@@ -11,6 +11,7 @@ import { audioFx } from './fx.js';
 import { startFocusTimer } from './timers-dock.js';
 import { enqueueOfflineOrSend } from './api.js';
 import { showToast, openModal, closeModal } from './ui.js';
+import { makeUndoToast, removeUndoById } from './undo-stack.js';
 import { syncModalOrderBtns } from './reorder.js';
 import { setBotSkin } from './voice-bot.js';
 import { renderModalIslandChips } from './kovcheg-bridge.js';
@@ -165,29 +166,29 @@ export function deleteTaskWithUndo(ctx, row) {
   render();
   audioFx.playAlert();
 
+  let undoId = null;
   const timerId = setTimeout(() => {
     pendingDeleteTimers.delete(deleteKey);
+    if (undoId) removeUndoById(undoId);
     enqueueOfflineOrSend(state, {
       action: 'delete', targetRow: removedCopy.row, expectedTask: removedCopy.task, fields: {}, successText: 'Задачу видалено'
     }, syncCallbacks);
-  }, 4000);
+  }, 5500);
   pendingDeleteTimers.set(deleteKey, timerId);
 
-  showToast(`Видалено: ${removedCopy.task}`, '', {
-    label: 'Скасувати',
-    onClick: () => {
-      const pending = pendingDeleteTimers.get(deleteKey);
-      if (pending) {
-        clearTimeout(pending);
-        pendingDeleteTimers.delete(deleteKey);
-        state.tasks.push(removedCopy);
-        saveCache();
-        render();
-        audioFx.playClick();
-        showToast('Видалення скасовано', 'success');
-      }
-    }
-  });
+  const toastOpts = makeUndoToast(`Видалення: ${removedCopy.task}`, () => {
+    const pending = pendingDeleteTimers.get(deleteKey);
+    if (!pending) return;
+    clearTimeout(pending);
+    pendingDeleteTimers.delete(deleteKey);
+    state.tasks.push(removedCopy);
+    saveCache();
+    render();
+    audioFx.playClick();
+    showToast('Видалення скасовано', 'success');
+  }, 5500);
+  undoId = toastOpts?.id || null;
+  showToast(`Видалено: ${removedCopy.task}`, '', toastOpts);
   return true;
 }
 

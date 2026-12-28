@@ -30,6 +30,7 @@ import { rescheduleOverdueToToday } from './day-timeline.js';
 import { initStealthShell, syncStealthShell, getInitialView } from './stealth-shell.js';
 import { bindBoardOrbsSlot } from './grimoire-ui.js';
 import { createWeeklyReviewController } from './weekly-review.js';
+import { makeUndoToast, popUndo, subscribeUndo } from './undo-stack.js';
 const $ = (id) => document.getElementById(id);
 const nowInit = new Date();
 const initViewParam = new URLSearchParams(window.location.search).get('view');
@@ -192,20 +193,16 @@ function toggleTaskDone(row) {
   else { audioFx.playClick(); if (prevDone) kovCtrlRef?.onTaskUncompleted?.(target); }
 
   enqueueOfflineOrSend(state, { action: 'update', targetRow: row, expectedTask, fields: { done: next.done } }, syncCallbacks);
-
-  if (next.done) {
-    showToast(`Виконано: ${expectedTask}`, 'success', {
-      label: 'Скасувати',
-      onClick: () => {
-        const cur = findTaskByRow(row) || state.tasks.find((t) => t.task === expectedTask);
-        if (!cur) return;
-        cur.done = prevDone; cur.status = prevStatus;
-        if (!prevDone) kovCtrlRef?.onTaskUncompleted?.(cur);
-        saveCache(); render(); audioFx.playClick();
-        enqueueOfflineOrSend(state, { action: 'update', targetRow: cur.row, expectedTask: cur.task, fields: { done: prevDone, status: prevStatus } }, syncCallbacks);
-      }
-    });
-  }
+  const undoDone = () => {
+    const cur = findTaskByRow(row) || state.tasks.find((t) => t.task === expectedTask);
+    if (!cur) return;
+    cur.done = prevDone; cur.status = prevStatus;
+    if (!prevDone) kovCtrlRef?.onTaskUncompleted?.(cur);
+    saveCache(); render(); audioFx.playClick();
+    enqueueOfflineOrSend(state, { action: 'update', targetRow: cur.row, expectedTask: cur.task, fields: { done: prevDone, status: prevStatus } }, syncCallbacks);
+  };
+  if (next.done) showToast(`Виконано: ${expectedTask}`, 'success', makeUndoToast(`Виконано: ${expectedTask}`, undoDone));
+  else makeUndoToast(`Повернено: ${expectedTask}`, undoDone);
 }
 
 function toggleTaskPin(row) {
@@ -224,14 +221,18 @@ function quickChangeStatus(row, newStatus) {
   const target = findTaskByRow(row);
   if (!target || target.status === newStatus) return;
 
-  const expectedTask = target.task;
-  const wasDone = target.done;
-  const next = reconcileClientDoneStatus(target.done, newStatus, target.done, target.status, 'status');
+  const expectedTask = target.task, prevDone = target.done, prevStatus = target.status;
+  const next = reconcileClientDoneStatus(prevDone, newStatus, prevDone, prevStatus, 'status');
   target.done = next.done; target.status = next.status; saveCache(); render();
-  if (next.done) { audioFx.playSuccess(); if (!wasDone) kovCtrlRef?.onTaskCompleted(target); }
-  else { audioFx.playClick(); if (wasDone) kovCtrlRef?.onTaskUncompleted?.(target); }
-
+  if (next.done) { audioFx.playSuccess(); if (!prevDone) kovCtrlRef?.onTaskCompleted(target); }
+  else { audioFx.playClick(); if (prevDone) kovCtrlRef?.onTaskUncompleted?.(target); }
   enqueueOfflineOrSend(state, { action: 'update', targetRow: row, expectedTask, fields: { status: next.status } }, syncCallbacks);
+  showToast(`Перенесено в «${next.status}»`, 'success', makeUndoToast(`Статус: ${expectedTask}`, () => {
+    const cur = findTaskByRow(row) || state.tasks.find((t) => t.task === expectedTask);
+    if (!cur) return;
+    cur.done = prevDone; cur.status = prevStatus; saveCache(); render(); audioFx.playClick();
+    enqueueOfflineOrSend(state, { action: 'update', targetRow: cur.row, expectedTask: cur.task, fields: { done: prevDone, status: prevStatus } }, syncCallbacks);
+  }));
 }
 
 function handleInlineQuickCreate(status, rawTitle) {
@@ -403,14 +404,18 @@ function bindEvents() {
   initModalOrderControls(appCtx);
 
   $('btnAdd').addEventListener('click', () => { if (state.activeView === 'planning') { document.querySelector('.plan-composer')?.classList.add('is-expanded'); $('planDraftInput')?.focus(); } else openTaskModal(appCtx, null); });
+  $('btnUndo')?.addEventListener('click', () => popUndo());
+  subscribeUndo(({ top }) => {
+    const b = $('btnUndo'); if (!b) return;
+    b.hidden = !top; b.title = top ? `Скасувати: ${top.label} (Ctrl+Z)` : 'Скасувати (Ctrl+Z)';
+  });
   $('btnRefresh').addEventListener('click', () => refreshFromServer(false));
   $('btnRefreshMobile')?.addEventListener('click', () => { closeModal('settingsModal', () => resetLogoutConfirm(state)); refreshFromServer(false); });
   document.querySelector('.brand')?.addEventListener('click', () => { if (window.innerWidth <= 720) refreshFromServer(false); });
   $('btnSettings').addEventListener('click', () => openSettingsModal(appCtx));
   initMobileUx({
     state, render, dayCtrl, openModal, closeModal, closeVoiceModal,
-    onResetTask: () => resetDeleteConfirm(state),
-    onResetSettings: () => resetLogoutConfirm(state),
+    onResetTask: () => resetDeleteConfirm(state), onResetSettings: () => resetLogoutConfirm(state),
     onSortChange: (v) => { state.prefs.sortBy = v; saveJson(STORAGE_PREFS, state.prefs); }
   });
 
@@ -429,8 +434,12 @@ function bindEvents() {
       return;
     }
     const tag = document.activeElement?.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (!$('taskModal').hidden || !$('ruleModal')?.hidden || !$('settingsModal').hidden || !$('voiceModal').hidden || isCommandPaletteOpen()) return;
+    const isEditable = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || document.activeElement?.isContentEditable;
+    const modalOpen = !$('taskModal').hidden || !$('ruleModal')?.hidden || !$('settingsModal').hidden || !$('voiceModal').hidden || isCommandPaletteOpen();
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === 'KeyZ' && !isEditable && !modalOpen) {
+      e.preventDefault(); popUndo(); return;
+    }
+    if (isEditable || modalOpen || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === '/') { e.preventDefault(); $('fieldSearch').focus(); }
     else if (e.code === 'KeyN') { e.preventDefault(); openTaskModal(appCtx, null); }
     else if (e.code === 'KeyV') { e.preventDefault(); openAiAssistant(); }
@@ -453,20 +462,12 @@ function init() {
   initPwaTools(appCtx);
   initModals(appCtx);
   initCommandPalette({
-    state,
-    showToast,
+    state, showToast, openSettings: () => openSettingsModal(appCtx), openAiAssistant, refreshFromServer,
     createQuickTask: (status, raw) => handleInlineQuickCreate(status, raw),
     openTask: (task) => openTaskModal(appCtx, task),
-    openSettings: () => openSettingsModal(appCtx),
-    openAiAssistant,
-    refreshFromServer,
     switchView: (view) => { dayCtrlRef?.flush(); state.activeView = view; render(); }
   });
-  initVoice(appCtx);
-  setBotSkin(state.prefs.botSkin || 'svg');
-  initBotRoam(appCtx);
-  initAiStickies();
-  initStealthShell();
+  initVoice(appCtx); setBotSkin(state.prefs.botSkin || 'svg'); initBotRoam(appCtx); initAiStickies(); initStealthShell();
   const cached = loadJson(STORAGE_CACHE, null);
   if (cached && Array.isArray(cached.tasks)) {
     state.tasks = cached.tasks.map((t) => ({ ...t, status: normalizeStatus(t.status, t.done ? 'Готово' : 'Sort') }));

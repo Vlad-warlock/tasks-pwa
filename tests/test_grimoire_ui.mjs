@@ -12,6 +12,10 @@ import { createDefaultRules, migrateLegacyHabitsToRules } from '../js/rules-stor
 import { getInitialView } from '../js/stealth-shell.js';
 import { renderJournalTrendCard, renderTagDonutCard } from '../js/analytics.js';
 import { renderDashboardView } from '../js/views.js';
+import { applyDecomposedSteps } from '../js/roadmap-helpers.js';
+import {
+  pushUndo, popUndo, runUndoById, peekUndo, getUndoCount, clearUndoStack, makeUndoToast
+} from '../js/undo-stack.js';
 
 test('grimoire-ui: computeTaskXpPreview respects priority, building bonus and tailwind streak', () => {
   const kov = normalizeKovchegState({
@@ -209,4 +213,41 @@ test('v4.2: migrateLegacyHabitsToRules merges habits preserving streaks & getIni
   assert.ok(journal.entries['2026-12-27'].doneHabits.includes(migratedHabitId));
   assert.ok(journal.entries['2026-12-27'].doneHabits.includes('rule_r_workout'));
   assert.equal(getInitialView(null), 'board');
+});
+
+test('roadmap-helpers: applyDecomposedSteps writes only to the selected horizon (e.g. 1m)', () => {
+  const kov = normalizeKovchegState({});
+  const stages = [
+    { steps: ['Дефіцит калорій 300 ккал', 'Зарядка 15 хв зранку'] },
+    { steps: ['Скинути 2-3 кг', 'Дефіцит калорій 300 ккал'] }
+  ];
+  const added = applyDecomposedSteps(kov, 'body', stages, '1m');
+  assert.equal(added, 3);
+  assert.equal(kov.roadmap.body['1m'].goals.length, 3);
+  assert.equal(kov.roadmap.body['6m'].goals.length, 0);
+  assert.equal(kov.roadmap.body['1y'].goals.length, 0);
+  assert.equal(kov.roadmap.body['5y'].goals.length, 0);
+});
+
+test('undo-stack: LIFO popUndo, single-run toast callback, and clearUndoStack', () => {
+  clearUndoStack();
+  const log = [];
+  const toast = makeUndoToast('Перша дія', () => log.push('first'));
+  pushUndo({ label: 'Друга дія', undo: () => log.push('second') });
+  assert.equal(getUndoCount(), 2);
+  assert.equal(peekUndo().label, 'Друга дія');
+
+  // Toast click runs only its own entry once
+  toast.onClick();
+  toast.onClick();
+  assert.deepEqual(log, ['first']);
+  assert.equal(getUndoCount(), 1);
+
+  // Ctrl+Z pops remaining top entry
+  const res = popUndo();
+  assert.equal(res.ok, true);
+  assert.equal(res.label, 'Друга дія');
+  assert.deepEqual(log, ['first', 'second']);
+  assert.equal(getUndoCount(), 0);
+  assert.equal(runUndoById(toast.id).ok, false);
 });

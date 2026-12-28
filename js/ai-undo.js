@@ -2,6 +2,7 @@ import { STORAGE_JOURNAL, saveJson, getTodayLocal } from './utils.js';
 import { enqueueOfflineOrSend } from './api.js';
 import { audioFx } from './fx.js';
 import { showToast } from './ui.js';
+import { makeUndoToast } from './undo-stack.js';
 
 export function captureAiBatchSnapshot(actions, state) {
   const list = Array.isArray(actions) ? actions : [];
@@ -178,14 +179,10 @@ export function revertAiBatch(snapshot, ctx) {
 
 export function buildAiUndoToastOpts(res, msg, ctx, onAfterRevert) {
   if (!res || res.appliedCount <= 0 || !res.undoSnapshot?.hasReversible) return null;
-  return {
-    label: 'Скасувати',
-    durationMs: 5000,
-    onClick: () => {
-      if (!revertAiBatch(res.undoSnapshot, ctx)) return;
-      if (msg) msg.applied = false;
-      onAfterRevert?.();
-    }
-  };
+  return makeUndoToast('Зміни ШІ', () => {
+    if (!revertAiBatch(res.undoSnapshot, ctx)) return;
+    if (msg) msg.applied = false;
+    onAfterRevert?.();
+  }, 5500);
 }
 
