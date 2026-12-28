@@ -142,8 +142,9 @@ export function renderRoadmapMapTab(state, kov, ark) {
     : 'Свайп / колесо / ← → — панорама · Клік по сузірʼю — вліт · Клік по зірці — план';
   const stepAct = isZoom ? 'rm-step-horizon' : 'rm-step-sphere';
 
+  const isFs = Boolean(ui.skyFullscreen);
   return `
-    <section class="sky-shell${collapsed ? ' is-collapsed' : ''}" style="--st-color:${st.color}">
+    <section class="sky-shell${collapsed ? ' is-collapsed' : ''}${isFs ? ' is-fullscreen' : ''}" style="--st-color:${st.color}">
       <div class="sky-viewport">
         <canvas class="sky-canvas" id="skyrimSkyCanvas" aria-label="Зоряне небо сузірʼїв: ${escapeHtml(def.name)}"></canvas>
 
@@ -155,6 +156,7 @@ export function renderRoadmapMapTab(state, kov, ark) {
           </div>
           <span class="sky-hint">${hintText}</span>
           <div class="sky-hud-top-actions">
+            <button type="button" class="sky-mode-btn sky-sound-btn${isFs ? ' is-active' : ''}" data-action="rm-toggle-sky-fs" title="${isFs ? 'Вийти з повного екрана (F / Esc)' : 'На весь екран (F)'}" aria-label="${isFs ? 'Вийти з повного екрана' : 'На весь екран'}" aria-pressed="${isFs ? 'true' : 'false'}">${isFs ? '✕' : '⛶'}</button>
             <button type="button" class="sky-mode-btn sky-sound-btn${state.prefs?.fx3d !== false ? ' is-active' : ''}" data-action="rm-toggle-sky-3d" title="${state.prefs?.fx3d !== false ? 'WebGL 3D увімкнено (перемкнути на 2D Eco)' : '2D Eco режим (увімкнути WebGL 3D)'}">${state.prefs?.fx3d !== false ? '3D' : '2D'}</button>
             <button type="button" class="sky-mode-btn sky-sound-btn${skySoundOn ? ' is-active' : ''}" data-action="rm-toggle-sky-sound" title="${skySoundOn ? 'Вимкнути звук космосу' : 'Увімкнути звук космосу'}" aria-label="${skySoundOn ? 'Вимкнути звук космосу' : 'Увімкнути звук космосу'}" aria-pressed="${skySoundOn ? 'true' : 'false'}">${soundSvg}</button>
             ${collapsed ? '<button type="button" class="sky-mode-btn sky-open-insp-btn" data-action="rm-toggle-inspector">« Відкрити план</button>' : ''}
@@ -367,17 +369,12 @@ export function createRoadmapHandlers({ state, render, saveCache, syncKovcheg, e
 
   function handleAction(act, actEl) {
     const ds = actEl.dataset;
-    if (act === 'rm-select-sphere') {
-      if (!STAT_MAP[ds.stat]) return false;
-      state.kovchegUi.selectedStat = ds.stat;
-      return finish(false, 'glide');
-    }
+    if (act === 'rm-select-sphere') { if (!STAT_MAP[ds.stat]) return false; state.kovchegUi.selectedStat = ds.stat; return finish(false, 'glide'); }
     if (act === 'rm-step-sphere') return stepSphere(Number(ds.dir) < 0 ? -1 : 1);
     if (act === 'rm-step-horizon') return stepHorizon(Number(ds.dir) < 0 ? -1 : 1);
     if (act === 'rm-sky-mode') {
       const mode = ['panorama', 'zoom', 'overview'].includes(ds.mode) ? ds.mode : 'panorama';
-      state.kovchegUi.skyMode = mode;
-      if (mode === 'panorama') state.kovchegUi.inspectorCollapsed = true;
+      state.kovchegUi.skyMode = mode; if (mode === 'panorama') state.kovchegUi.inspectorCollapsed = true;
       return finish(false, mode === 'zoom' ? 'zoom' : 'glide');
     }
     if (act === 'rm-toggle-inspector') {

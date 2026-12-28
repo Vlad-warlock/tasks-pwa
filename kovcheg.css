@@ -15,6 +15,10 @@
   gap: 12px;
   padding-bottom: 24px;
 }
+.kov-wrap.is-sky-wide {
+  max-width: none;
+  padding-bottom: 8px;
+}
 
 .kov-header {
   display: flex;
@@ -1347,12 +1351,38 @@ body[data-ark-interactive="1"] .kov-hud-nav {
 /* ==================== Повноекранне небо сузірʼїв Skyrim + скляний інспектор ==================== */
 .sky-shell {
   position: relative;
-  min-height: clamp(540px, calc(100dvh - 166px), 840px);
+  min-height: clamp(540px, calc(100dvh - 148px), 920px);
   border-radius: var(--radius, 6px);
   overflow: hidden;
   background: #030610;
   border: 1px solid rgba(148, 163, 184, 0.22);
   box-shadow: 0 18px 46px rgba(0, 0, 0, 0.45), inset 0 0 60px rgba(56, 189, 248, 0.06);
+}
+.sky-shell.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  min-height: 0;
+  border-radius: 0;
+  border: none;
+  z-index: 1200;
+  box-shadow: none;
+}
+body.is-sky-fullscreen {
+  overflow: hidden;
+}
+body.is-sky-fullscreen .stealth-sidebar,
+body.is-sky-fullscreen .app-header,
+body.is-sky-fullscreen .kov-header,
+body.is-sky-fullscreen .ai-companion-fab,
+body.is-sky-fullscreen .mobile-bottom-nav {
+  display: none !important;
+}
+body.is-sky-fullscreen .board,
+body.is-sky-fullscreen .app-main,
+body.is-sky-fullscreen main {
+  z-index: auto !important;
 }
 
 .sky-viewport {

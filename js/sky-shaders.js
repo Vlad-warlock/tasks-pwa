@@ -126,11 +126,11 @@ export function createNebulaMaterial(c1Hex, c2Hex, seed = 0) {
         float shape = (lobeA * 0.92 + lobeB * 0.88 + lobeC * 0.74) * smoothstep(1.0, 0.18, r);
         float cloud = shape * smoothstep(0.16, 0.78, n1 * 0.64 + n2 * 0.58);
         // Темніший контрастний центр, щоб зірки й лінії сузірʼя світилися поверх фону
-        float hollow = mix(0.28, 1.0, smoothstep(0.08, 0.44, r));
+        float hollow = mix(0.16, 1.0, smoothstep(0.06, 0.56, r));
         vec3 col = mix(uColor1, uColor2, clamp(n2 * 1.15 + p.x * 0.25, 0.0, 1.0));
-        col += vec3(0.28, 0.34, 0.46) * pow(max(0.0, n2 - 0.42), 1.8);
-        float alpha = clamp(cloud * hollow * uAlpha * 0.92, 0.0, 0.88);
-        gl_FragColor = vec4(col * alpha * 1.25, alpha);
+        col += vec3(0.16, 0.22, 0.34) * pow(max(0.0, n2 - 0.46), 2.0);
+        float alpha = clamp(cloud * hollow * uAlpha * 0.78, 0.0, 0.72);
+        gl_FragColor = vec4(col * alpha * 1.12, alpha);
       }
     `
   });

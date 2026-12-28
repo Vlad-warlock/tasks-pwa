@@ -54,17 +54,88 @@ export function buildSkyAtmosphere(scene) {
 }
 
 function buildSilhouette(def, colorHex) {
-  const verts = [];
-  for (const poly of (def.silhouette || [])) {
-    for (let i = 0; i < poly.length - 1; i++) {
-      verts.push(poly[i][0] * 3.55, -poly[i][1] * 3.15, -0.35, poly[i + 1][0] * 3.55, -poly[i + 1][1] * 3.15, -0.35);
-    }
+  if (typeof document === 'undefined') {
+    return new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0 }));
   }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
-  return new THREE.LineSegments(geo, new THREE.LineBasicMaterial({
-    color: new THREE.Color(colorHex), transparent: true, opacity: 0.08, blending: THREE.AdditiveBlending, depthWrite: false
-  }));
+  const S = 512;
+  const cv = document.createElement('canvas');
+  cv.width = S; cv.height = S;
+  const ctx = cv.getContext('2d');
+  const cx = S * 0.5, cy = S * 0.5, rx = S * 0.38, ry = S * 0.38;
+  const toXY = ([u, v]) => [cx + u * rx, cy + v * ry];
+  const col1 = def.nebula?.[0] || colorHex;
+  const col2 = def.nebula?.[1] || colorHex;
+
+  // Мʼяке ефірне заповнення міфічної фігури (ефект Skyrim-сузірʼя у туманності)
+  ctx.save();
+  for (const poly of (def.silhouetteFill || [])) {
+    if (poly.length < 3) continue;
+    ctx.beginPath();
+    poly.forEach((pt, i) => {
+      const [x, y] = toXY(pt);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.closePath();
+    const grad = ctx.createRadialGradient(cx, cy, S * 0.04, cx, cy, S * 0.44);
+    grad.addColorStop(0, `${col1}55`);
+    grad.addColorStop(0.55, `${col2}2e`);
+    grad.addColorStop(1, `${col2}08`);
+    ctx.fillStyle = grad;
+    ctx.shadowColor = col1;
+    ctx.shadowBlur = 26;
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Філігранні небесні контури (широкий glow + тонке світле ядро)
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (const poly of (def.silhouette || [])) {
+    if (poly.length < 2) continue;
+    ctx.beginPath();
+    poly.forEach((pt, i) => {
+      const [x, y] = toXY(pt);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = `${col1}66`;
+    ctx.lineWidth = 6;
+    ctx.shadowColor = col1;
+    ctx.shadowBlur = 18;
+    ctx.stroke();
+
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#e2f1ff88';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Делікатне астролябійне кільце навколо фігури
+  ctx.save();
+  ctx.strokeStyle = `${col2}26`;
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 10]);
+  ctx.beginPath();
+  ctx.arc(cx, cy, S * 0.43, 0, TWO_PI);
+  ctx.stroke();
+  ctx.restore();
+
+  const tex = new THREE.CanvasTexture(cv);
+  tex.needsUpdate = true;
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(9.6, 8.6),
+    new THREE.MeshBasicMaterial({
+      map: tex,
+      transparent: true,
+      opacity: 0.22,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    })
+  );
+  mesh.position.set(0, 0, -0.55);
+  return mesh;
 }
 
 export function buildConstellationCluster(st, idx) {

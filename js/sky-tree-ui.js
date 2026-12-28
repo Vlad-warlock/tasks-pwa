@@ -3,14 +3,19 @@ import { escapeHtml } from './utils.js';
 import { STAT_MAP, normalizeRoadmap } from './kovcheg-store.js';
 
 export function clampTooltipPosition(anchorX, anchorY, vw, vh, tipW = 248, tipH = 148, safeBottom = 150) {
-  const pad = 12;
+  const pad = 16;
   const safeTop = 58;
-  const maxY = Math.max(safeTop + 10, vh - safeBottom - tipH - 10);
-  // Намагаємось поставити тултип праворуч від зірки, інакше ліворуч або над нею
-  let x = anchorX + 22;
-  if (x + tipW > vw - pad) x = anchorX - tipW - 22;
+  const maxY = Math.max(safeTop + 10, vh - safeBottom - tipH - 12);
+  // На широких екранах відсуваємо тултип у вільну бічну зону, щоб не перекривати сусідні зірки сузірʼя
+  let x;
+  if (vw >= 820) {
+    x = anchorX <= vw * 0.54 ? vw - tipW - pad - 12 : pad + 12;
+  } else {
+    x = anchorX + 34;
+    if (x + tipW > vw - pad) x = anchorX - tipW - 34;
+  }
   x = Math.max(pad, Math.min(vw - tipW - pad, x));
-  let y = anchorY - tipH * 0.48;
+  let y = anchorY - tipH * 0.46;
   y = Math.max(safeTop, Math.min(maxY, y));
   return { x: Math.round(x), y: Math.round(y) };
 }

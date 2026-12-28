@@ -25,7 +25,7 @@ export function renderKovchegView(state, nowInfo = getTodayLocal()) {
     : renderRoadmapMapTab(state, kov, ark);
 
   return `
-    <div class="kov-wrap">
+    <div class="kov-wrap${sub === 'map' ? ' is-sky-wide' : ''}">
       <header class="kov-header">
         <div class="kov-captain-badge">
           <svg class="kov-helm-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><polygon points="12,5 14.5,11 19,12 14.5,13 12,19 9.5,13 5,12 9.5,11" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
@@ -150,6 +150,12 @@ export function createKovchegController({ board, state, render, saveCache, saveK
       render();
       return true;
     }
+    if (act === 'rm-toggle-sky-fs') {
+      state.kovchegUi.skyFullscreen = !state.kovchegUi.skyFullscreen;
+      render();
+      if (typeof window !== 'undefined') requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+      return true;
+    }
     if (act === 'kov-subtab') {
       state.kovchegUi.subtab = actEl.dataset.sub === 'horizons' ? 'horizons' : 'map';
       audioFx.playClick();
@@ -184,7 +190,11 @@ export function createKovchegController({ board, state, render, saveCache, saveK
   }
 
   function afterRender() {
-    if (state.activeView !== 'kovcheg' || state.kovchegUi?.subtab === 'horizons') {
+    const isSkyActive = state.activeView === 'kovcheg' && state.kovchegUi?.subtab !== 'horizons';
+    if (typeof document !== 'undefined') {
+      document.body.classList.toggle('is-sky-fullscreen', Boolean(isSkyActive && state.kovchegUi?.skyFullscreen));
+    }
+    if (!isSkyActive) {
       unmountSkyrimSky();
       return;
     }
@@ -259,6 +269,13 @@ export function createKovchegController({ board, state, render, saveCache, saveK
 
   function handleKeydown(e) {
     if (state.kovchegUi?.subtab === 'horizons') return false;
+    if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      state.kovchegUi.skyFullscreen = !state.kovchegUi.skyFullscreen;
+      render();
+      if (typeof window !== 'undefined') requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+      return true;
+    }
     if ((e.key === 'e' || e.key === 'E') && !e.ctrlKey && !e.metaKey && !e.altKey) {
       const opening = Boolean(state.kovchegUi.inspectorCollapsed);
       state.kovchegUi.inspectorCollapsed = !opening;
@@ -307,6 +324,12 @@ export function createKovchegController({ board, state, render, saveCache, saveK
     if (state.kovchegUi?.horizonPickerOpen) {
       state.kovchegUi.horizonPickerOpen = false;
       render();
+      return true;
+    }
+    if (state.kovchegUi?.skyFullscreen) {
+      state.kovchegUi.skyFullscreen = false;
+      render();
+      if (typeof window !== 'undefined') requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
       return true;
     }
     return false;

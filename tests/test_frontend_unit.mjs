@@ -362,9 +362,10 @@ test('kovcheg-store, constellation-map & roadmap-view: 8 constellations, zoom, c
     'Дисципліна', 'Стосунки', 'Побут', 'Енергія і Відпочинок'
   ]);
   for (const st of KOVCHEG_STATS) {
-    assert.ok(CONSTELLATIONS[st.key]?.stars?.length === 8, `missing 8-star constellation for ${st.key}`);
+    assert.ok(CONSTELLATIONS[st.key]?.stars?.length >= 14, `missing mythic 14+ star constellation for ${st.key}`);
     assert.ok(CONSTELLATIONS[st.key]?.stars[0]?.length === 3, `missing 3D coordinates for ${st.key}`);
     assert.ok(CONSTELLATIONS[st.key]?.silhouette?.length >= 1, `missing silhouette for ${st.key}`);
+    assert.ok(CONSTELLATIONS[st.key]?.silhouetteFill?.length >= 1, `missing silhouetteFill for ${st.key}`);
   }
 
   const localKov = normalizeKovchegState({
@@ -396,7 +397,8 @@ test('kovcheg-store, constellation-map & roadmap-view: 8 constellations, zoom, c
   const ark = getArkOverview(merged);
   const mapHtml = renderRoadmapMapTab({ kovchegUi: { selectedStat: 'finance', selectedHorizon: '6m', skyMode: 'panorama' } }, merged, ark);
   assert.ok(mapHtml.includes('id="skyrimSkyCanvas"'));
-  assert.ok(mapHtml.includes('Сузірʼя Корони'));
+  assert.ok(mapHtml.includes('Сузірʼя Золотого Дракона'));
+  assert.ok(mapHtml.includes('data-action="rm-toggle-sky-fs"'));
   assert.ok(mapHtml.includes('data-action="rm-sky-mode"'));
   assert.ok(mapHtml.includes('data-action="rm-step-sphere"'));
   assert.ok(mapHtml.includes('data-action="rm-toggle-inspector"'));

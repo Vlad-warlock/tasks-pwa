@@ -137,14 +137,14 @@ function stepAndRender(dt, stateCtx) {
     c.neb2.material.uniforms.uAlpha.value = nebAlpha * 0.85;
 
     const isSphereHov = gl.hovered?.stat === c.stat.key;
-    const silTarget = isSphereHov ? 0.28 : (isSel ? 0.16 : 0.08);
+    const silTarget = isSphereHov ? 0.58 : (isSel ? 0.38 : 0.14);
     c.silhouette.material.opacity += (silTarget - c.silhouette.material.opacity) * k;
 
     const starStatuses = c.starMeshes.map((_, si) => (horizons[si] ? getHorizonStarStatus(kov, c.stat.key, horizons[si].id) : null));
     const livePos = c.starMeshes.map((m, si) => {
       const b = m.userData.base;
       const ph = m.userData.phase;
-      const amp = ov > 0.5 ? 0.03 : 0.085;
+      const amp = ov > 0.5 ? 0.03 : 0.075;
       m.position.set(b.x + Math.sin(gl.time * 0.78 + ph) * amp, b.y + Math.cos(gl.time * 0.64 + ph * 1.3) * amp, b.z);
       m.quaternion.copy(camera.quaternion);
       const hObj = horizons[si];
@@ -155,9 +155,9 @@ function stepAndRender(dt, stateCtx) {
       m.material.uniforms.uTime.value = gl.time;
       m.material.uniforms.uState.value = uState;
       m.material.uniforms.uHover.value = isHov ? 1.0 : 0.0;
-      m.material.uniforms.uAlpha.value = hObj ? depthDim : depthDim * 0.28;
+      m.material.uniforms.uAlpha.value = hObj ? depthDim : depthDim * 0.54;
       m.material.uniforms.uFlash.value = gl.flashes.get(`${c.stat.key}:${si}`) || 0;
-      const sz = !hObj ? 0.52 : (isStarSel ? 2.25 : (stInfo?.completed ? 1.85 : (stInfo?.hasContent ? 1.48 : 0.92))) * (isHov ? 1.24 : 1.0);
+      const sz = !hObj ? 0.68 : (isStarSel ? 2.25 : (stInfo?.completed ? 1.85 : (stInfo?.hasContent ? 1.48 : 0.96))) * (isHov ? 1.24 : 1.0);
       m.scale.setScalar(sz);
       return m.position;
     });
@@ -200,7 +200,7 @@ function stepAndRender(dt, stateCtx) {
   });
 
   // Цільова позиція камери з урахуванням безпечної зони під нижній HUD
-  const hudShiftY = isMobile ? -1.45 : -1.85;
+  const hudShiftY = isMobile ? -1.75 : -2.25;
   let focusWorld = new THREE.Vector3(0, hudShiftY, -RING_R);
   if (selCluster && skyMode === 'zoom') {
     let targetNode = null;
@@ -211,7 +211,7 @@ function stepAndRender(dt, stateCtx) {
     }
     if (targetNode) {
       targetNode.getWorldPosition(focusWorld);
-      focusWorld.y += hudShiftY * 0.45;
+      focusWorld.y += hudShiftY * 0.52;
     }
   }
 
