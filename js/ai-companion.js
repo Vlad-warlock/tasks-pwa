@@ -130,11 +130,16 @@ export function pinTodayChecklistSticky(state) {
   return createAiStickyNote({ badge: '📌 ОБОВʼЯЗКОВО СЬОГОДНІ', title: `План на ${nowInfo.date}`, body });
 }
 
+const AUTO_STICKY_BADGES = new Set(['🔥 ПРОСТРОЧЕНО', '⏰ СЬОГОДНІ', '🎯 ФОКУС ДНЯ']);
+
 export function initAiStickies() {
-  loadStickies().forEach((item) => mountStickyElement(item));
+  const all = loadStickies();
+  const kept = all.filter((s) => s.manual === true || !AUTO_STICKY_BADGES.has(s.badge));
+  if (kept.length !== all.length) saveStickies(kept);
+  kept.forEach((item) => mountStickyElement(item));
 }
 
-export function createAiStickyNote({ title = '', body = '', badge = '🤖 ШІ-ПОРАДА', x = null, y = null } = {}) {
+export function createAiStickyNote({ title = '', body = '', badge = '🤖 ШІ-ПОРАДА', x = null, y = null, manual = true } = {}) {
   const cleanBody = String(body || '').trim().slice(0, 600);
   if (!cleanBody) return null;
 
@@ -161,7 +166,8 @@ export function createAiStickyNote({ title = '', body = '', badge = '🤖 ШІ-�
     title: String(title || '').trim().slice(0, 80),
     body: cleanBody,
     x: coords.x,
-    y: coords.y
+    y: coords.y,
+    manual: Boolean(manual)
   };
   const next = [item, ...list].slice(0, MAX_STICKIES);
   saveStickies(next);
@@ -267,17 +273,21 @@ export function updateVoiceFabBadge(state) {
   const tasks = Array.isArray(state?.tasks) ? state.tasks : [];
   let overdueCount = 0;
   let todayCount = 0;
+  let focusCount = 0;
   for (const t of tasks) {
     if (t.done) continue;
     if (isTaskOverdue(t, nowInfo)) overdueCount++;
     else if (t.deadline === nowInfo.date) todayCount++;
+    else if (t.status === 'Фокус') focusCount++;
   }
-  const total = overdueCount + todayCount;
+  const urgent = overdueCount + todayCount;
+  const total = urgent + focusCount;
   badge.hidden = total === 0;
   badge.textContent = total > 99 ? '99+' : String(total);
   badge.classList.toggle('is-danger', overdueCount > 0);
   badge.classList.toggle('is-amber', overdueCount === 0 && todayCount > 0);
-  btn.classList.toggle('has-urgent', total > 0);
+  badge.classList.toggle('is-focus', urgent === 0 && focusCount > 0);
+  btn.classList.toggle('has-urgent', urgent > 0);
 }
 
 export function loadAiHistory() {

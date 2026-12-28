@@ -20,7 +20,7 @@ import { initMobileUx, clearFilterKey } from './mobile-ux.js';
 import { initPwaTools, updateOfflineIndicator } from './pwa-tools.js';
 import { initVoice, openAiAssistant, closeVoiceModal } from './voice.js';
 import { setBotSkin } from './voice-bot.js';
-import { initBotRoam } from './bot-roam.js';
+import { initBotRoam, refreshBotRadar, pulseBotMood, isBotRadarOpen, closeBotRadar } from './bot-roam.js';
 import { initAiStickies, updateVoiceFabBadge } from './ai-companion.js';
 import { initModals, openTaskModal, openSettingsModal, deleteTaskWithUndo, resetDeleteConfirm, resetLogoutConfirm } from './modals.js';
 import { initBoardDragDrop, initModalOrderControls } from './reorder.js';
@@ -79,7 +79,7 @@ const saveJournalCache = () => saveJson(STORAGE_JOURNAL, state.journal);
 const saveRulesCache = () => saveJson(STORAGE_RULES, state.rules);
 const savePlanningCache = () => saveJson(STORAGE_PLANNING, state.planning);
 const saveKovchegCache = () => saveJson(STORAGE_KOVCHEG, state.kovcheg);
-const render = () => { renderAll(state); updateVoiceFabBadge(state); syncStealthShell(state); unmountGreenhouseFx(); kovCtrlRef?.afterRender?.(); if (state.activeView === 'planning') planCtrlRef?.loadFromServer(false); };
+const render = () => { renderAll(state); updateVoiceFabBadge(state); refreshBotRadar(state); syncStealthShell(state); unmountGreenhouseFx(); kovCtrlRef?.afterRender?.(); if (state.activeView === 'planning') planCtrlRef?.loadFromServer(false); };
 const isEditingInBoard = () => Boolean(document.activeElement && $('board')?.contains(document.activeElement) && document.activeElement.closest('input, textarea, select, [contenteditable="true"]'));
 const safeBackgroundRender = () => { if (isEditingInBoard()) { deferredRender = true; return; } deferredRender = false; render(); };
 const findTaskByRow = (row) => state.tasks.find((t) => t.row === Number(row));
@@ -123,7 +123,7 @@ const syncCallbacks = {
   }
 };
 
-const appCtx = { state, saveCache, render, ensureConfigured, refreshFromServer, syncCallbacks, quickChangeStatus, nextTempRow: () => tempRowSeq--, pendingDeleteTimers };
+const appCtx = { state, saveCache, render, ensureConfigured, refreshFromServer, syncCallbacks, quickChangeStatus, toggleTaskDone, openTask: (t) => openTaskModal(appCtx, t), openAiAssistant, switchView: (v) => { dayCtrlRef?.flush(); state.activeView = v; render(); }, nextTempRow: () => tempRowSeq--, pendingDeleteTimers };
 
 function ensureConfigured() {
   if (hasValidConfig(state.config)) return true;
@@ -189,7 +189,7 @@ function toggleTaskDone(row) {
   const next = reconcileClientDoneStatus(!prevDone, prevStatus, prevDone, prevStatus, 'done');
 
   target.done = next.done; target.status = next.status; saveCache(); render();
-  if (next.done) { audioFx.playSuccess(); if (!prevDone) kovCtrlRef?.onTaskCompleted(target); }
+  if (next.done) { audioFx.playSuccess(); pulseBotMood('happy', true); if (!prevDone) kovCtrlRef?.onTaskCompleted(target); }
   else { audioFx.playClick(); if (prevDone) kovCtrlRef?.onTaskUncompleted?.(target); }
 
   enqueueOfflineOrSend(state, { action: 'update', targetRow: row, expectedTask, fields: { done: next.done } }, syncCallbacks);
@@ -418,6 +418,7 @@ function bindEvents() {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       if (isCommandPaletteOpen()) return closeCommandPalette();
+      if (isBotRadarOpen()) return closeBotRadar();
       if (!$('voiceModal').hidden) return closeVoiceModal();
       if (!$('filterModal').hidden) return closeModal('filterModal');
       if (!$('taskModal').hidden) return closeModal('taskModal', () => resetDeleteConfirm(state));

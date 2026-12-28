@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tasks-pwa-v113';
+const CACHE_NAME = 'tasks-pwa-v114';
 const APP_SHELL = [
   './',
   './index.html',
@@ -8,7 +8,7 @@ const APP_SHELL = [
   './rules-view.css?v=64',
   './planning-view.css?v=51',
   './mobile.css?v=54',
-  './ai-companion.css?v=48',
+  './ai-companion.css?v=49',
   './responsive.css?v=48',
   './stealth-sidebar.css?v=66',
   './kovcheg.css?v=77',

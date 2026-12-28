@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="./rules-view.css?v=64">
   <link rel="stylesheet" href="./planning-view.css?v=51">
   <link rel="stylesheet" href="./mobile.css?v=54">
-  <link rel="stylesheet" href="./ai-companion.css?v=48">
+  <link rel="stylesheet" href="./ai-companion.css?v=49">
   <link rel="stylesheet" href="./responsive.css?v=48">
   <link rel="stylesheet" href="./stealth-sidebar.css?v=66">
   <link rel="stylesheet" href="./kovcheg.css?v=77">
@@ -367,8 +367,8 @@
   </nav>
 
   <div class="fab-group">
-    <button type="button" class="fab fab-voice" id="btnVoice" aria-label="ШІ-асистент" title="ШІ-асистент (Ctrl+J / Alt+V)">
-      <span class="fab-urgent-badge" id="voiceFabBadge" hidden>0</span>
+    <button type="button" class="fab fab-voice" id="btnVoice" aria-label="ШІ-асистент" title="ШІ-асистент (Ctrl+J / V)">
+      <span class="fab-urgent-badge" id="voiceFabBadge" role="button" tabindex="0" aria-expanded="false" title="Радар термінових задач" hidden>0</span>
       <svg class="fab-bot-svg" viewBox="0 0 28 28" width="24" height="24" fill="none" aria-hidden="true">
         <line x1="14" y1="5.5" x2="14" y2="2.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
         <circle class="fab-bot-dot" cx="14" cy="2.3" r="1.4" fill="#38bdf8"/>
@@ -377,10 +377,7 @@
         <rect class="fab-bot-eye" x="9.5" y="12.2" width="2.8" height="4" rx="1.4" fill="#38bdf8"/>
         <rect class="fab-bot-eye" x="15.7" y="12.2" width="2.8" height="4" rx="1.4" fill="#38bdf8"/>
       </svg>
-      <svg class="fab-dock-svg" viewBox="0 0 28 28" width="24" height="24" fill="none" aria-hidden="true">
-        <circle cx="14" cy="14" r="9.5" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="3 2.5" opacity="0.65"/>
-        <path d="M15 7.5 10.5 14.5h3.5L13 20.5l4.5-7H14L15 7.5Z" fill="#38bdf8"/>
-      </svg>
+      <img class="fab-bot-img" id="voiceFabImg" alt="" hidden>
     </button>
     <button type="button" class="fab" id="btnAdd" aria-label="Нова задача" title="Нова задача (N)">
       <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
@@ -616,7 +613,7 @@
           </div>
           <label class="check-row" style="align-self:end; padding-bottom:6px;">
             <input type="checkbox" id="fieldBotCompanion" checked>
-            <span>Вільний політ бота, перетягування й пасхалки</span>
+            <span>Живі реакції бота на доці (емоції та іскри)</span>
           </label>
         </div>
 

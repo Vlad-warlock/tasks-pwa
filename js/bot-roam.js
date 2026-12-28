@@ -1,5 +1,6 @@
 import { escapeHtml, getTodayLocal, isTaskOverdue } from './utils.js';
-import { createAiStickyNote, spawnBotSparks } from './ai-companion.js';
+import { spawnBotSparks } from './ai-companion.js';
+import { startFocusTimer } from './timers-dock.js';
 
 export const BOT_SKIN_SPRITES = {
   byte: {
@@ -27,395 +28,254 @@ export function getBotSpriteSrc(skin = 'svg', mood = 'idle') {
   return entry[mood] || entry.idle;
 }
 
-const ROAM_SVG = `
-  <svg class="roam-bot-svg" viewBox="0 0 96 96" width="54" height="54" aria-hidden="true">
-    <line x1="48" y1="20" x2="48" y2="10" stroke="#7dd3fc" stroke-width="3" stroke-linecap="round"/>
-    <circle cx="48" cy="8" r="4.5" fill="#38bdf8"/>
-    <rect x="11" y="42" width="7" height="18" rx="3.5" fill="#253246" stroke="#384b68" stroke-width="1.5"/>
-    <rect x="78" y="42" width="7" height="18" rx="3.5" fill="#253246" stroke="#384b68" stroke-width="1.5"/>
-    <rect x="18" y="20" width="60" height="58" rx="16" fill="#161f2d" stroke="#384b68" stroke-width="2.2"/>
-    <rect x="25" y="30" width="46" height="36" rx="10" fill="#0c1018" stroke="#253246" stroke-width="1.5"/>
-    <rect x="34" y="39" width="8" height="10" rx="4" fill="#38bdf8"/>
-    <rect x="54" y="39" width="8" height="10" rx="4" fill="#38bdf8"/>
-    <rect x="36" y="55" width="24" height="4" rx="2" fill="#3b82f6"/>
-  </svg>`;
+export function collectRadarData(state, nowInfo = getTodayLocal()) {
+  const tasks = Array.isArray(state?.tasks) ? state.tasks : [];
+  const overdue = [];
+  const today = [];
+  const focus = [];
+
+  for (const t of tasks) {
+    if (!t || t.done) continue;
+    if (isTaskOverdue(t, nowInfo)) overdue.push(t);
+    else if (t.deadline === nowInfo.date) today.push(t);
+    else if (t.status === 'Фокус') focus.push(t);
+  }
+
+  const sortByTime = (a, b) => String(a.time || '99:99').localeCompare(String(b.time || '99:99'));
+  overdue.sort((a, b) => String(a.deadline || '').localeCompare(String(b.deadline || '')) || sortByTime(a, b));
+  today.sort(sortByTime);
+
+  const activeHabits = (state?.journal?.habits || []).filter((h) => h && h.active !== false);
+  const doneIds = new Set(state?.journal?.entries?.[nowInfo.date]?.doneHabits || []);
+  const habitsDone = activeHabits.filter((h) => doneIds.has(h.id)).length;
+  const habitsTotal = activeHabits.length;
+
+  return {
+    overdue,
+    today,
+    focus,
+    urgentCount: overdue.length + today.length,
+    totalCount: overdue.length + today.length + focus.length,
+    habitsDone,
+    habitsTotal,
+    habitsLeft: Math.max(0, habitsTotal - habitsDone)
+  };
+}
 
 let appCtx = null;
-let roamEl = null;
-let bodyEl = null;
-let imgEl = null;
-let svgWrapEl = null;
-let bubbleEl = null;
-let parkBtnEl = null;
+let popoverEl = null;
 let currentSkin = 'svg';
-let enabled = true;
-let currentMood = 'idle';
-const PARK_STORAGE_KEY = 'tasks_pwa_bot_roam_parked';
-let isParked = true;
-try { isParked = localStorage.getItem(PARK_STORAGE_KEY) !== '0'; } catch (_) {}
-
-function saveParkedPref(val) {
-  try { localStorage.setItem(PARK_STORAGE_KEY, val ? '1' : '0'); } catch (_) {}
-}
-let isDragging = false;
-let dragMoved = false;
-let shakeScore = 0;
-let dragOffset = { x: 0, y: 0 };
-let lastDragPos = { x: 0, y: 0 };
-let pos = { x: 0, y: 0 };
-let mouse = { x: 0, y: 0, seen: false };
-let flight = null;
-let rafId = 0;
-let lastTrailAt = 0;
-let bubbleTimer = null;
+let reactionsEnabled = true;
+let tempMood = null;
 let moodTimer = null;
-let anticTimer = null;
-let codingUntil = 0;
-let activeAntic = false;
-let anticSubTimers = [];
+let radarOpen = false;
+let focusObserver = null;
 
-const isDesktop = () => window.innerWidth > 960 && !window.matchMedia?.('(pointer: coarse)').matches;
-const isAnyModalOpen = () => ['taskModal', 'settingsModal', 'voiceModal', 'filterModal']
-  .some((id) => { const el = document.getElementById(id); return el && !el.hidden; });
-
-function clampPoint(x, y) {
-  return {
-    x: Math.max(38, Math.min(window.innerWidth - 38, x)),
-    y: Math.max(66, Math.min(window.innerHeight - 54, y))
-  };
+function isFocusSprintActive() {
+  return typeof document !== 'undefined' && document.body?.dataset?.focusSprint === '1';
 }
 
-function getDockPoint() {
+function getEffectiveMood() {
+  if (tempMood) return tempMood;
+  if (isFocusSprintActive()) return 'cool';
   const btn = document.getElementById('btnVoice');
-  if (!btn) return clampPoint(window.innerWidth - 96, window.innerHeight - 40);
-  const r = btn.getBoundingClientRect();
-  if (!r.width || !r.height) return clampPoint(window.innerWidth - 96, window.innerHeight - 40);
-  return clampPoint(r.left + r.width / 2, r.top + r.height / 2 - 4);
-}
-
-function spawnBitTrail(x, y) {
-  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-  const el = document.createElement('span');
-  el.className = 'roam-bit-trail';
-  el.textContent = Math.random() > 0.5 ? '1' : '0';
-  el.style.left = `${(x + (Math.random() - 0.5) * 14).toFixed(1)}px`;
-  el.style.top = `${(y + 16 + (Math.random() - 0.5) * 10).toFixed(1)}px`;
-  document.body.appendChild(el);
-  setTimeout(() => el.remove(), 850);
-}
-
-function syncVisualSkin() {
-  if (!roamEl) return;
-  const src = getBotSpriteSrc(currentSkin, currentMood);
-  const useImg = Boolean(src);
-  if (imgEl) {
-    imgEl.hidden = !useImg;
-    if (useImg) imgEl.src = src;
+  if (btn?.classList.contains('has-urgent') && document.getElementById('voiceFabBadge')?.classList.contains('is-danger')) {
+    return 'sus';
   }
-  if (svgWrapEl) svgWrapEl.hidden = useImg;
-  roamEl.dataset.skin = currentSkin;
+  return 'idle';
 }
 
-function setMood(mood, holdMs = 3000) {
-  currentMood = mood || 'idle';
+function syncDockVisual() {
+  const btn = document.getElementById('btnVoice');
+  const img = document.getElementById('voiceFabImg');
+  if (!btn) return;
+  const mood = getEffectiveMood();
+  const src = getBotSpriteSrc(currentSkin, mood);
+  const useImg = Boolean(src && img);
+  btn.classList.toggle('has-skin-img', useImg);
+  btn.classList.toggle('is-focus-sprint', isFocusSprintActive());
+  btn.dataset.botSkin = currentSkin;
+  btn.dataset.botMood = mood;
+  if (img) {
+    img.hidden = !useImg;
+    if (useImg) img.src = src;
+  }
+}
+
+export function pulseBotMood(mood = 'happy', withSparks = true) {
+  if (!reactionsEnabled) return;
+  tempMood = mood || 'happy';
   clearTimeout(moodTimer);
-  syncVisualSkin();
-  if (currentMood !== 'idle' && holdMs > 0) {
-    moodTimer = setTimeout(() => {
-      currentMood = 'idle';
-      syncVisualSkin();
-    }, holdMs);
-  }
-}
-
-export function roamBotSay(text, { mood = null, duration = 4200 } = {}) {
-  if (!roamEl || !bubbleEl || !enabled || !isDesktop()) return;
-  if (mood) setMood(mood, duration);
-  bubbleEl.textContent = String(text || '').trim();
-  bubbleEl.classList.remove('align-left', 'align-right', 'align-below');
-  if (pos.x < 150) bubbleEl.classList.add('align-left');
-  else if (pos.x > window.innerWidth - 180) bubbleEl.classList.add('align-right');
-  if (pos.y < 130) bubbleEl.classList.add('align-below');
-  bubbleEl.classList.add('is-visible');
-  clearTimeout(bubbleTimer);
-  if (duration > 0) {
-    bubbleTimer = setTimeout(() => bubbleEl?.classList.remove('is-visible'), duration);
-  }
-}
-
-function flyCurveTo(tx, ty, { duration = 880, trail = false } = {}) {
-  const dest = clampPoint(tx, ty);
-  const dx = dest.x - pos.x;
-  const dy = dest.y - pos.y;
-  const dist = Math.hypot(dx, dy);
-  const arcSign = Math.random() > 0.5 ? 1 : -1;
-  const arc = Math.min(115, dist * 0.28) * arcSign;
-  const nx = dist > 1 ? -dy / dist : 0;
-  const ny = dist > 1 ? dx / dist : 0;
-
-  flight = {
-    sx: pos.x, sy: pos.y,
-    cx: (pos.x + dest.x) / 2 + nx * arc,
-    cy: (pos.y + dest.y) / 2 + ny * arc,
-    ex: dest.x, ey: dest.y,
-    start: performance.now(),
-    duration: Math.max(300, duration),
-    trail
-  };
-}
-
-function cancelAntic() {
-  anticSubTimers.forEach((id) => clearTimeout(id));
-  anticSubTimers = [];
-  activeAntic = false;
-}
-
-export function flyBotToDock(parked = false) {
-  if (isDragging) return;
-  cancelAntic();
-  isParked = Boolean(parked);
-  saveParkedPref(isParked);
-  roamEl?.classList.toggle('is-parked', isParked);
-  if (parkBtnEl) {
-    parkBtnEl.textContent = isParked ? '⚡' : '💤';
-    parkBtnEl.title = isParked ? 'Відпустити бота літати' : 'Припаркувати на базі';
-  }
-  const pt = getDockPoint();
-  if (Math.hypot(pos.x - pt.x, pos.y - pt.y) > 12) {
-    flyCurveTo(pt.x, pt.y, { duration: 720, trail: false });
-  }
-}
-
-function pickUsefulReminder() {
-  const state = appCtx?.state;
-  if (!state) return null;
-  const nowInfo = getTodayLocal();
-  const tasks = Array.isArray(state.tasks) ? state.tasks : [];
-  const overdue = tasks.filter((t) => !t.done && isTaskOverdue(t, nowInfo));
-  if (overdue.length) {
-    const t = overdue[Math.floor(Math.random() * overdue.length)];
-    return { badge: '🔥 ПРОСТРОЧЕНО', title: t.sphere || 'Дедлайн', body: `${t.task}${t.deadline ? ` (${t.deadline})` : ''}` };
-  }
-  const todayTasks = tasks.filter((t) => !t.done && t.deadline === nowInfo.date);
-  if (todayTasks.length) {
-    const t = todayTasks[Math.floor(Math.random() * todayTasks.length)];
-    return { badge: '⏰ СЬОГОДНІ', title: t.sphere || 'План дня', body: `${t.task}${t.time ? ` о ${t.time}` : ''}` };
-  }
-  const dayFocus = state.journal?.entries?.[nowInfo.date]?.focus;
-  if (dayFocus) return { badge: '🎯 ФОКУС ДНЯ', title: 'Нагадування', body: dayFocus };
-  return null;
-}
-
-function runPeriodicAntic() {
-  if (!enabled || !isDesktop() || isParked || isDragging || activeAntic || isAnyModalOpen() || performance.now() < codingUntil) return;
-  const reminder = pickUsefulReminder();
-  if (reminder && document.querySelectorAll('.ai-sticky-note').length < 3 && Math.random() < 0.65) {
-    activeAntic = true;
-    const fromRight = Math.random() > 0.5;
-    const edgeX = fromRight ? window.innerWidth - 42 : 42;
-    const edgeY = 110 + Math.random() * Math.max(100, window.innerHeight - 280);
-    const dropX = fromRight ? window.innerWidth - 280 - Math.random() * 110 : 70 + Math.random() * 110;
-    const dropY = 100 + Math.random() * Math.max(100, window.innerHeight - 280);
-
-    setMood('sus', 3200);
-    flyCurveTo(edgeX, edgeY, { duration: 760, trail: false });
-    anticSubTimers.push(setTimeout(() => {
-      if (!activeAntic) return;
-      setMood('cool', 2600);
-      flyCurveTo(dropX + 110, dropY + 20, { duration: 960, trail: true });
-      anticSubTimers.push(setTimeout(() => {
-        if (!activeAntic) return;
-        createAiStickyNote({ badge: reminder.badge, title: reminder.title, body: reminder.body, x: dropX, y: dropY });
-        roamBotSay('Приніс нагадування з дошки! Можеш відсунути або закрити ✕', { mood: 'happy', duration: 4200 });
-        activeAntic = false;
-      }, 980));
-    }, 800));
-    return;
-  }
-
-  activeAntic = true;
-  const tx = 80 + Math.random() * Math.max(140, window.innerWidth - 180);
-  const ty = 95 + Math.random() * Math.max(120, window.innerHeight - 220);
-  setMood('happy', 1800);
-  flyCurveTo(tx, ty, { duration: 920, trail: true });
-  anticSubTimers.push(setTimeout(() => { activeAntic = false; }, 960));
-}
-
-function scheduleNextAntic() {
-  clearTimeout(anticTimer);
-  anticTimer = setTimeout(() => {
-    runPeriodicAntic();
-    scheduleNextAntic();
-  }, 45000 + Math.random() * 25000);
-}
-
-const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-
-function animate(now) {
-  if (roamEl && enabled && isDesktop() && !isDragging) {
-    let tilt = 0;
-    if (flight) {
-      const rawT = Math.min(1, (now - flight.start) / flight.duration);
-      const t = easeInOutCubic(rawT);
-      const inv = 1 - t;
-      const nx = inv * inv * flight.sx + 2 * inv * t * flight.cx + t * t * flight.ex;
-      const ny = inv * inv * flight.sy + 2 * inv * t * flight.cy + t * t * flight.ey;
-      tilt = Math.max(-18, Math.min(18, (nx - pos.x) * 2));
-      pos.x = nx;
-      pos.y = ny;
-      if (flight.trail && now - lastTrailAt > 58) {
-        lastTrailAt = now;
-        spawnBitTrail(pos.x, pos.y);
+  syncDockVisual();
+  if (withSparks) {
+    const btn = document.getElementById('btnVoice');
+    if (btn) {
+      const r = btn.getBoundingClientRect();
+      if (r.width && r.height) {
+        const color = mood === 'happy' ? '#34d399' : '#38bdf8';
+        spawnBotSparks(r.left + r.width / 2, r.top + r.height / 2, color, 8);
       }
-      if (rawT >= 1) flight = null;
-    } else if (!isParked && mouse.seen) {
-      tilt = Math.max(-7, Math.min(7, (mouse.x - pos.x) * 0.015));
     }
-
-    const bob = isParked ? 0 : Math.sin(now * 0.0032) * 3.5;
-    roamEl.style.transform = `translate3d(${(pos.x - 30).toFixed(1)}px, ${(pos.y + bob - 30).toFixed(1)}px, 0)`;
-    if (bodyEl) bodyEl.style.transform = `rotate(${tilt.toFixed(1)}deg)`;
   }
-  rafId = requestAnimationFrame(animate);
+  moodTimer = setTimeout(() => {
+    tempMood = null;
+    syncDockVisual();
+  }, 2400);
 }
 
 export function applyBotSettings(prefs = {}) {
   currentSkin = BOT_SKIN_SPRITES[prefs.botSkin] ? prefs.botSkin : 'svg';
-  enabled = prefs.botCompanion !== false;
-  syncVisualSkin();
-  const visible = enabled && isDesktop();
-  if (roamEl) roamEl.hidden = !visible;
-  document.getElementById('btnVoice')?.classList.toggle('is-bot-dock', visible);
-  if (!visible) cancelAntic();
+  reactionsEnabled = prefs.botCompanion !== false;
+  if (!reactionsEnabled) {
+    clearTimeout(moodTimer);
+    tempMood = null;
+  }
+  syncDockVisual();
+}
+
+export function isBotRadarOpen() {
+  return Boolean(radarOpen && popoverEl && !popoverEl.hidden);
+}
+
+export function closeBotRadar() {
+  radarOpen = false;
+  if (popoverEl) popoverEl.hidden = true;
+  document.getElementById('voiceFabBadge')?.setAttribute('aria-expanded', 'false');
+}
+
+function renderRadarSection(title, toneClass, items) {
+  if (!items.length) return '';
+  const rows = items.slice(0, 6).map((t) => {
+    const metaParts = [];
+    if (t.sphere) metaParts.push(t.sphere);
+    if (toneClass === 'is-overdue' && t.deadline) metaParts.push(t.deadline);
+    else if (t.time) metaParts.push(t.time);
+    return `
+      <div class="radar-item ${toneClass}" data-row="${Number(t.row)}">
+        <button type="button" class="radar-check" data-radar-act="done" data-row="${Number(t.row)}" aria-label="Позначити виконаною" title="Виконати">✓</button>
+        <button type="button" class="radar-main" data-radar-act="open" data-row="${Number(t.row)}">
+          <span class="radar-task-name">${escapeHtml(t.task || '')}</span>
+          ${metaParts.length ? `<span class="radar-task-meta">${escapeHtml(metaParts.join(' · '))}</span>` : ''}
+        </button>
+        <button type="button" class="radar-timer-btn" data-radar-act="timer" data-row="${Number(t.row)}" aria-label="Запустити фокус-таймер 25 хв" title="Фокус-таймер 25 хв">⏱</button>
+      </div>`;
+  }).join('');
+  const extra = items.length > 6 ? `<div class="radar-more">І ще ${items.length - 6}</div>` : '';
+  return `
+    <div class="radar-section">
+      <div class="radar-section-head ${toneClass}"><span>${escapeHtml(title)}</span><span>${items.length}</span></div>
+      ${rows}${extra}
+    </div>`;
+}
+
+export function refreshBotRadar(state = appCtx?.state) {
+  syncDockVisual();
+  if (!popoverEl || !radarOpen || !state) return;
+  const data = collectRadarData(state);
+  const bodyHtml = data.totalCount
+    ? `${renderRadarSection('Прострочені', 'is-overdue', data.overdue)}${renderRadarSection('Сьогодні', 'is-today', data.today)}${renderRadarSection('У фокусі', 'is-focus', data.focus)}`
+    : '<div class="radar-empty">Термінових задач немає. Можна рухатись за планом.</div>';
+
+  const habitsLabel = data.habitsTotal > 0
+    ? (data.habitsLeft > 0 ? `Звички: ${data.habitsDone}/${data.habitsTotal} (лишилось ${data.habitsLeft})` : `Звички: ${data.habitsDone}/${data.habitsTotal} ✓`)
+    : 'Щоденник дня';
+
+  popoverEl.innerHTML = `
+    <div class="radar-head">
+      <div class="radar-title-wrap">
+        <strong class="radar-title">Радар задач</strong>
+        <span class="radar-count">${data.totalCount}</span>
+      </div>
+      <button type="button" class="radar-close" data-radar-act="close" aria-label="Закрити">&times;</button>
+    </div>
+    <div class="radar-body">${bodyHtml}</div>
+    <div class="radar-foot">
+      <button type="button" class="radar-foot-link" data-radar-act="open-day">${escapeHtml(habitsLabel)}</button>
+      <button type="button" class="radar-foot-ai" data-radar-act="open-ai">Штурман</button>
+    </div>`;
+}
+
+function toggleBotRadar() {
+  if (!popoverEl) return;
+  radarOpen = !radarOpen;
+  popoverEl.hidden = !radarOpen;
+  document.getElementById('voiceFabBadge')?.setAttribute('aria-expanded', String(radarOpen));
+  if (radarOpen) refreshBotRadar();
 }
 
 export function initBotRoam(ctx) {
   appCtx = ctx;
-  if (roamEl) return;
+  if (popoverEl) return;
 
-  const el = document.createElement('div');
-  el.id = 'roamBot';
-  el.className = 'roam-bot';
-  el.innerHTML = `
-    <div class="roam-bot-bubble" id="roamBotBubble"></div>
-    <button type="button" class="roam-park-btn" id="roamParkBtn" title="Тихий режим на базі">💤</button>
-    <div class="roam-bot-body">
-      <div class="roam-bot-svg-wrap">${ROAM_SVG}</div>
-      <img class="roam-bot-img" alt="ШІ-компаньйон" hidden>
-    </div>`;
-  document.body.appendChild(el);
+  const pop = document.createElement('section');
+  pop.id = 'botRadarPopover';
+  pop.className = 'bot-radar-popover';
+  pop.setAttribute('role', 'dialog');
+  pop.setAttribute('aria-label', 'Радар термінових задач');
+  pop.hidden = true;
+  document.body.appendChild(pop);
+  popoverEl = pop;
 
-  roamEl = el;
-  bodyEl = el.querySelector('.roam-bot-body');
-  imgEl = el.querySelector('.roam-bot-img');
-  svgWrapEl = el.querySelector('.roam-bot-svg-wrap');
-  bubbleEl = el.querySelector('#roamBotBubble');
-  parkBtnEl = el.querySelector('#roamParkBtn');
+  applyBotSettings(ctx?.state?.prefs || {});
 
-  pos = getDockPoint();
-  el.classList.toggle('is-parked', isParked);
-  parkBtnEl.textContent = isParked ? '⚡' : '💤';
-  parkBtnEl.title = isParked ? 'Відпустити бота літати' : 'Припаркувати на базі';
-  applyBotSettings(ctx.state.prefs);
+  const btnVoice = document.getElementById('btnVoice');
+  const badge = document.getElementById('voiceFabBadge');
 
-  const dockBtn = document.getElementById('btnVoice');
-  dockBtn?.addEventListener('click', (e) => {
-    if (!enabled || !isDesktop()) return;
-    const d = getDockPoint();
-    if (Math.hypot(pos.x - d.x, pos.y - d.y) > 42) {
-      e.stopImmediatePropagation();
-      flyBotToDock(false);
-      roamBotSay('Повернувся на док-базу ⚡', { mood: 'happy', duration: 2200 });
-    } else if (isParked) {
-      isParked = false;
-      saveParkedPref(false);
-      roamEl.classList.remove('is-parked');
-      parkBtnEl.textContent = '💤';
-      parkBtnEl.title = 'Припаркувати на базі';
-    }
-  }, true);
-
-  parkBtnEl.addEventListener('click', (e) => {
-    e.stopPropagation();
-    const nextPark = !isParked;
-    flyBotToDock(nextPark);
-    roamBotSay(nextPark ? 'Паркуюсь на базі, тихий режим 🔋' : 'Повертаюсь у політ! ⚡', { mood: 'happy', duration: 2800 });
-  });
-
-  el.addEventListener('contextmenu', (e) => {
+  badge?.addEventListener('click', (e) => {
     e.preventDefault();
-    const nextPark = !isParked;
-    flyBotToDock(nextPark);
-    roamBotSay(nextPark ? 'На базі, тихий режим 🔋' : 'Знову на звʼязку! ⚡', { mood: 'happy', duration: 2600 });
+    e.stopPropagation();
+    toggleBotRadar();
   });
-
-  el.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('.roam-park-btn') || e.button === 2) return;
-    cancelAntic();
-    isDragging = true;
-    isParked = false;
-    saveParkedPref(false);
-    el.classList.remove('is-parked');
-    if (parkBtnEl) {
-      parkBtnEl.textContent = '💤';
-      parkBtnEl.title = 'Припаркувати на базі';
-    }
-    flight = null;
-    dragMoved = false;
-    shakeScore = 0;
-    dragOffset.x = e.clientX - pos.x;
-    dragOffset.y = e.clientY - pos.y;
-    lastDragPos = { x: e.clientX, y: e.clientY };
-    el.classList.add('is-dragging');
-    el.setPointerCapture?.(e.pointerId);
-    setMood('shock', 2400);
-  });
-
-  el.addEventListener('pointermove', (e) => {
-    if (!isDragging) return;
-    const step = Math.hypot(e.clientX - lastDragPos.x, e.clientY - lastDragPos.y);
-    if (step > 4) dragMoved = true;
-    shakeScore += step;
-    lastDragPos = { x: e.clientX, y: e.clientY };
-    pos = clampPoint(e.clientX - dragOffset.x, e.clientY - dragOffset.y);
-    el.style.transform = `translate3d(${(pos.x - 30).toFixed(1)}px, ${(pos.y - 30).toFixed(1)}px, 0)`;
-    if (bodyEl) bodyEl.style.transform = 'scale(1.08)';
-    if (shakeScore > 240 && currentMood !== 'cringe') {
-      setMood('cringe', 2600);
-      roamBotSay('Ей, не труси так! Мікросхеми повилітають 😵', { mood: 'cringe', duration: 2800 });
+  badge?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleBotRadar();
     }
   });
-
-  const endDrag = () => {
-    if (!isDragging) return;
-    isDragging = false;
-    el.classList.remove('is-dragging');
-    if (bodyEl) bodyEl.style.transform = '';
-    if (dragMoved) {
-      spawnBotSparks(pos.x, pos.y, '#f59e0b', 12);
-      if (shakeScore <= 240) roamBotSay('О, нове місце огляду!', { mood: 'cool', duration: 2600 });
-    } else {
-      spawnBotSparks(pos.x, pos.y, '#38bdf8', 10);
-      window.dispatchEvent(new CustomEvent('ai-open-assistant'));
-    }
-  };
-  el.addEventListener('pointerup', endDrag);
-  el.addEventListener('pointercancel', endDrag);
-
-  document.addEventListener('pointermove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.seen = true; }, { passive: true });
-  document.addEventListener('focusin', (e) => {
-    if (!enabled || !isDesktop()) return;
-    if (e.target?.matches?.('input, textarea, select')) {
-      codingUntil = performance.now() + 8000;
-      if (!isParked) flyBotToDock(false);
-    }
-  });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && activeAntic) flyBotToDock(false); });
-  window.addEventListener('resize', () => {
-    applyBotSettings(appCtx?.state?.prefs || {});
-    if (isDesktop() && enabled) pos = isParked ? getDockPoint() : clampPoint(pos.x, pos.y);
+  btnVoice?.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    toggleBotRadar();
   });
 
-  scheduleNextAntic();
-  if (!rafId) rafId = requestAnimationFrame(animate);
+  pop.addEventListener('click', (e) => {
+    const actEl = e.target.closest('[data-radar-act]');
+    if (!actEl) return;
+    const act = actEl.dataset.radarAct;
+    const row = Number(actEl.dataset.row);
+    if (act === 'close') {
+      closeBotRadar();
+    } else if (act === 'done' && Number.isFinite(row)) {
+      appCtx?.toggleTaskDone?.(row);
+      refreshBotRadar();
+    } else if (act === 'open' && Number.isFinite(row)) {
+      const task = appCtx?.state?.tasks?.find((t) => Number(t.row) === row);
+      closeBotRadar();
+      if (task) appCtx?.openTask?.(task);
+    } else if (act === 'timer' && Number.isFinite(row)) {
+      const task = appCtx?.state?.tasks?.find((t) => Number(t.row) === row);
+      if (task) {
+        startFocusTimer(25, task.task);
+        pulseBotMood('cool', true);
+        closeBotRadar();
+      }
+    } else if (act === 'open-day') {
+      closeBotRadar();
+      appCtx?.switchView?.('day');
+    } else if (act === 'open-ai') {
+      closeBotRadar();
+      appCtx?.openAiAssistant?.();
+    }
+  });
+
+  document.addEventListener('pointerdown', (e) => {
+    if (!radarOpen || !popoverEl) return;
+    if (popoverEl.contains(e.target) || e.target.closest('#voiceFabBadge')) return;
+    closeBotRadar();
+  });
+
+  if (typeof MutationObserver !== 'undefined' && document.body) {
+    focusObserver = new MutationObserver(() => syncDockVisual());
+    focusObserver.observe(document.body, { attributes: true, attributeFilter: ['data-focus-sprint'] });
+  }
 }

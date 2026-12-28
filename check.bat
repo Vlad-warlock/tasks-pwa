@@ -7,7 +7,7 @@ if errorlevel 1 exit /b %errorlevel%
 
 echo.
 echo === [2/3] Frontend Unit ^& GAS Backend Tests ===
-node --test tests/test_frontend_unit.mjs tests/test_gas_backend.mjs
+node --test tests/test_frontend_unit.mjs tests/test_weekly_and_sync.mjs tests/test_bot_radar.mjs tests/test_gas_backend.mjs
 if errorlevel 1 exit /b %errorlevel%
 
 echo.
