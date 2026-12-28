@@ -1,0 +1,678 @@
+/* ===== ФЛАГМАНСЬКА ДИЗАЙН-СИСТЕМА «RPG-ГРИМУАР» + РЕЖИМ «ECO» ===== */
+
+:root,
+body[data-theme-mode="grimoire"] {
+  color-scheme: dark;
+  --bg-app: #060911;
+  --bg-panel: rgba(11, 16, 26, 0.80);
+  --bg-card: rgba(16, 23, 36, 0.86);
+  --bg-card-hover: rgba(24, 34, 52, 0.92);
+  --bg-elevated: rgba(20, 29, 44, 0.95);
+  --border-subtle: rgba(216, 175, 96, 0.16);
+  --border-color: rgba(216, 175, 96, 0.30);
+  --border-strong: rgba(235, 198, 126, 0.56);
+  --text-main: #f4f0e6;
+  --text-secondary: #d5cfc0;
+  --text-muted: #98a2b3;
+  --text-dim: #667387;
+  --accent: #d8af60;
+  --accent-hover: #e6c178;
+  --accent-soft: rgba(216, 175, 96, 0.14);
+  --accent-soft-strong: rgba(216, 175, 96, 0.24);
+  --accent-border: rgba(216, 175, 96, 0.52);
+  --accent-text: #fde68a;
+  --accent-glow: rgba(216, 175, 96, 0.34);
+  --accent-ink: #12100b;
+  --gold-bright: #f6df9e;
+  --gold-dim: #8a6830;
+  --obs: #38d9c0;
+  --obs-soft: rgba(56, 217, 192, 0.12);
+}
+
+body[data-theme-mode="grimoire"] {
+  background-color: #060911;
+  background-image: none;
+}
+
+/* Фонові сузір’я й зоряний пил Гримуара */
+.grimoire-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.grim-stars {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(ellipse 56% 42% at 24% 34%, rgba(216, 175, 96, 0.08), transparent 72%),
+    radial-gradient(ellipse 52% 44% at 82% 38%, rgba(56, 217, 192, 0.07), transparent 72%),
+    radial-gradient(ellipse 60% 35% at 52% 96%, rgba(168, 85, 247, 0.05), transparent 75%),
+    radial-gradient(1.2px 1.2px at 12% 18%, rgba(246, 223, 158, 0.55) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 28% 72%, rgba(255, 255, 255, 0.48) 50%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 44% 26%, rgba(186, 230, 253, 0.52) 50%, transparent 100%),
+    radial-gradient(1.6px 1.6px at 66% 15%, rgba(246, 223, 158, 0.58) 50%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 78% 64%, rgba(167, 243, 208, 0.48) 50%, transparent 100%),
+    radial-gradient(1.4px 1.4px at 91% 22%, rgba(255, 255, 255, 0.45) 50%, transparent 100%),
+    radial-gradient(1.1px 1.1px at 54% 58%, rgba(255, 255, 255, 0.35) 50%, transparent 100%);
+}
+
+.grim-constellation {
+  position: absolute;
+  width: min(44vw, 520px);
+  height: min(56vh, 460px);
+  opacity: 0.22;
+  mix-blend-mode: screen;
+  filter: saturate(1.18) contrast(1.06);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+
+.grim-constellation.is-left {
+  left: 3%;
+  top: 16%;
+  background-image: url('./assets/constellations/social.webp');
+}
+
+.grim-constellation.is-right {
+  right: 2%;
+  top: 15%;
+  background-image: url('./assets/constellations/energy.webp');
+}
+
+@media (min-width: 721px) {
+  body.has-stealth-sidebar:not(.sidebar-collapsed) .grim-constellation.is-left {
+    left: calc(var(--active-sb-w, 232px) + 2%);
+  }
+}
+
+@media (max-width: 720px) {
+  .grim-constellation {
+    width: 76vw;
+    height: 36vh;
+    opacity: 0.16;
+  }
+  .grim-constellation.is-left { left: -12%; top: 14%; }
+  .grim-constellation.is-right { right: -14%; top: 44%; }
+}
+
+body[data-theme-mode="eco"] .grimoire-backdrop,
+body[data-active-view="kovcheg"] .grimoire-backdrop,
+body:not([data-bg3d-mode="off"]) .grimoire-backdrop {
+  display: none;
+}
+
+/* Скляні поверхні контейнерів + філігранні золоті кутики */
+body[data-theme-mode="grimoire"] .stealth-sidebar,
+body[data-theme-mode="grimoire"] .topbar,
+body[data-theme-mode="grimoire"] .board[data-view-mode="board"] .column,
+body[data-theme-mode="grimoire"] .day-card,
+body[data-theme-mode="grimoire"] .board-orbs-strip,
+body[data-theme-mode="grimoire"] .sb-tile.is-board-orb,
+body[data-theme-mode="grimoire"] .modal-sheet {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+body[data-theme-mode="grimoire"] .stealth-sidebar {
+  background: linear-gradient(180deg, rgba(13, 18, 30, 0.90) 0%, rgba(7, 10, 17, 0.94) 100%);
+  border-right: 1px solid rgba(216, 175, 96, 0.28);
+  box-shadow: inset -1px 0 0 rgba(246, 223, 158, 0.08), 4px 0 24px rgba(0, 0, 0, 0.45);
+}
+
+body[data-theme-mode="grimoire"] .topbar {
+  background: rgba(8, 12, 20, 0.86);
+  border-bottom: 1px solid rgba(216, 175, 96, 0.26);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+}
+
+body[data-theme-mode="grimoire"] :is(.day-card, .board[data-view-mode="board"] .column, .board-orbs-strip) {
+  background-color: rgba(12, 17, 28, 0.78);
+  border: 1px solid rgba(216, 175, 96, 0.26);
+  background-image:
+    linear-gradient(var(--accent), var(--accent)),
+    linear-gradient(var(--accent), var(--accent)),
+    linear-gradient(var(--accent), var(--accent)),
+    linear-gradient(var(--accent), var(--accent)),
+    linear-gradient(var(--accent), var(--accent)),
+    linear-gradient(var(--accent), var(--accent)),
+    linear-gradient(var(--accent), var(--accent)),
+    linear-gradient(var(--accent), var(--accent));
+  background-repeat: no-repeat;
+  background-size: 10px 1px, 1px 10px, 10px 1px, 1px 10px, 10px 1px, 1px 10px, 10px 1px, 1px 10px;
+  background-position:
+    top left, top left,
+    top right, top right,
+    bottom left, bottom left,
+    bottom right, bottom right;
+}
+
+/* Астролябія бренду в сайдбарі */
+body[data-theme-mode="grimoire"] .sb-astrolabe-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(246, 223, 158, 0.22), rgba(216, 175, 96, 0.06) 68%, rgba(8, 12, 20, 0.9));
+  border: 1px solid rgba(216, 175, 96, 0.55);
+  color: var(--gold-bright);
+  box-shadow: 0 0 14px rgba(216, 175, 96, 0.24), inset 0 0 8px rgba(216, 175, 96, 0.14);
+}
+
+.sb-astrolabe-mark svg {
+  display: block;
+}
+
+/* Живий циферблат астролябії Фокус-таймера */
+.sb-timer-card {
+  align-items: center;
+  text-align: center;
+  gap: 5px;
+  padding: 9px 10px 10px;
+  background: radial-gradient(circle at 50% 60%, rgba(216, 175, 96, 0.11), rgba(14, 20, 32, 0.88) 72%);
+  border: 1px solid rgba(216, 175, 96, 0.30);
+}
+
+.sb-timer-card .sb-timer-top {
+  width: 100%;
+  font-size: 10.5px;
+  letter-spacing: 0.03em;
+  color: var(--accent-text);
+}
+
+.sb-astro-dial {
+  position: relative;
+  width: 88px;
+  height: 88px;
+  display: grid;
+  place-items: center;
+}
+
+.sb-astro-svg {
+  width: 88px;
+  height: 88px;
+  display: block;
+  overflow: visible;
+}
+
+.sb-astro-roman {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 5.8px;
+  font-weight: 700;
+  fill: rgba(246, 223, 158, 0.65);
+  letter-spacing: 0.04em;
+}
+
+.sb-astro-arc {
+  transition: stroke-dashoffset 0.35s linear;
+  filter: drop-shadow(0 0 4px rgba(216, 175, 96, 0.45));
+}
+
+.sb-astro-dial .sb-timer-val {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-main);
+  letter-spacing: -0.02em;
+  pointer-events: none;
+}
+
+@media (min-width: 1180px) {
+  body.has-stealth-sidebar .topbar-inner { gap: 5px 7px; }
+  body.has-stealth-sidebar .prio-filter-select { max-width: 108px; font-size: 11.5px; }
+  body.has-stealth-sidebar .search-wrap { width: 138px; }
+  body.has-stealth-sidebar .stat-pill { padding: 0 7px; }
+}
+
+.sb-timer-card.is-running {
+  border-color: rgba(235, 198, 126, 0.62);
+  box-shadow: 0 0 18px rgba(216, 175, 96, 0.22);
+}
+
+.sb-timer-card.is-running .sb-timer-val {
+  color: var(--gold-bright);
+  text-shadow: 0 0 10px rgba(216, 175, 96, 0.45);
+}
+
+.sb-timer-card.is-done .sb-timer-val {
+  color: #6ee7b7;
+  font-size: 11.5px;
+}
+
+body[data-focus-sprint="1"]:not([data-theme-mode="eco"]) .sb-astro-inner {
+  transform-origin: 44px 44px;
+  animation: grimAstroSpin 24s linear infinite;
+}
+
+@keyframes grimAstroSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@media (min-width: 721px) {
+  body.sidebar-collapsed .sb-astro-dial {
+    width: auto;
+    height: auto;
+  }
+  body.sidebar-collapsed .sb-astro-dial .sb-timer-val {
+    position: static;
+  }
+}
+
+/* Перемикач Гримуар / Eco у сайдбарі */
+.sb-theme-swatches {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  width: 100%;
+}
+
+.sb-theme-pill {
+  height: 26px;
+  padding: 0 8px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-color);
+  background: rgba(14, 20, 31, 0.78);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
+}
+
+.sb-theme-pill:hover {
+  border-color: var(--border-strong);
+  color: var(--text-main);
+}
+
+.sb-theme-pill.is-active {
+  border-color: var(--accent-border);
+  background: var(--accent-soft-strong);
+  color: var(--accent-text);
+}
+
+/* Глобальний XP · Рів. бейдж у шапці */
+.topbar-xp-pill {
+  border-color: rgba(216, 175, 96, 0.48);
+  background: linear-gradient(135deg, rgba(216, 175, 96, 0.18), rgba(16, 23, 36, 0.88));
+  color: var(--gold-bright);
+  box-shadow: 0 0 12px rgba(216, 175, 96, 0.14);
+}
+
+.topbar-xp-pill:hover {
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 16px rgba(216, 175, 96, 0.26);
+}
+
+.topbar-xp-pill .xp-star {
+  color: var(--accent);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.topbar-xp-pill .stat-val {
+  color: var(--gold-bright);
+}
+
+.topbar-xp-pill .xp-sep {
+  color: var(--gold-dim);
+}
+
+/* Смужка клікабельних орбів сфер над Дошкою */
+.board-orbs-slot {
+  margin-bottom: 10px;
+}
+
+.board-orbs-strip {
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.board-orbs-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.board-orbs-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.board-orbs-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-main);
+  letter-spacing: 0.01em;
+}
+
+.board-orbs-toggle-btn {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-color);
+  background: rgba(16, 23, 36, 0.72);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.board-orbs-toggle-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--accent-text);
+}
+
+.board-orbs-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.sb-tile.is-board-orb {
+  padding: 10px 13px;
+  border-color: rgba(216, 175, 96, 0.24);
+}
+
+.sb-tile.is-board-orb .sb-orb-wrap {
+  width: 72px;
+  height: 72px;
+}
+
+.sb-tile.is-board-orb.is-selected {
+  border-color: var(--accent-border);
+  box-shadow: 0 0 0 1px var(--accent-border), 0 0 18px rgba(216, 175, 96, 0.20);
+}
+
+.sb-tile.is-board-orb.is-selected[data-sphere="Крипта"] {
+  border-color: rgba(245, 158, 11, 0.72);
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.45), 0 0 20px rgba(245, 158, 11, 0.22);
+}
+
+.sb-tile.is-board-orb.is-selected[data-sphere="Навчання"] {
+  border-color: rgba(56, 189, 248, 0.72);
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.45), 0 0 20px rgba(56, 189, 248, 0.22);
+}
+
+.sb-tile.is-board-orb.is-selected[data-sphere="Життя"] {
+  border-color: rgba(16, 185, 129, 0.72);
+  box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.45), 0 0 20px rgba(16, 185, 129, 0.22);
+}
+
+.board-orbs-collapsed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+  border: 1px solid var(--border-color);
+  flex-wrap: wrap;
+}
+
+.board-orbs-mini-title {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--text-muted);
+}
+
+.board-orbs-mini-list {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.board-orb-mini {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-subtle);
+  background: rgba(16, 23, 36, 0.78);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.board-orb-mini.is-selected {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+@media (max-width: 720px) {
+  .board-orbs-strip { padding: 8px 9px; gap: 6px; }
+  .board-orbs-grid { gap: 6px; }
+  .sb-tile.is-board-orb { padding: 8px 5px; gap: 4px; }
+  .sb-tile.is-board-orb .sb-orb-wrap { width: 46px; height: 46px; }
+  .board-orbs-mini-title { display: none; }
+}
+
+/* Колонка «Фокус» і картки Гримуара (+XP, зорі пріоритету, зоряний чекліст) */
+body[data-theme-mode="grimoire"] .board[data-view-mode="board"] > .column[data-column="Фокус"] {
+  border-color: rgba(235, 198, 126, 0.56);
+  background-color: rgba(18, 22, 34, 0.84);
+  box-shadow:
+    inset 0 2px 0 rgba(246, 223, 158, 0.55),
+    0 0 28px rgba(216, 175, 96, 0.12);
+}
+
+body[data-theme-mode="grimoire"] .board[data-view-mode="board"] > .column[data-column="Фокус"] .column-title {
+  color: var(--gold-bright);
+  text-shadow: 0 0 10px rgba(216, 175, 96, 0.35);
+}
+
+body[data-theme-mode="grimoire"] .board[data-view-mode="board"] > .column[data-column="Фокус"] .task-card:not(.is-done) {
+  border-color: rgba(216, 175, 96, 0.34);
+  box-shadow: inset 0 1px 0 rgba(246, 223, 158, 0.10), 0 4px 16px rgba(216, 175, 96, 0.09);
+}
+
+body[data-theme-mode="grimoire"] .task-card {
+  border-color: rgba(216, 175, 96, 0.22);
+  background: linear-gradient(180deg, rgba(20, 28, 43, 0.90) 0%, rgba(13, 19, 30, 0.92) 100%);
+}
+
+body[data-theme-mode="grimoire"] .task-card:hover {
+  border-color: rgba(235, 198, 126, 0.52);
+  box-shadow: inset 0 1px 0 rgba(246, 223, 158, 0.14), 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+
+.badge-xp {
+  border-color: color-mix(in srgb, var(--xp-c, var(--accent)) 45%, rgba(216, 175, 96, 0.42));
+  background: color-mix(in srgb, var(--xp-c, var(--accent)) 14%, rgba(14, 20, 32, 0.85));
+  color: var(--gold-bright);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.card-prio-star {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--gold-bright);
+  text-shadow: 0 0 8px rgba(246, 223, 158, 0.55);
+  margin-right: 2px;
+}
+
+.card-prio-star[data-prio="Середній"] {
+  color: rgba(216, 175, 96, 0.65);
+  text-shadow: none;
+  font-size: 10.5px;
+}
+
+.card-starlight-cl {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 0;
+}
+
+.cl-starlight-svg {
+  display: block;
+  overflow: visible;
+  flex-shrink: 0;
+}
+
+.cl-star-count {
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--accent-text);
+  white-space: nowrap;
+}
+
+.card-starlight-cl.is-complete .cl-star-count {
+  color: #6ee7b7;
+}
+
+/* День і Щоденник: алхімічний Стакан дня та зоряні печатки звичок */
+body[data-theme-mode="grimoire"] .day-glass-stage {
+  border-color: rgba(216, 175, 96, 0.36);
+  background: radial-gradient(circle at 50% 18%, rgba(216, 175, 96, 0.08), rgba(8, 12, 20, 0.92) 70%);
+  box-shadow: inset 0 1px 0 rgba(246, 223, 158, 0.12);
+}
+
+body[data-theme-mode="grimoire"] .day-glass-fill {
+  background: linear-gradient(180deg, rgba(226, 184, 102, 0.28) 0%, rgba(168, 85, 247, 0.10) 60%, rgba(56, 217, 192, 0.14) 100%);
+  border-top: 1.5px solid rgba(246, 223, 158, 0.65);
+  box-shadow: 0 -6px 18px rgba(216, 175, 96, 0.18);
+}
+
+body[data-theme-mode="grimoire"] .day-glass-start {
+  background: linear-gradient(180deg, #ebd08b 0%, #c69644 100%);
+  border: 1px solid #f7e4ab;
+  color: #171106;
+  box-shadow: 0 4px 14px rgba(216, 175, 96, 0.28);
+}
+
+body[data-theme-mode="grimoire"] .habit-row {
+  border-color: rgba(216, 175, 96, 0.20);
+  background: rgba(14, 20, 32, 0.78);
+}
+
+body[data-theme-mode="grimoire"] .habit-row.is-done {
+  border-color: rgba(216, 175, 96, 0.44);
+  background: linear-gradient(90deg, rgba(216, 175, 96, 0.12), rgba(16, 185, 129, 0.08));
+}
+
+body[data-theme-mode="grimoire"] .habit-check {
+  border-radius: 50%;
+  border-color: rgba(216, 175, 96, 0.45);
+}
+
+body[data-theme-mode="grimoire"] .habit-row.is-done .habit-check {
+  background: radial-gradient(circle at 35% 30%, #f6df9e, #c8943c);
+  border-color: #fde68a;
+  color: #171106;
+  box-shadow: 0 0 10px rgba(216, 175, 96, 0.55);
+}
+
+/* Спалах +XP ✦ при закритті задачі чи звички */
+.grim-xp-burst {
+  position: fixed;
+  z-index: 999;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  animation: grimXpFloat 920ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.grim-xp-label {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 99px;
+  border: 1px solid rgba(246, 223, 158, 0.65);
+  background: rgba(12, 17, 28, 0.92);
+  color: var(--xp-burst-color, #fde68a);
+  font-family: var(--font-num);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 0 16px rgba(216, 175, 96, 0.38);
+}
+
+.grim-spark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--xp-burst-color, #fde68a);
+  opacity: 0;
+  animation: grimSparkPop 720ms ease-out forwards;
+}
+
+.grim-spark:nth-child(2) { --sx: -24px; --sy: -20px; }
+.grim-spark:nth-child(3) { --sx: 26px; --sy: -18px; }
+.grim-spark:nth-child(4) { --sx: -18px; --sy: 14px; }
+.grim-spark:nth-child(5) { --sx: 20px; --sy: 16px; }
+.grim-spark:nth-child(6) { --sx: 0px; --sy: -30px; }
+
+@keyframes grimXpFloat {
+  0% { opacity: 0; transform: translate(-50%, -35%) scale(0.85); }
+  20% { opacity: 1; transform: translate(-50%, -65%) scale(1.06); }
+  100% { opacity: 0; transform: translate(-50%, -165%) scale(0.96); }
+}
+
+@keyframes grimSparkPop {
+  0% { opacity: 0.95; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--sx, 0px)), calc(-50% + var(--sy, -18px))) scale(0.2); }
+}
+
+/* ТИХИЙ РЕЖИМ / ECO (економія батареї, без blur та світінь) */
+body[data-theme-mode="eco"] {
+  --bg-app: #070a10;
+  --bg-panel: #0d121b;
+  --bg-card: #131a26;
+  --bg-card-hover: #192231;
+  --bg-elevated: #182130;
+  --border-subtle: rgba(148, 163, 184, 0.12);
+  --border-color: rgba(148, 163, 184, 0.22);
+  --border-strong: rgba(148, 163, 184, 0.36);
+  --accent: #d4a853;
+  --accent-hover: #e2b866;
+  --accent-soft: rgba(212, 168, 83, 0.14);
+  --accent-soft-strong: rgba(212, 168, 83, 0.22);
+  --accent-border: rgba(212, 168, 83, 0.45);
+  --accent-text: #fde68a;
+  --accent-glow: transparent;
+  background-color: #070a10;
+  background-image: none;
+}
+
+body[data-theme-mode="eco"] *,
+body[data-theme-mode="eco"] *::before,
+body[data-theme-mode="eco"] *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  animation: none !important;
+}
+
+body[data-theme-mode="eco"] .orb-astro-ring {
+  display: none;
+}
+
+body[data-theme-mode="eco"] .sb-orb-wrap {
+  filter: none !important;
+}

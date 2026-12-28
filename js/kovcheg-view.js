@@ -15,6 +15,7 @@ import { CONSTELLATIONS, playCelestialChime } from './constellation-map.js';
 import { mountSkyrimSky, unmountSkyrimSky, triggerStarEvent } from './skyrim-sky.js';
 import { showSkyLevelUpBanner } from './sky-fx.js';
 import { startFocusTimer } from './timers-dock.js';
+import { spawnXpBurst } from './grimoire-ui.js';
 
 export function renderKovchegView(state, nowInfo = getTodayLocal()) {
   const kov = state.kovcheg;
@@ -65,6 +66,7 @@ export function createKovchegController({ board, state, render, saveCache, saveK
     const res = awardKovchegXp(state.kovcheg, boosted);
     syncKovcheg();
     const stInfo = STAT_MAP[res.stats?.[0]] || STAT_MAP.discipline;
+    if (res.xp > 0) spawnXpBurst(res.xp, stInfo.color);
     const windTag = tw.bonusPct > 0 ? ' · Серія +20%' : '';
     if (res.leveledUp) {
       showToast(`Розвиток досяг рівня ${res.newArkLevel}! ${stInfo.name} (+${res.xp} XP${windTag})`, 'success');

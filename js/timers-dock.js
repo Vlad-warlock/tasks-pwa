@@ -1,6 +1,7 @@
 // Док Фокус-таймерів (адаптовано з cex-copilot/core/timers-dock.js) + Picture-in-Picture на ПК
 import { escapeHtml, loadJson, saveJson } from './utils.js';
 import { audioFx } from './fx.js';
+import { updateAstrolabeTimerDial } from './grimoire-ui.js';
 
 const TIMERS_KEY = 'tasks_pwa_timers_v1';
 const PRESETS_MIN = [5, 15, 25, 45, 60];
@@ -65,11 +66,18 @@ function updateTopbarTimerBtn() {
 
   if (running.length > 0) {
     const nearest = running.reduce((a, b) => (getRemMs(a, now) < getRemMs(b, now) ? a : b));
-    lbl.textContent = fmtMs(getRemMs(nearest, now));
+    const rem = getRemMs(nearest, now);
+    const clock = fmtMs(rem);
+    const pct = nearest.durationMs > 0 ? Math.min(100, Math.round(((nearest.durationMs - rem) / nearest.durationMs) * 100)) : 0;
+    lbl.textContent = clock;
+    updateAstrolabeTimerDial({ clockText: clock, pct, isRunning: true, isDone: false });
   } else if (finished.length > 0) {
-    lbl.textContent = `Готово (${finished.length})`;
+    const doneTxt = `Готово (${finished.length})`;
+    lbl.textContent = doneTxt;
+    updateAstrolabeTimerDial({ clockText: doneTxt, pct: 100, isRunning: false, isDone: true });
   } else {
     lbl.textContent = 'Таймер';
+    updateAstrolabeTimerDial({ clockText: '25:00', pct: 0, isRunning: false, isDone: false });
   }
 }
 

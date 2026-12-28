@@ -288,15 +288,15 @@ const ORB_DUST = [
   { x: 48, y: 66, r: 1.8, dx: 3, dy: -14, delay: 2.1, dur: 4.6 }
 ];
 
-function renderSphereOrbSvg(sphere, { total, active, pct, idx }) {
+export function renderSphereOrbSvg(sphere, { total = 0, active = 0, pct = 0, idx = 0, idPrefix = 'sb' } = {}) {
   const pal = SPHERE_ORB_PALETTES[sphere] || SPHERE_ORB_PALETTES['Крипта'];
-  const clipId = `sbClip-${idx}`;
-  const shellId = `sbShell-${idx}`;
-  const glowId = `sbGlow-${idx}`;
-  const liqId = `sbLiq-${idx}`;
-  const bubId = `sbBub-${idx}`;
-  const mistId = `sbMist-${idx}`;
-  const specId = `sbSpec-${idx}`;
+  const clipId = `${idPrefix}Clip-${idx}`;
+  const shellId = `${idPrefix}Shell-${idx}`;
+  const glowId = `${idPrefix}Glow-${idx}`;
+  const liqId = `${idPrefix}Liq-${idx}`;
+  const bubId = `${idPrefix}Bub-${idx}`;
+  const mistId = `${idPrefix}Mist-${idx}`;
+  const specId = `${idPrefix}Spec-${idx}`;
 
   let interiorHtml = `<circle cx="50" cy="54" r="40" fill="url(#${glowId})" />`;
   if (total === 0) {
@@ -344,7 +344,7 @@ function renderSphereOrbSvg(sphere, { total, active, pct, idx }) {
   }
 
   return `
-    <svg class="sb-orb-svg" viewBox="0 0 100 100" aria-hidden="true">
+    <svg class="sb-orb-svg" viewBox="-10 -10 120 120" aria-hidden="true">
       <defs>
         <clipPath id="${clipId}"><circle cx="50" cy="50" r="44" /></clipPath>
         <radialGradient id="${shellId}" cx="35%" cy="30%" r="72%">
@@ -376,12 +376,16 @@ function renderSphereOrbSvg(sphere, { total, active, pct, idx }) {
           <stop offset="100%" stop-color="rgba(255,255,255,0)" />
         </linearGradient>
       </defs>
+      <circle class="orb-astro-ring" cx="50" cy="50" r="53" fill="none" stroke="rgba(226, 184, 102, 0.34)" stroke-width="0.9" stroke-dasharray="3 5" />
+      <ellipse class="orb-astro-ring" cx="50" cy="50" rx="56" ry="20" transform="rotate(-24 50 50)" fill="none" stroke="rgba(226, 184, 102, 0.42)" stroke-width="0.9" />
       <circle cx="50" cy="50" r="44" fill="url(#${shellId})" />
       <g clip-path="url(#${clipId})">${interiorHtml}</g>
       <circle cx="50" cy="50" r="44" fill="none" stroke="${pal.rim}" stroke-width="1.5" />
       <path d="M22,36 A32,32 0 0,1 66,18" fill="none" stroke="url(#${specId})" stroke-width="3" stroke-linecap="round" />
       <ellipse cx="30" cy="24" rx="6.5" ry="3.2" transform="rotate(-28 30 24)" fill="rgba(255,255,255,0.36)" />
       <path d="M28,83 A34,34 0 0,0 74,80" fill="none" stroke="${pal.c1}" stroke-opacity="0.4" stroke-width="1.7" stroke-linecap="round" />
+      <circle class="orb-astro-ring" cx="98" cy="29" r="2.2" fill="#f6df9e" />
+      <circle class="orb-astro-ring" cx="4" cy="72" r="1.7" fill="${pal.c1}" opacity="0.85" />
     </svg>`;
 }
 

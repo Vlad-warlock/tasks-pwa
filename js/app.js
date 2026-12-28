@@ -28,9 +28,9 @@ import { parseQuickTaskInput } from './quick-parser.js';
 import { initCommandPalette, isCommandPaletteOpen, closeCommandPalette } from './command-palette.js';
 import { rescheduleOverdueToToday } from './day-timeline.js';
 import { initStealthShell, syncStealthShell, getInitialView } from './stealth-shell.js';
+import { bindBoardOrbsSlot } from './grimoire-ui.js';
 import { createWeeklyReviewController } from './weekly-review.js';
 import { unmountGreenhouseFx } from './greenhouse-fx.js';
-
 const $ = (id) => document.getElementById(id);
 const nowInit = new Date();
 const initViewParam = new URLSearchParams(window.location.search).get('view');
@@ -296,7 +296,7 @@ function bindEvents() {
   const rulesCtrl = createRulesController({ state, render, saveRulesCache, saveJournalCache, enqueueAction: (item) => enqueueOfflineOrSend(state, item, syncCallbacks), showToast, openModal, closeModal, ensureConfigured, audioFx, onHabitToggled: (title, id, dt) => kovCtrlRef?.onHabitChecked(title, id, dt), onRuleMastered: (rule) => kovCtrlRef?.onRuleMastered(rule) });
   const planCtrl = (planCtrlRef = createPlanningController({ state, render, saveCache, savePlanningCache, syncCallbacks, showToast, ensureConfigured, audioFx, nextTempRow: () => tempRowSeq--, onPlanProcessed: (item) => kovCtrlRef?.onPlanProcessed(item), onSendToKovcheg: (goal) => kovCtrlRef?.sendPlanToNavigator(goal) }));
   const kovCtrl = (kovCtrlRef = createKovchegController({ board, state, render, saveCache, saveKovchegCache, saveJournalCache, enqueueAction: (item) => enqueueOfflineOrSend(state, item, syncCallbacks), showToast, audioFx, nextTempRow: () => tempRowSeq-- }));
-  const wrCtrl = createWeeklyReviewController({ state, render, saveCache, enqueueAction: (item) => enqueueOfflineOrSend(state, item, syncCallbacks), showToast, audioFx, nextTempRow: () => tempRowSeq-- });
+  const wrCtrl = createWeeklyReviewController({ state, render, saveCache, enqueueAction: (item) => enqueueOfflineOrSend(state, item, syncCallbacks), showToast, audioFx, nextTempRow: () => tempRowSeq-- }); bindBoardOrbsSlot({ state, render, audioFx });
   board.addEventListener('focusout', () => { if (deferredRender) setTimeout(() => { if (deferredRender && !isEditingInBoard()) { deferredRender = false; render(); } }, 0); });
 
   $('viewSwitcher').addEventListener('click', (e) => {
@@ -468,7 +468,6 @@ function init() {
   initBotRoam(appCtx);
   initAiStickies();
   initStealthShell();
-
   const cached = loadJson(STORAGE_CACHE, null);
   if (cached && Array.isArray(cached.tasks)) {
     state.tasks = cached.tasks.map((t) => ({ ...t, status: normalizeStatus(t.status, t.done ? 'Готово' : 'Sort') }));

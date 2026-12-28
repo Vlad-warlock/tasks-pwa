@@ -1,4 +1,5 @@
 import { initArkScene, setArkSceneMode, getArkSceneMode, syncArkSceneState } from './ark-scene.js';
+import { updateTopbarXpPill, initGrimoirePointerTracker } from './grimoire-ui.js';
 
 const STORAGE_SB_COLLAPSED = 'tasks_pwa_sb_collapsed';
 const STORAGE_THEME_MODE = 'tasks_pwa_theme_mode_v3';
@@ -57,10 +58,8 @@ function applyCollapsed(collapsed) {
 }
 
 function applyThemeMode(mode) {
-  let clean = mode;
-  if (clean === 'stealth') clean = 'obsidian';
-  else if (clean === 'atlas') clean = 'parchment';
-  if (!['obsidian', 'brass', 'parchment', 'oled'].includes(clean)) clean = 'obsidian';
+  const raw = String(mode || '').trim().toLowerCase();
+  const clean = (raw === 'eco' || raw === 'oled') ? 'eco' : 'grimoire';
   document.body.dataset.themeMode = clean;
   const sel = $('fieldThemeMode');
   if (sel && sel.value !== clean) sel.value = clean;
@@ -68,7 +67,7 @@ function applyThemeMode(mode) {
     btn.classList.toggle('is-active', btn.dataset.themePick === clean);
   });
   try { localStorage.setItem(STORAGE_THEME_MODE, clean); } catch (_) {}
-  syncArkSceneState({ themeMode: clean });
+  syncArkSceneState({ themeMode: clean === 'eco' ? 'oled' : 'obsidian' });
 }
 
 function syncBg3dButton() {
@@ -152,25 +151,16 @@ function openVoiceWithTarget(target) {
   setTimeout(() => setAiTarget(target || 'auto', target && target !== 'auto'), 40);
 }
 
-function syncTimerMirror() {
-  const src = $('timersBtnLabel');
-  const dst = $('sbTimerVal');
-  const card = $('btnSbTimer');
-  if (!src || !dst || !card) return;
-  const txt = (src.textContent || 'Таймер').trim();
-  dst.textContent = txt;
-  card.classList.toggle('is-running', /\d{1,2}:\d{2}/.test(txt));
-}
-
 export function initStealthShell() {
   document.body.classList.add('has-stealth-sidebar');
   initArkScene();
+  initGrimoirePointerTracker();
 
   let savedCollapsed = false;
-  let savedTheme = 'obsidian';
+  let savedTheme = 'grimoire';
   try {
     savedCollapsed = localStorage.getItem(STORAGE_SB_COLLAPSED) === '1';
-    savedTheme = localStorage.getItem(STORAGE_THEME_MODE) || 'obsidian';
+    savedTheme = localStorage.getItem(STORAGE_THEME_MODE) || 'grimoire';
   } catch (_) {}
 
   applyCollapsed(savedCollapsed);
@@ -216,6 +206,7 @@ export function initStealthShell() {
   $('btnSbCmdk')?.addEventListener('click', () => $('btnCmdPalette')?.click());
   $('btnSbSettings')?.addEventListener('click', () => $('btnSettings')?.click());
   $('btnTopAdd')?.addEventListener('click', () => $('btnAdd')?.click());
+  $('topbarXpPill')?.addEventListener('click', () => document.querySelector('#viewSwitcher [data-view="kovcheg"]')?.click());
   $('btnSbTimer')?.addEventListener('click', (e) => {
     e.stopPropagation();
     $('btnTimers')?.click();
@@ -262,28 +253,25 @@ export function initStealthShell() {
   window.addEventListener('stealth-open-voice', (e) => {
     openVoiceWithTarget(e.detail?.target || 'auto');
   });
-
-  const timerSrc = $('timersBtnLabel');
-  if (timerSrc) {
-    syncTimerMirror();
-    new MutationObserver(syncTimerMirror).observe(timerSrc, { childList: true, characterData: true, subtree: true });
-  }
 }
 
 export function syncStealthShell(state) {
   if (!state) return;
   const view = state.activeView || 'kovcheg';
   const sphere = state.activeSphere || 'Усі';
+  document.body.dataset.activeView = view;
   saveLastView(view);
   const isWorld3d = view === 'kovcheg' && (state.kovchegUi?.subtab || 'world') === 'world';
+  const curTheme = document.body.dataset.themeMode === 'eco' ? 'oled' : 'obsidian';
   syncArkSceneState({
     activeView: view,
     interactive: isWorld3d,
     selectedStat: state.kovchegUi?.selectedStat || 'discipline',
-    themeMode: document.body.dataset.themeMode || 'obsidian',
+    themeMode: curTheme,
     hasStorm: Number($('statOverdue')?.textContent || 0) > 0,
     hasActiveIsland: (state.kovcheg?.islands || []).some((i) => i && i.status === 'active')
   });
+  updateTopbarXpPill(state.kovcheg);
 
   document.querySelectorAll('#stealthSidebar [data-sb-view]').forEach((btn) => {
     btn.classList.toggle('is-active', btn.dataset.sbView === view);

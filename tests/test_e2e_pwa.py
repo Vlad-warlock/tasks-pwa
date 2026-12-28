@@ -411,6 +411,52 @@ class TestPwaE2E(unittest.TestCase):
         finally:
             ctx.close()
 
+    def test_grimoire_phase1_shell_orbs_xp_and_eco(self):
+        ctx, page, _, console_err, page_err, bad_resp = self._new_app_page()
+        try:
+            # Default theme is grimoire; eco toggle persists across reload
+            self.assertEqual(page.evaluate("() => document.body.dataset.themeMode"), "grimoire")
+            page.locator('#sbThemeSwatches [data-theme-pick="eco"]').click()
+            self.assertEqual(page.evaluate("() => document.body.dataset.themeMode"), "eco")
+            page.reload(wait_until="load")
+            page.wait_for_selector("#board .task-card", timeout=10000)
+            self.assertEqual(page.evaluate("() => document.body.dataset.themeMode"), "eco")
+            page.locator('#sbThemeSwatches [data-theme-pick="grimoire"]').click()
+            self.assertEqual(page.evaluate("() => document.body.dataset.themeMode"), "grimoire")
+
+            # Global XP pill in topbar navigates to kovcheg
+            xp_pill = page.locator("#topbarXpPill")
+            self.assertTrue(xp_pill.is_visible())
+            self.assertIn("XP", xp_pill.inner_text())
+            xp_pill.click()
+            page.wait_for_timeout(150)
+            self.assertEqual(page.evaluate("() => document.getElementById('board')?.dataset.viewMode"), "kovcheg")
+
+            # Back to board: 3 sphere orbs filter & collapse cleanly, cards show +XP badge
+            page.locator('#stealthSidebar [data-sb-view="board"]').click()
+            page.wait_for_selector("#boardOrbsSlot .sb-tile.is-board-orb", timeout=5000)
+            self.assertEqual(page.locator("#boardOrbsSlot .sb-tile.is-board-orb").count(), 3)
+            self.assertGreater(page.locator("#board .task-card .badge-xp").count(), 0)
+
+            crypto_orb = page.locator('#boardOrbsSlot .sb-tile.is-board-orb[data-sphere="Крипта"]')
+            crypto_orb.click()
+            page.wait_for_timeout(120)
+            self.assertEqual(page.locator("#board .task-card").count(), 0)
+            crypto_orb.click()
+            page.wait_for_timeout(120)
+            self.assertEqual(page.locator("#board .task-card").count(), 1)
+
+            page.locator('#boardOrbsSlot [data-action="toggle-board-orbs"]').click()
+            page.wait_for_selector("#boardOrbsSlot .board-orbs-collapsed", timeout=3000)
+            page.locator('#boardOrbsSlot [data-action="toggle-board-orbs"]').click()
+            page.wait_for_selector("#boardOrbsSlot .board-orbs-strip", timeout=3000)
+
+            self.assertEqual(console_err, [])
+            self.assertEqual(page_err, [])
+            self.assertEqual(bad_resp, [])
+        finally:
+            ctx.close()
+
 
 if __name__ == "__main__":
     unittest.main()

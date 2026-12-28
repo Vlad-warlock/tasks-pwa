@@ -24,6 +24,7 @@ import { renderKovchegView } from './kovcheg-view.js';
 import { mountKovcheg3d, cleanupKovcheg3d } from './kovcheg-3d.js';
 import { setArkWorldSelectionHandler } from './ark-scene.js';
 import { updateSidebarArkBadge } from './kovcheg-bridge.js';
+import { computeTaskXpPreview, renderStarlightChecklist, renderBoardOrbsStrip, updateTopbarXpPill } from './grimoire-ui.js';
 import { syncMobileChrome } from './mobile-ux.js';
 
 const $ = (id) => document.getElementById(id);
@@ -172,7 +173,7 @@ function renderInlineAddComposer(status) {
     </form>`;
 }
 
-function renderTaskCard(task, meta, nowInfo, kovcheg = null, activeSphere = 'Усі') {
+function renderTaskCard(task, meta, nowInfo, kovcheg = null, activeSphere = 'Усі', journal = null) {
   const dl = getDeadlineInfo(task, nowInfo);
   const dlCls = dl.overdue ? ' is-overdue' : dl.urgent ? ' is-urgent' : dl.isToday ? ' is-today' : '';
   const dlHtml = dl.label
@@ -188,12 +189,13 @@ function renderTaskCard(task, meta, nowInfo, kovcheg = null, activeSphere = 'У�
 
   const totalChecks = meta.checklist.length;
   const doneChecks = meta.checklist.filter((c) => c.done).length;
-  const checklistHtml = totalChecks > 0
-    ? `
-      <div class="card-checklist-bar${doneChecks === totalChecks ? ' is-complete' : ''}">
-        <span class="cl-count">✓ ${doneChecks}/${totalChecks}</span>
-        <progress class="cl-progress" value="${doneChecks}" max="${totalChecks}"></progress>
-      </div>`
+  const checklistHtml = renderStarlightChecklist(doneChecks, totalChecks);
+  const xpPreview = !task.done ? computeTaskXpPreview(task, kovcheg, journal, nowInfo.date) : null;
+  const xpHtml = xpPreview
+    ? `<span class="badge badge-xp" style="--xp-c:${escapeHtml(xpPreview.color)}" title="Нагорода за виконання">+${xpPreview.xp} XP</span>`
+    : '';
+  const prioStarHtml = !task.done && task.priority !== 'Низький'
+    ? `<span class="card-prio-star" data-prio="${escapeHtml(task.priority)}" aria-hidden="true">✦</span>`
     : '';
 
   // Окремі теги (які не були прямо в реченні cleanNotes) + кнопка 1-клік копії для числових #кодів
@@ -233,7 +235,7 @@ function renderTaskCard(task, meta, nowInfo, kovcheg = null, activeSphere = 'У�
 
   const dragAttr = window.innerWidth > 720 ? ' draggable="true"' : '';
   return `
-    <article class="task-card${cardStateCls}"${dragAttr} data-row="${task.row}" data-priority="${escapeHtml(task.priority)}">
+    <article class="task-card${cardStateCls}"${dragAttr} data-row="${task.row}" data-priority="${escapeHtml(task.priority)}" data-sphere="${escapeHtml(task.sphere)}" data-status="${escapeHtml(task.status)}">
       <button type="button" class="task-check" data-action="toggle-done" data-row="${task.row}" aria-label="Перемкнути виконання">
         <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3.2L13 4.5"/></svg>
       </button>
@@ -241,6 +243,7 @@ function renderTaskCard(task, meta, nowInfo, kovcheg = null, activeSphere = 'У�
         <div class="task-title-row">
           <h3 class="task-title">${escapeHtml(task.task)}</h3>
           <div class="card-head-actions">
+            ${prioStarHtml}
             ${!task.done ? `<button type="button" class="pin-btn${meta.pinned ? ' is-active' : ''}" data-action="toggle-pin" data-row="${task.row}" title="${meta.pinned ? 'Відкріпити згори' : 'Закріпити згори колонки'}" aria-label="Закріпити">
               <svg viewBox="0 0 16 16" width="13" height="13" fill="${meta.pinned ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.6"><path d="M9.8 2.2l4 4-1.6 1.6-.9-.9-2.5 2.5.4 2.6-1.2 1.2L5.2 10.4 2.2 13.4l-.6-.6 3-3L1.8 7l1.2-1.2 2.6.4 2.5-2.5-.9-.9 1.6-1.6z"/></svg>
             </button>` : ''}
@@ -255,6 +258,7 @@ function renderTaskCard(task, meta, nowInfo, kovcheg = null, activeSphere = 'У�
         ${checklistHtml}
         ${tagsHtml ? `<div class="card-tags-row">${tagsHtml}</div>` : ''}
         <div class="task-meta">
+          ${xpHtml}
           ${sphereHtml}
           ${starHtml}
           ${dlHtml}
@@ -369,6 +373,12 @@ export function renderAll(state) {
     bannerSlot.hidden = state.activeView !== 'board';
     if (state.activeView === 'board') bannerSlot.innerHTML = renderFocusBanner(state, nowInfo);
   }
+  const orbsSlot = $('boardOrbsSlot');
+  if (orbsSlot) {
+    orbsSlot.hidden = state.activeView !== 'board';
+    if (state.activeView === 'board') orbsSlot.innerHTML = renderBoardOrbsStrip(state, nowInfo);
+  }
+  updateTopbarXpPill(state.kovcheg);
 
   syncMobileChrome(state, {
     activeCount: active.length,
@@ -435,7 +445,7 @@ export function renderAll(state) {
       ? `<button type="button" class="col-more-btn${isExpanded ? ' is-expanded' : ''}" data-action="toggle-col-expand" data-status="${escapeHtml(status)}">${isExpanded ? `Згорнути (${colTasks.length})` : `Показати ще ${hiddenCount}`}</button>`
       : '';
     const cardsHtml = visibleTasks.length
-      ? `<div class="task-list">${visibleTasks.map((t) => renderTaskCard(t, metaMap.get(t.row), nowInfo, state.kovcheg, state.activeSphere)).join('')}${collapseBtnHtml}</div>`
+      ? `<div class="task-list">${visibleTasks.map((t) => renderTaskCard(t, metaMap.get(t.row), nowInfo, state.kovcheg, state.activeSphere, state.journal)).join('')}${collapseBtnHtml}</div>`
       : renderEmptyColumn(status, state);
     const doneDrawerCls = isDoneCol ? ` column-done-drawer${state.showDoneDesktop ? '' : ' is-collapsed'}` : '';
     const mobileDoneBar = isDoneCol && colTasks.length > 0
