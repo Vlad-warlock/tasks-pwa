@@ -8,6 +8,8 @@ import {
   showGrimoireLevelUpBanner
 } from '../js/grimoire-ui.js';
 import { normalizeKovchegState } from '../js/kovcheg-store.js';
+import { createDefaultRules, migrateLegacyHabitsToRules } from '../js/rules-store.js';
+import { getInitialView } from '../js/stealth-shell.js';
 import { renderJournalTrendCard, renderTagDonutCard } from '../js/analytics.js';
 import { renderDashboardView } from '../js/views.js';
 
@@ -27,6 +29,8 @@ test('grimoire-ui: computeTaskXpPreview respects priority, building bonus and ta
     kov, emptyJournal, today
   );
   assert.equal(high.statKey, 'finance');
+  assert.equal(high.statName, 'Фінанси');
+  assert.equal(high.sphereHint, 'Крипта');
   assert.equal(high.xp, 35);
 
   const low = computeTaskXpPreview(
@@ -183,4 +187,26 @@ test('grimoire-polish: updateTopbarXpPill renders XP popover & showGrimoireLevel
     globalThis.document = prevDoc;
     globalThis.setTimeout = prevSetTimeout;
   }
+});
+
+test('v4.2: migrateLegacyHabitsToRules merges habits preserving streaks & getInitialView defaults to board', () => {
+  const rules = createDefaultRules();
+  const journal = {
+    habits: [
+      { id: 'rule_r_sleep', name: 'Спати 7 год 30 хв', active: true },
+      { id: 'h_custom', name: 'Контрастний душ', active: true },
+      { id: 'h_dup', name: 'Ранкова зарядка', active: true }
+    ],
+    entries: {
+      '2026-12-27': { date: '2026-12-27', doneHabits: ['h_custom', 'h_dup'] }
+    }
+  };
+  assert.equal(migrateLegacyHabitsToRules(rules, journal), true);
+  assert.ok(rules.items.some((r) => r.title === 'Контрастний душ' && r.type === 'Звичка'));
+  const migratedRule = rules.items.find((r) => r.title === 'Контрастний душ');
+  const migratedHabitId = `rule_${migratedRule.id}`;
+  assert.ok(journal.habits.every((h) => h.id.startsWith('rule_')));
+  assert.ok(journal.entries['2026-12-27'].doneHabits.includes(migratedHabitId));
+  assert.ok(journal.entries['2026-12-27'].doneHabits.includes('rule_r_workout'));
+  assert.equal(getInitialView(null), 'board');
 });

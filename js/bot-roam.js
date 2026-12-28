@@ -191,7 +191,7 @@ export function refreshBotRadar(state = appCtx?.state) {
     <div class="radar-body">${bodyHtml}</div>
     <div class="radar-foot">
       <button type="button" class="radar-foot-link" data-radar-act="open-day">${escapeHtml(habitsLabel)}</button>
-      <button type="button" class="radar-foot-ai" data-radar-act="open-ai">Штурман</button>
+      <button type="button" class="radar-foot-ai" data-radar-act="open-ai">ШІ-Асистент</button>
     </div>`;
 }
 

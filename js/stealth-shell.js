@@ -1,11 +1,9 @@
-import { initArkScene, setArkSceneMode, getArkSceneMode, syncArkSceneState } from './ark-scene.js';
 import { updateTopbarXpPill, initGrimoirePointerTracker } from './grimoire-ui.js';
 
 const STORAGE_SB_COLLAPSED = 'tasks_pwa_sb_collapsed';
 const STORAGE_THEME_MODE = 'tasks_pwa_theme_mode_v3';
 const STORAGE_LAST_VIEW = 'tasks_pwa_last_view';
 const VALID_VIEWS = ['day', 'board', 'planning', 'rules', 'calendar', 'dashboard', 'kovcheg'];
-const BG3D_LABELS = { live: '3D: Живий', dim: '3D: Тихий', off: '3D: Вимк' };
 
 export function getInitialView(urlViewParam) {
   if (VALID_VIEWS.includes(urlViewParam)) return urlViewParam;
@@ -13,7 +11,7 @@ export function getInitialView(urlViewParam) {
     const saved = localStorage.getItem(STORAGE_LAST_VIEW);
     if (VALID_VIEWS.includes(saved)) return saved;
   } catch (_) {}
-  return 'kovcheg';
+  return 'board';
 }
 
 function saveLastView(view) {
@@ -67,16 +65,6 @@ function applyThemeMode(mode) {
     btn.classList.toggle('is-active', btn.dataset.themePick === clean);
   });
   try { localStorage.setItem(STORAGE_THEME_MODE, clean); } catch (_) {}
-  syncArkSceneState({ themeMode: clean === 'eco' ? 'oled' : 'obsidian' });
-}
-
-function syncBg3dButton() {
-  const btn = $('btnSbBg3d');
-  if (!btn) return;
-  const mode = getArkSceneMode();
-  btn.textContent = BG3D_LABELS[mode] || '3D: Живий';
-  btn.classList.toggle('is-active', mode === 'live');
-  btn.classList.toggle('is-dim', mode === 'dim');
 }
 
 function hasWord(text, pattern) {
@@ -153,7 +141,6 @@ function openVoiceWithTarget(target) {
 
 export function initStealthShell() {
   document.body.classList.add('has-stealth-sidebar');
-  initArkScene();
   initGrimoirePointerTracker();
 
   let savedCollapsed = false;
@@ -165,7 +152,6 @@ export function initStealthShell() {
 
   applyCollapsed(savedCollapsed);
   applyThemeMode(savedTheme);
-  syncBg3dButton();
 
   $('btnSbCollapse')?.addEventListener('click', () => {
     applyCollapsed(!document.body.classList.contains('sidebar-collapsed'));
@@ -179,12 +165,6 @@ export function initStealthShell() {
   $('mobileMoreThemes')?.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-theme-pick]');
     if (btn) applyThemeMode(btn.dataset.themePick);
-  });
-  $('btnSbBg3d')?.addEventListener('click', () => {
-    const order = ['live', 'dim', 'off'];
-    const next = order[(order.indexOf(getArkSceneMode()) + 1) % order.length];
-    setArkSceneMode(next);
-    syncBg3dButton();
   });
 
   $('stealthSidebar')?.addEventListener('click', (e) => {
@@ -211,9 +191,11 @@ export function initStealthShell() {
     e.stopPropagation();
     $('btnTimers')?.click();
   });
-  $('btnSbVoice')?.addEventListener('click', () => openVoiceWithTarget('auto'));
+  $('btnSbQuickObsidian')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    openVoiceWithTarget('obsidian');
+  });
   $('btnMobileVoiceCenter')?.addEventListener('click', () => openVoiceWithTarget('auto'));
-  $('btnSbObsidian')?.addEventListener('click', () => openVoiceWithTarget('obsidian'));
 
   $('aiTargetSelect')?.addEventListener('change', (e) => {
     setAiTarget(e.target.value, true);
@@ -257,29 +239,15 @@ export function initStealthShell() {
 
 export function syncStealthShell(state) {
   if (!state) return;
-  const view = state.activeView || 'kovcheg';
+  const view = state.activeView || 'board';
   const sphere = state.activeSphere || 'Усі';
   document.body.dataset.activeView = view;
   saveLastView(view);
-  const isWorld3d = view === 'kovcheg' && (state.kovchegUi?.subtab || 'world') === 'world';
-  const curTheme = document.body.dataset.themeMode === 'eco' ? 'oled' : 'obsidian';
-  syncArkSceneState({
-    activeView: view,
-    interactive: isWorld3d,
-    selectedStat: state.kovchegUi?.selectedStat || 'discipline',
-    themeMode: curTheme,
-    hasStorm: Number($('statOverdue')?.textContent || 0) > 0,
-    hasActiveIsland: (state.kovcheg?.islands || []).some((i) => i && i.status === 'active')
-  });
   updateTopbarXpPill(state.kovcheg);
 
   document.querySelectorAll('#stealthSidebar [data-sb-view]').forEach((btn) => {
     btn.classList.toggle('is-active', btn.dataset.sbView === view);
   });
-  if (['rules', 'dashboard', 'kovcheg'].includes(view)) {
-    const more = $('sbMoreGroup');
-    if (more && !more.open) more.open = true;
-  }
   document.querySelectorAll('#stealthSidebar [data-sb-sphere]').forEach((btn) => {
     btn.classList.toggle('is-active', btn.dataset.sbSphere === sphere);
   });
@@ -306,8 +274,11 @@ export function syncStealthShell(state) {
     planCnt.textContent = String(activePlans);
   }
 
-  const obsSub = $('sbObsSub');
-  if (obsSub) {
-    obsSub.textContent = state.obsidian?.hasToken ? 'Inbox ✓ · + Нотатка' : 'Inbox · + Нотатка';
+  const obsBtn = $('btnSbQuickObsidian');
+  if (obsBtn) {
+    obsBtn.classList.toggle('is-connected', Boolean(state.obsidian?.hasToken));
+    obsBtn.title = state.obsidian?.hasToken
+      ? 'Obsidian Inbox підключено · + Швидка нотатка'
+      : 'Швидка нотатка в Obsidian Inbox';
   }
 }

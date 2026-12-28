@@ -159,13 +159,7 @@ export function createKovchegController({ board, state, render, saveCache, saveK
       return true;
     }
     if (act === 'rm-toggle-sky-fs') {
-      const isMobileViewport = typeof window !== 'undefined' && window.innerWidth <= 768;
-      if (isMobileViewport) {
-        state.kovchegUi.subtab = 'horizons';
-        state.kovchegUi.skyFullscreen = false;
-      } else {
-        state.kovchegUi.skyFullscreen = !state.kovchegUi.skyFullscreen;
-      }
+      state.kovchegUi.skyFullscreen = !state.kovchegUi.skyFullscreen;
       render();
       if (typeof window !== 'undefined') requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
       return true;
@@ -213,9 +207,8 @@ export function createKovchegController({ board, state, render, saveCache, saveK
 
   function afterRender() {
     const isSkyActive = state.activeView === 'kovcheg' && state.kovchegUi?.subtab !== 'horizons';
-    const isMobileViewport = typeof window !== 'undefined' && window.innerWidth <= 768;
     if (typeof document !== 'undefined') {
-      document.body.classList.toggle('is-sky-fullscreen', Boolean(isSkyActive && (state.kovchegUi?.skyFullscreen || isMobileViewport)));
+      document.body.classList.toggle('is-sky-fullscreen', Boolean(isSkyActive && state.kovchegUi?.skyFullscreen));
     }
     if (!isSkyActive) {
       unmountSkyrimSky();

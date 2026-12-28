@@ -29,9 +29,9 @@ function formatGroupLabel(dateStr, todayStr) {
   return { text: `${b.dayNum} ${b.month}, ${b.wd}`, cls: '' };
 }
 
-export function renderNextEventCard(state, nowInfo) {
+export function renderNextEventCard(state, nowInfo, excludeRow = null) {
   const upcoming = (state.tasks || [])
-    .filter((t) => !t.done && t.deadline && t.time && t.deadline >= nowInfo.date)
+    .filter((t) => !t.done && t.deadline && t.time && t.deadline >= nowInfo.date && (excludeRow == null || t.row !== excludeRow))
     .filter((t) => t.deadline > nowInfo.date || t.time >= (nowInfo.time || '00:00'))
     .sort((a, b) => `${a.deadline} ${a.time}`.localeCompare(`${b.deadline} ${b.time}`));
 

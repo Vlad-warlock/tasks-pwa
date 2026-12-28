@@ -24,7 +24,7 @@ function scoreGlassTask(t, dateStr) {
   return `${overdueOrToday}_${inFocus}_${prio}_${dl}_${String(t.row).padStart(6, '0')}`;
 }
 
-function pickGlassTask(state, dateStr) {
+export function pickGlassTask(state, dateStr) {
   const active = (state.tasks || []).filter((t) => !t.done);
   if (!active.length) return null;
   const skipped = new Set(Array.isArray(state.dayGlassSkipped) ? state.dayGlassSkipped : []);

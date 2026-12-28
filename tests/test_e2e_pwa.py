@@ -174,7 +174,6 @@ class TestPwaE2E(unittest.TestCase):
                 if tab.is_visible():
                     tab.click()
                 else:
-                    page.evaluate("() => { const d = document.getElementById('sbMoreGroup'); if (d) d.open = true; }")
                     page.locator(f'#stealthSidebar [data-sb-view="{view}"]').click()
                 page.wait_for_timeout(150)
 
@@ -225,7 +224,8 @@ class TestPwaE2E(unittest.TestCase):
             self.assertIsNone(page.evaluate("window.__xss"))
             self.assertIn(xss_title, page.locator("#board").inner_text())
 
-            # Reload (F5) and verify persistence from server/cache
+            # Reload (F5) after queue flushes and verify persistence from server/cache
+            page.wait_for_function("() => JSON.parse(localStorage.getItem('tasks_pwa_queue_v1') || '[]').length === 0")
             page.reload(wait_until="load")
             page.wait_for_selector("#board .task-card", timeout=10000)
             self.assertIn(xss_title, page.locator("#board").inner_text())
@@ -371,14 +371,11 @@ class TestPwaE2E(unittest.TestCase):
     def test_board_quick_focus_and_sidebar_order(self):
         ctx, page, mock, _, page_err, _ = self._new_app_page()
         try:
-            top_views = page.evaluate(
-                "() => Array.from(document.querySelectorAll('#stealthSidebar > .sb-group > .sb-item[data-sb-view]')).map(el => el.dataset.sbView)"
+            nav_views = page.evaluate(
+                "() => Array.from(document.querySelectorAll('#stealthSidebar [data-sb-view]')).map(el => el.dataset.sbView)"
             )
-            more_views = page.evaluate(
-                "() => Array.from(document.querySelectorAll('#sbMoreGroup [data-sb-view]')).map(el => el.dataset.sbView)"
-            )
-            self.assertEqual(top_views, ["day", "board", "planning", "calendar"])
-            self.assertEqual(more_views, ["rules", "dashboard", "kovcheg"])
+            self.assertEqual(nav_views, ["day", "board", "planning", "calendar", "rules", "dashboard", "kovcheg"])
+            self.assertEqual(page.locator("#sbMoreGroup").count(), 0)
 
             # 1-click quick-focus toggles card between Фокус and Short without opening modal
             card = page.locator('#board .column[data-column="Фокус"] .task-card').first
@@ -462,32 +459,38 @@ class TestPwaE2E(unittest.TestCase):
     def test_grimoire_phase2_views_and_modals(self):
         ctx, page, _, console_err, page_err, bad_resp = self._new_app_page()
         try:
+            xp_text = page.locator("#board .task-card .badge-xp").first.inner_text()
+            self.assertIn("XP ·", xp_text)
+
             page.locator("#board .task-card .task-check").first.click()
             page.wait_for_timeout(120)
-            page.evaluate("() => { const d = document.getElementById('sbMoreGroup'); if (d) d.open = true; }")
             page.locator('#stealthSidebar [data-sb-view="dashboard"]').click()
             page.wait_for_selector(".dash-sphere-orb svg", timeout=5000)
             self.assertEqual(page.locator(".dash-sphere-orb svg").count(), 3)
             self.assertEqual(page.locator(".dash-donut-svg .obs-donut-ring").count(), 2)
 
-            for view, sel in (("calendar", ".cal-grid"), ("planning", ".plan-composer"), ("rules", ".rules-head"), ("kovcheg", ".kov-header")):
+            page.locator('#stealthSidebar [data-sb-view="day"]').click()
+            page.wait_for_selector(".day-plan-grid", timeout=5000)
+            self.assertEqual(page.locator(".day-sphere-balance").count(), 0)
+            page.locator('[data-action="open-rules-habits"]').click()
+            page.wait_for_selector(".rules-head", timeout=5000)
+            self.assertEqual(page.evaluate("() => document.getElementById('board')?.dataset.viewMode"), "rules")
+            for view, sel in (("calendar", ".cal-grid"), ("planning", ".plan-composer"), ("kovcheg", ".kov-header")):
                 page.locator(f'#stealthSidebar [data-sb-view="{view}"]').click()
                 page.wait_for_selector(sel, timeout=5000)
-
-            page.click("#btnTopAdd")
-            page.wait_for_selector("#taskModal:not([hidden])")
-            page.click('#taskModal [data-close="taskModal"]')
-            page.click("#btnSbCmdk")
-            page.wait_for_selector("#cmdkModal:not([hidden])")
-            page.keyboard.press("Escape")
-
+            page.click("#btnSbSettings")
+            page.wait_for_selector("#settingsModal:not([hidden])")
+            page.click('#settingsTabs [data-settings-tab="integrations"]')
+            self.assertFalse(page.locator('#settingsForm [data-settings-panel="integrations"]').is_hidden())
+            page.click('#settingsTabs [data-settings-tab="appearance"]')
+            self.assertFalse(page.locator('#settingsForm [data-settings-panel="appearance"]').is_hidden())
+            page.click('#settingsModal [data-close="settingsModal"]')
             page.set_viewport_size({"width": 375, "height": 812})
-            page.locator('[data-action="rm-toggle-sky-fs"]').click()
+            page.wait_for_selector(".kov-header", timeout=5000)
+            page.locator('[data-action="kov-subtab"][data-sub="horizons"]').click()
             page.wait_for_selector(".rm-horizons-grid", timeout=5000)
             self.assertLessEqual(page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth"), 1)
-            self.assertEqual(console_err, [])
-            self.assertEqual(page_err, [])
-            self.assertEqual(bad_resp, [])
+            self.assertEqual((console_err, page_err, bad_resp), ([], [], []))
         finally:
             ctx.close()
 

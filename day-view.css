@@ -1685,6 +1685,29 @@ body[data-bg3d-mode="off"] .day-card {
 }
 .jrn-matrix-sheet-body .day-matrix-card > summary { display: none; }
 
+.day-plan-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.day-plan-main,
+.day-plan-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .day-plan-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
+    gap: 12px;
+    align-items: start;
+  }
+}
+
 @media (max-width: 960px) {
   .jrn-mobile-tabs { display: grid; }
   .jrn-layout { grid-template-columns: 1fr; }

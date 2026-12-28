@@ -218,3 +218,59 @@ export function syncRulesToJournalHabits(rules, journal) {
   if (changed) journal.habits = next;
   return changed;
 }
+
+export function migrateLegacyHabitsToRules(rules, journal) {
+  if (!rules || !Array.isArray(rules.items) || !journal || !Array.isArray(journal.habits)) return false;
+  const legacy = journal.habits.filter((h) => h && !String(h.id || '').startsWith('rule_'));
+  if (!legacy.length) return syncRulesToJournalHabits(rules, journal);
+
+  const idMap = new Map();
+  const usedIds = new Set(rules.items.map((r) => r.id));
+  for (const h of legacy) {
+    const cleanTitle = String(h.name || '').trim().slice(0, 140);
+    if (!cleanTitle) continue;
+    let targetRule = rules.items.find(
+      (r) => r.type === 'Звичка' && String(r.title || '').trim().toLowerCase() === cleanTitle.toLowerCase()
+    );
+    if (!targetRule) {
+      const slug = String(h.id || 'hab').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 18) || 'hab';
+      let nextId = `mig_${slug}`;
+      let seq = 2;
+      while (usedIds.has(nextId)) nextId = `mig_${slug}_${seq++}`;
+      usedIds.add(nextId);
+      const cat = rules.categories?.[0] || DEFAULT_RULE_CATEGORIES[0];
+      targetRule = {
+        id: nextId,
+        category: cat,
+        type: 'Звичка',
+        title: cleanTitle,
+        time: '',
+        trigger: '',
+        status: h.active === false ? 'Пауза' : 'База',
+        remind: false,
+        note: '',
+        eventId: ''
+      };
+      rules.items.push(targetRule);
+    }
+    idMap.set(h.id, getRuleHabitId(targetRule.id));
+  }
+
+  for (const entry of Object.values(journal.entries || {})) {
+    if (!entry || !Array.isArray(entry.doneHabits) || !entry.doneHabits.length) continue;
+    const remapped = [];
+    const seen = new Set();
+    for (const hid of entry.doneHabits) {
+      const nextHid = idMap.get(hid) || hid;
+      if (!seen.has(nextHid)) {
+        seen.add(nextHid);
+        remapped.push(nextHid);
+      }
+    }
+    entry.doneHabits = remapped;
+  }
+
+  journal.habits = journal.habits.filter((h) => h && String(h.id || '').startsWith('rule_'));
+  syncRulesToJournalHabits(rules, journal);
+  return true;
+}

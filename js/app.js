@@ -4,7 +4,7 @@ import {
   getOffsetDateStr, normalizeStatus, reconcileClientDoneStatus
 } from './utils.js';
 import { normalizeJournal, createDayEventController } from './day-view.js';
-import { STORAGE_RULES, normalizeRules, syncRulesToJournalHabits } from './rules-store.js';
+import { STORAGE_RULES, normalizeRules, syncRulesToJournalHabits, migrateLegacyHabitsToRules } from './rules-store.js';
 import { createRulesController } from './rules-view.js';
 import { STORAGE_PLANNING, normalizePlanningState } from './planning-store.js';
 import { createPlanningController } from './planning-view.js';
@@ -30,7 +30,6 @@ import { rescheduleOverdueToToday } from './day-timeline.js';
 import { initStealthShell, syncStealthShell, getInitialView } from './stealth-shell.js';
 import { bindBoardOrbsSlot } from './grimoire-ui.js';
 import { createWeeklyReviewController } from './weekly-review.js';
-import { unmountGreenhouseFx } from './greenhouse-fx.js';
 const $ = (id) => document.getElementById(id);
 const nowInit = new Date();
 const initViewParam = new URLSearchParams(window.location.search).get('view');
@@ -79,7 +78,7 @@ const saveJournalCache = () => saveJson(STORAGE_JOURNAL, state.journal);
 const saveRulesCache = () => saveJson(STORAGE_RULES, state.rules);
 const savePlanningCache = () => saveJson(STORAGE_PLANNING, state.planning);
 const saveKovchegCache = () => saveJson(STORAGE_KOVCHEG, state.kovcheg);
-const render = () => { renderAll(state); updateVoiceFabBadge(state); refreshBotRadar(state); syncStealthShell(state); unmountGreenhouseFx(); kovCtrlRef?.afterRender?.(); if (state.activeView === 'planning') { planCtrlRef?.loadFromServer(false); planCtrlRef?.afterRender?.(); } };
+const render = () => { renderAll(state); updateVoiceFabBadge(state); refreshBotRadar(state); syncStealthShell(state); kovCtrlRef?.afterRender?.(); if (state.activeView === 'planning') { planCtrlRef?.loadFromServer(false); planCtrlRef?.afterRender?.(); } };
 const isEditingInBoard = () => Boolean(document.activeElement && $('board')?.contains(document.activeElement) && document.activeElement.closest('input, textarea, select, [contenteditable="true"]'));
 const safeBackgroundRender = () => { if (isEditingInBoard()) { deferredRender = true; return; } deferredRender = false; render(); };
 const findTaskByRow = (row) => state.tasks.find((t) => t.row === Number(row));
@@ -157,7 +156,7 @@ async function refreshFromServer(silent = false) {
       state.tasks = fresh;
       if (Array.isArray(archived)) state.archivedTasks = archived;
       if (journal && !busy) { state.journal = normalizeJournal(journal); saveJournalCache(); }
-      if (rules && rules.items?.length) { state.rules = normalizeRules(rules); syncRulesToJournalHabits(state.rules, state.journal); saveRulesCache(); saveJournalCache(); }
+      if (rules && rules.items?.length) { state.rules = normalizeRules(rules); migrateLegacyHabitsToRules(state.rules, state.journal); syncRulesToJournalHabits(state.rules, state.journal); saveRulesCache(); saveJournalCache(); }
       if (kovcheg) { state.kovcheg = mergeKovchegState(state.kovcheg, kovcheg); saveKovchegCache(); }
       state.lastSyncAt = Date.now();
       saveCache();
@@ -478,7 +477,7 @@ function init() {
     if (cached.telegram) state.telegram = cached.telegram; if (cached.obsidian) state.obsidian = cached.obsidian;
   }
   if (hasValidConfig(state.config) && state.tasks.length === 0) state.isInitialLoading = true;
-  syncRulesToJournalHabits(state.rules, state.journal);
+  if (migrateLegacyHabitsToRules(state.rules, state.journal)) { saveRulesCache(); saveJournalCache(); }
   bindEvents(); render();
 
   if ('serviceWorker' in navigator) {

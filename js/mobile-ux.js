@@ -245,7 +245,11 @@ export function initMobileUx({ state, render, dayCtrl, openModal, closeModal, cl
     if (actBtn) {
       audioFx.playClick();
       closeModal('mobileMoreModal');
-      const actMap = { settings: 'btnSettings', refresh: 'btnRefresh', timers: 'btnTimers', obsidian: 'btnSbObsidian' };
+      if (actBtn.dataset.moreAction === 'obsidian') {
+        window.dispatchEvent(new CustomEvent('stealth-open-voice', { detail: { target: 'obsidian' } }));
+        return;
+      }
+      const actMap = { settings: 'btnSettings', refresh: 'btnRefresh', timers: 'btnTimers' };
       $(actMap[actBtn.dataset.moreAction])?.click();
     }
   });

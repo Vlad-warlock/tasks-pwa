@@ -143,9 +143,9 @@ export function renderRoadmapMapTab(state, kov, ark) {
   const stepAct = isZoom ? 'rm-step-horizon' : 'rm-step-sphere';
 
   const isMobileViewport = typeof window !== 'undefined' && window.innerWidth <= 768;
-  const isFs = Boolean(ui.skyFullscreen || isMobileViewport);
-  const fsBtnCls = isMobileViewport ? 'sky-mode-btn sky-fs-exit-btn' : `sky-mode-btn sky-sound-btn${isFs ? ' is-active' : ''}`;
-  const fsBtnText = isMobileViewport ? '← Вийти' : (isFs ? '✕' : '⛶');
+  const isFs = Boolean(ui.skyFullscreen);
+  const fsBtnCls = `sky-mode-btn sky-sound-btn${isFs ? ' is-active' : ''}`;
+  const fsBtnText = isFs ? '✕' : '⛶';
   return `
     <section class="sky-shell${collapsed ? ' is-collapsed' : ''}${isFs ? ' is-fullscreen' : ''}" style="--st-color:${st.color}">
       <div class="sky-viewport">
@@ -202,7 +202,7 @@ export function renderRoadmapMapTab(state, kov, ark) {
           </div>
           <button type="button" class="sky-collapse-btn" data-action="rm-toggle-inspector" title="Згорнути панель і милуватись космосом" aria-label="Згорнути інспектор">»</button>
         </div>
-        <div class="rm-insp-sources">Джерела XP: ${escapeHtml(st.sources)}</div>
+        <div class="rm-insp-sources"><span class="badge badge-sphere" data-sphere="${escapeHtml(st.sphereHint)}">${escapeHtml(st.sphereHint)}</span> Джерела XP: ${escapeHtml(st.sources)}</div>
 
         ${renderHorizonTabsBar(horizons, selectedHorizon, rm[selectedStat], Boolean(ui.horizonPickerOpen))}
 
@@ -242,6 +242,7 @@ export function renderRoadmapHorizonsTab(state, kov) {
           <div class="rm-sphere-title">
             ${renderMiniConstellation(st.key, kov, horizons, 30)}
             <h3 class="kov-card-title">${escapeHtml(st.name)}</h3>
+            <span class="badge badge-sphere" data-sphere="${escapeHtml(st.sphereHint)}">${escapeHtml(st.sphereHint)}</span>
             <span class="rm-hcard-lvl tabular">Рів. ${prog.level}</span>
           </div>
           <button type="button" class="pill-btn rm-ai-mini" data-action="rm-ai-decompose" data-stat="${escapeHtml(st.key)}"${isBusy ? ' disabled' : ''}>${isBusy ? 'ШІ…' : 'Розкласти ШІ'}</button>

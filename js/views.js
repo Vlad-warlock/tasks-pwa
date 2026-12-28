@@ -300,24 +300,6 @@ export function renderDashboardView(allTasks, state, nowInfo) {
       </div>`;
   }).join('');
 
-  const upcoming = active
-    .filter((t) => Boolean(t.deadline))
-    .sort((a, b) => (a.deadline + (a.time || '99:99')).localeCompare(b.deadline + (b.time || '99:99')))
-    .slice(0, 6);
-
-  const upcomingHtml = upcoming.length
-    ? upcoming.map((t) => {
-      const dl = getDeadlineInfo(t, nowInfo);
-      const cls = dl.overdue ? ' is-overdue' : dl.urgent ? ' is-urgent' : '';
-      return `
-        <button type="button" class="dash-upcoming-item" data-action="open-task" data-row="${t.row}">
-          <span class="badge badge-sphere" data-sphere="${escapeHtml(t.sphere)}">${escapeHtml(t.sphere)}</span>
-          <span class="dash-up-title">${escapeHtml(t.task)}</span>
-          <span class="badge badge-deadline${cls}">${escapeHtml(dl.label)}${dl.countdown ? ` · ${escapeHtml(dl.countdown)}` : ''}</span>
-        </button>`;
-    }).join('')
-    : '<p class="dash-empty">Немає активних задач із призначеним дедлайном.</p>';
-
   const journal = state.journal || createDefaultJournal();
   const archivedTasks = state.archivedTasks || [];
   const dashRange = state.dashRange || '14';
@@ -364,13 +346,7 @@ export function renderDashboardView(allTasks, state, nowInfo) {
 
           ${renderRecordsAndExtremesCard(journal, allTasks, archivedTasks)}
 
-          <div class="dash-bottom-grid">
-            ${renderMonthlySummaryCard(journal, allTasks, archivedTasks, nowInfo.date)}
-            <div class="dash-card">
-              <h3 class="dash-section-title">Найближчі та прострочені дедлайни</h3>
-              <div class="dash-upcoming-list">${upcomingHtml}</div>
-            </div>
-          </div>
+          ${renderMonthlySummaryCard(journal, allTasks, archivedTasks, nowInfo.date)}
         </div>
       </details>
     </div>`;

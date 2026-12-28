@@ -21,8 +21,6 @@ import { renderDayView, renderFocusBanner } from './day-view.js';
 import { renderRulesView } from './rules-view.js';
 import { renderPlanningView } from './planning-view.js';
 import { renderKovchegView } from './kovcheg-view.js';
-import { mountKovcheg3d, cleanupKovcheg3d } from './kovcheg-3d.js';
-import { setArkWorldSelectionHandler } from './ark-scene.js';
 import { updateSidebarArkBadge } from './kovcheg-bridge.js';
 import { computeTaskXpPreview, renderStarlightChecklist, renderBoardOrbsStrip, updateTopbarXpPill } from './grimoire-ui.js';
 import { syncMobileChrome } from './mobile-ux.js';
@@ -191,8 +189,9 @@ function renderTaskCard(task, meta, nowInfo, kovcheg = null, activeSphere = 'У�
   const doneChecks = meta.checklist.filter((c) => c.done).length;
   const checklistHtml = renderStarlightChecklist(doneChecks, totalChecks);
   const xpPreview = !task.done ? computeTaskXpPreview(task, kovcheg, journal, nowInfo.date) : null;
+  const xpTitle = xpPreview ? `Нагорода піде в сузірʼя «${xpPreview.statName}» (${xpPreview.sphereHint})` : '';
   const xpHtml = xpPreview
-    ? `<span class="badge badge-xp" style="--xp-c:${escapeHtml(xpPreview.color)}" title="Нагорода за виконання">+${xpPreview.xp} XP</span>`
+    ? `<span class="badge badge-xp" style="--xp-c:${escapeHtml(xpPreview.color)}" title="${escapeHtml(xpTitle)}">+${xpPreview.xp} XP · ${escapeHtml(xpPreview.statName)}</span>`
     : '';
   const prioStarHtml = !task.done && task.priority !== 'Низький'
     ? `<span class="card-prio-star" data-prio="${escapeHtml(task.priority)}" aria-hidden="true">✦</span>`
@@ -414,15 +413,8 @@ export function renderAll(state) {
   }
   if (state.activeView === 'kovcheg') {
     board.innerHTML = renderKovchegView(state, nowInfo);
-    const onPick = (statKey) => {
-      board.querySelector(`[data-action="kov-select-stat"][data-stat="${statKey}"]`)?.click();
-    };
-    setArkWorldSelectionHandler(onPick);
-    mountKovcheg3d(board, state, onPick);
     return;
   }
-  setArkWorldSelectionHandler(null);
-  cleanupKovcheg3d();
 
   if (state.isInitialLoading && state.tasks.length === 0) {
     board.innerHTML = STATUS_COLUMNS.map((st) => renderSkeletonColumn(st, st === state.activeStatus)).join('');

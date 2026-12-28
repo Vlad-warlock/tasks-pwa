@@ -4,8 +4,8 @@ import { audioFx } from './fx.js';
 import { renderRitualCarryBtn, renderDayTimelineCard } from './day-timeline.js';
 import { runDayDiaryAnalysis, clearDayDiaryAnalysis, toggleDayDiaryDictation, formatDayLabel } from './day-diary.js';
 import { renderJournalWorkspace } from './day-journal.js';
-import { renderDayGlassCard, renderDayCyclesCard, handleDayGlassAction } from './day-glass.js';
-import { renderNextEventCard, renderUpcomingDeadlinesCard, renderSphereBalanceCard, handleDayFeedAction, handleQuickNoteSubmit } from './day-feed.js';
+import { renderDayGlassCard, renderDayCyclesCard, pickGlassTask, handleDayGlassAction } from './day-glass.js';
+import { renderNextEventCard, renderUpcomingDeadlinesCard, handleDayFeedAction, handleQuickNoteSubmit } from './day-feed.js';
 import { shouldShowWeeklyReminder } from './weekly-review.js';
 import {
   DEFAULT_HABITS,
@@ -16,10 +16,6 @@ import {
   updateDayEntryFields,
   updateMonthFocus,
   updateMonthReview,
-  addCustomHabit,
-  renameCustomHabit,
-  toggleHabitActive,
-  removeCustomHabit,
   computeHabitStreak,
   computeJournalStats
 } from './journal-store.js';
@@ -64,33 +60,11 @@ export function renderDayView(state, nowInfo) {
   const doneSet = new Set(entry.doneHabits || []);
   const doneCount = activeHabits.filter((h) => doneSet.has(h.id)).length;
 
-  const editorHtml = state.dayEditHabits
-    ? `
-      <div class="habit-editor">
-        ${journal.habits.map((h) => {
-          const isArmed = state.dayConfirmDeleteHabitId === h.id;
-          return `
-          <div class="habit-edit-row">
-            <input type="text" class="habit-rename-input" data-habit-rename="${escapeHtml(h.id)}" value="${escapeHtml(h.name)}" maxlength="60" aria-label="Назва звички">
-            <button type="button" class="btn btn-ghost habit-vis-btn" data-action="toggle-habit-active" data-habit-id="${escapeHtml(h.id)}">
-              ${h.active !== false ? 'Сховати' : 'Показати'}
-            </button>
-            <button type="button" class="btn btn-ghost habit-del-btn${isArmed ? ' is-armed' : ''}" data-action="delete-habit" data-habit-id="${escapeHtml(h.id)}" aria-label="${isArmed ? 'Підтвердити видалення' : 'Видалити звичку'}" title="Видалити звичку">
-              ${isArmed ? 'Точно?' : '&times;'}
-            </button>
-          </div>`;
-        }).join('')}
-        <form class="habit-add-form">
-          <input type="text" name="habitName" placeholder="Нова звичка..." maxlength="60" autocomplete="off">
-          <button type="submit" class="btn btn-primary">Додати</button>
-        </form>
-      </div>`
-    : '';
-
-  const habitsListHtml = activeHabits.map((h) => {
-    const isDone = doneSet.has(h.id);
-    const streak = computeHabitStreak(journal.entries, h.id, nowInfo.date);
-    return `
+  const habitsListHtml = activeHabits.length
+    ? activeHabits.map((h) => {
+      const isDone = doneSet.has(h.id);
+      const streak = computeHabitStreak(journal.entries, h.id, nowInfo.date);
+      return `
       <button type="button" class="habit-row${isDone ? ' is-done' : ''}" data-action="toggle-habit" data-habit-id="${escapeHtml(h.id)}" aria-pressed="${isDone}">
         <span class="habit-check" aria-hidden="true">
           <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3.2L13 4.5"/></svg>
@@ -98,10 +72,12 @@ export function renderDayView(state, nowInfo) {
         <span class="habit-name">${escapeHtml(h.name)}</span>
         <span class="habit-streak${streak >= 3 ? ' is-hot' : streak === 0 ? ' is-zero' : ''}">${streak > 0 ? `🔥 ${streak} дн` : '0 дн'}</span>
       </button>`;
-  }).join('');
+    }).join('')
+    : '<div class="empty-state is-compact"><p>Активних звичок поки немає.</p><button type="button" class="btn btn-secondary" data-action="open-rules-habits">Додати звичку в Правилах</button></div>';
 
   const openMap = state.mobileDayOpen || {};
   const subTab = state.daySubTab === 'journal' ? 'journal' : 'plan';
+  const glassTask = pickGlassTask(state, dateStr);
 
   const planSectionHtml = `
       <div class="day-focus-strip">
@@ -109,22 +85,24 @@ export function renderDayView(state, nowInfo) {
         <input type="text" id="dayFocusInput" data-day-field="focus" value="${escapeHtml(entry.focus)}" placeholder="Головна ціль на сьогодні…" autocomplete="off" aria-label="Фокус дня">
         ${renderRitualCarryBtn(state, dateStr, nowInfo)}
       </div>
-      ${renderNextEventCard(state, nowInfo)}
-      ${renderDayGlassCard(state, dateStr, nowInfo)}
-      ${renderUpcomingDeadlinesCard(state, dateStr, nowInfo)}
-      ${renderDayCyclesCard(state, nowInfo)}
-      <section class="day-card day-habits-card">
-        <div class="day-card-head">
-          <h3 class="day-card-title">Трекер звичок <span class="tab-badge">${doneCount}/${activeHabits.length}</span></h3>
-          <button type="button" class="pill-btn${state.dayEditHabits ? ' is-active' : ''}" data-action="toggle-habit-editor">
-            ${state.dayEditHabits ? 'Готово' : 'Налаштувати'}
-          </button>
+      ${renderNextEventCard(state, nowInfo, glassTask?.row ?? null)}
+      <div class="day-plan-grid">
+        <div class="day-plan-main">
+          ${renderDayGlassCard(state, dateStr, nowInfo)}
+          ${renderUpcomingDeadlinesCard(state, dateStr, nowInfo)}
+          ${renderDayTimelineCard(state, dateStr, nowInfo, Boolean(openMap.timeline))}
         </div>
-        ${editorHtml}
-        <div class="habits-list">${habitsListHtml}</div>
-      </section>
-      ${renderSphereBalanceCard(state, nowInfo, { entry, dateStr })}
-      ${renderDayTimelineCard(state, dateStr, nowInfo, Boolean(openMap.timeline))}`;
+        <div class="day-plan-side">
+          <section class="day-card day-habits-card">
+            <div class="day-card-head">
+              <h3 class="day-card-title">Трекер звичок <span class="tab-badge">${doneCount}/${activeHabits.length}</span></h3>
+              <button type="button" class="pill-btn" data-action="open-rules-habits" title="Додати або змінити звички в розділі «Правила»">У Правилах ⚙</button>
+            </div>
+            <div class="habits-list">${habitsListHtml}</div>
+          </section>
+          ${renderDayCyclesCard(state, nowInfo)}
+        </div>
+      </div>`;
 
   const journalSectionHtml = renderJournalWorkspace(state, nowInfo);
 
@@ -194,14 +172,7 @@ export function createDayEventController(board, appCtx) {
 
   board.addEventListener('submit', (e) => {
     const qForm = e.target.closest('.day-quick-note-form');
-    if (qForm) { e.preventDefault(); handleQuickNoteSubmit(qForm, { state, render, sendDay, onToast }); return; }
-    const habitForm = e.target.closest('.habit-add-form');
-    if (!habitForm) return;
-    e.preventDefault();
-    const inp = habitForm.querySelector('input[name="habitName"]');
-    if (inp && addCustomHabit(state.journal, inp.value)) {
-      inp.value = ''; saveJournal(); audioFx.playClick(); render(); sendMeta();
-    }
+    if (qForm) { e.preventDefault(); handleQuickNoteSubmit(qForm, { state, render, sendDay, onToast }); }
   });
 
   board.addEventListener('change', (e) => {
@@ -244,17 +215,10 @@ export function createDayEventController(board, appCtx) {
       }
       return;
     }
-    const renameInp = e.target.closest('[data-habit-rename]');
-    if (renameInp && renameCustomHabit(state.journal, renameInp.dataset.habitRename, renameInp.value)) {
-      saveJournal();
-      setDaySaveHint('Збереження…', 'saving');
-      clearTimeout(metaTimer);
-      metaTimer = setTimeout(() => { metaTimer = null; sendMeta(); }, AUTOSAVE_DEBOUNCE_MS);
-    }
   });
 
   board.addEventListener('focusout', (e) => {
-    if (e.target.closest('[data-day-field], [data-habit-rename]')) flush();
+    if (e.target.closest('[data-day-field]')) flush();
   });
 
   document.addEventListener('keydown', (e) => {
@@ -324,24 +288,14 @@ export function createDayEventController(board, appCtx) {
       saveJournal(); audioFx.playClick(); render();
       return sendDay(state.dayDate);
     }
-    if (act === 'toggle-habit-editor') { state.dayEditHabits = !state.dayEditHabits; state.dayConfirmDeleteHabitId = null; audioFx.playClick(); return render(); }
-    if (act === 'toggle-habit-active') {
-      state.dayConfirmDeleteHabitId = null;
-      if (toggleHabitActive(state.journal, actEl.dataset.habitId)) { saveJournal(); audioFx.playClick(); render(); sendMeta(); }
-      else if (onToast) onToast('Залиште хоча б одну активну звичку', 'error');
-      return;
-    }
-    if (act === 'delete-habit') {
-      const hid = actEl.dataset.habitId;
-      if (state.dayConfirmDeleteHabitId !== hid) {
-        state.dayConfirmDeleteHabitId = hid;
-        audioFx.playClick();
-        return render();
-      }
-      state.dayConfirmDeleteHabitId = null;
-      if (removeCustomHabit(state.journal, hid)) { saveJournal(); audioFx.playClick(); render(); sendMeta(); if (onToast) onToast('Звичку видалено', 'ok'); }
-      else if (onToast) onToast('Залиште хоча б одну активну звичку', 'error');
-      return;
+    if (act === 'open-rules-habits') {
+      flush();
+      state.activeView = 'rules';
+      state.rulesType = 'Звичка';
+      state.rulesCategory = 'Усі';
+      state.rulesStatus = 'active';
+      audioFx.playClick();
+      return render();
     }
     if (act === 'dash-range') { state.dashRange = actEl.dataset.range || '14'; audioFx.playClick(); return render(); }
     if (act === 'dash-tag-scope') { state.dashTagScope = actEl.dataset.scope === 'month' ? 'month' : 'all'; audioFx.playClick(); return render(); }

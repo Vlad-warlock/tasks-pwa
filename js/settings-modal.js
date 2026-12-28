@@ -14,6 +14,18 @@ import { syncObsidianUi, initObsidianSettings } from './obsidian-ui.js';
 
 const $ = (id) => document.getElementById(id);
 
+export function setSettingsTab(tabKey = 'conn') {
+  const valid = ['conn', 'integrations', 'appearance'].includes(tabKey) ? tabKey : 'conn';
+  document.querySelectorAll('#settingsTabs [data-settings-tab]').forEach((btn) => {
+    const active = btn.dataset.settingsTab === valid;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-selected', String(active));
+  });
+  document.querySelectorAll('#settingsForm [data-settings-panel]').forEach((panel) => {
+    panel.hidden = panel.dataset.settingsPanel !== valid;
+  });
+}
+
 export function resetLogoutConfirm(state) {
   if (state.logoutConfirmTimer) clearTimeout(state.logoutConfirmTimer);
   state.logoutConfirmTimer = null;
@@ -46,19 +58,28 @@ export function openSettingsModal(ctx) {
   syncObsidianUi(state);
   resetLogoutConfirm(state);
   updateLastSyncText(state.lastSyncAt);
+  setSettingsTab('conn');
   openModal('settingsModal');
 }
 
 export function initSettingsModal(ctx) {
   const { state, saveCache, render, ensureConfigured, refreshFromServer, syncCallbacks } = ctx;
 
+  $('settingsTabs')?.addEventListener('click', (e) => {
+    const tabBtn = e.target.closest('[data-settings-tab]');
+    if (tabBtn) {
+      audioFx.playClick();
+      setSettingsTab(tabBtn.dataset.settingsTab);
+    }
+  });
+
   $('settingsForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const cleanUrl = safeApiUrl($('fieldApiUrl').value);
     const pin = $('fieldPin').value.trim();
     const manualSheet = safeSheetUrl($('fieldSheetUrl').value);
-    if (!cleanUrl) { $('fieldApiUrl').focus(); return showToast('Вкажіть URL Google Apps Script (script.google.com)', 'error'); }
-    if (!pin) { $('fieldPin').focus(); return showToast('Введіть секретний PIN', 'error'); }
+    if (!cleanUrl) { setSettingsTab('conn'); $('fieldApiUrl').focus(); return showToast('Вкажіть URL Google Apps Script (script.google.com)', 'error'); }
+    if (!pin) { setSettingsTab('conn'); $('fieldPin').focus(); return showToast('Введіть секретний PIN', 'error'); }
 
     state.config = { url: cleanUrl, pin, sheetUrl: manualSheet || state.config.sheetUrl || '' };
     saveJson(STORAGE_CONFIG, state.config);

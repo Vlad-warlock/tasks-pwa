@@ -15,20 +15,19 @@
   <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./styles.css?v=65">
+  <link rel="stylesheet" href="./styles.css?v=66">
   <link rel="stylesheet" href="./board-views.css?v=56">
-  <link rel="stylesheet" href="./day-view.css?v=73">
+  <link rel="stylesheet" href="./day-view.css?v=74">
   <link rel="stylesheet" href="./rules-view.css?v=64">
   <link rel="stylesheet" href="./planning-view.css?v=52">
   <link rel="stylesheet" href="./mobile.css?v=54">
   <link rel="stylesheet" href="./ai-companion.css?v=49">
   <link rel="stylesheet" href="./responsive.css?v=48">
-  <link rel="stylesheet" href="./stealth-sidebar.css?v=66">
-  <link rel="stylesheet" href="./kovcheg.css?v=78">
-  <link rel="stylesheet" href="./greenhouse.css?v=4">
-  <link rel="stylesheet" href="./grimoire-theme.css?v=3">
+  <link rel="stylesheet" href="./stealth-sidebar.css?v=67">
+  <link rel="stylesheet" href="./kovcheg.css?v=79">
+  <link rel="stylesheet" href="./grimoire-theme.css?v=4">
 </head>
-<body data-bg3d-mode="off">
+<body>
   <div class="grimoire-backdrop" aria-hidden="true">
     <div class="grim-constellation is-left"></div>
     <div class="grim-constellation is-right"></div>
@@ -55,13 +54,6 @@
     </div>
 
     <div class="sb-quick-actions">
-      <button type="button" class="sb-voice-btn" id="btnSbVoice" title="Голосовий запис та ШІ-асистент (Alt+V)">
-        <span class="sb-item-left">
-          <span class="sb-mic-dot" aria-hidden="true"></span>
-          <span class="sb-hide">Голосовий запис</span>
-        </span>
-        <span class="sb-kbd sb-hide">Alt V</span>
-      </button>
       <button type="button" class="sb-cmdk-btn" id="btnSbCmdk" title="Командна палітра та швидкий парсер (Ctrl+K)">
         <span class="sb-item-left">
           <span class="sb-ico" aria-hidden="true">⌘</span>
@@ -80,31 +72,26 @@
         <span class="sb-item-left"><span class="sb-ico" aria-hidden="true">▦</span><span class="sb-hide">Дошка</span></span>
         <span class="sb-count sb-hide" id="sbCountBoard">0</span>
       </button>
-      <button type="button" class="sb-item" data-sb-view="planning" title="Планування і думки (Obsidian Inbox)">
-        <span class="sb-item-left"><span class="sb-ico" aria-hidden="true">✎</span><span class="sb-hide">Планування</span></span>
-        <span class="sb-count sb-hide" id="sbCountPlanning">0</span>
-      </button>
+      <div class="sb-item-row">
+        <button type="button" class="sb-item" data-sb-view="planning" title="Планування і думки (Obsidian Inbox)">
+          <span class="sb-item-left"><span class="sb-ico" aria-hidden="true">✎</span><span class="sb-hide">Планування</span></span>
+          <span class="sb-count sb-hide" id="sbCountPlanning">0</span>
+        </button>
+        <button type="button" class="sb-inline-add sb-hide" id="btnSbQuickObsidian" title="Швидка нотатка в Obsidian Inbox" aria-label="Швидка нотатка в Obsidian Inbox">+</button>
+      </div>
       <button type="button" class="sb-item" data-sb-view="calendar" title="Календар">
         <span class="sb-item-left"><span class="sb-ico" aria-hidden="true">◷</span><span class="sb-hide">Календар</span></span>
       </button>
-      <details class="sb-more" id="sbMoreGroup">
-        <summary class="sb-item sb-more-toggle" title="Додаткові розділи">
-          <span class="sb-item-left"><span class="sb-ico" aria-hidden="true">⋯</span><span class="sb-hide">Ще</span></span>
-          <span class="sb-more-chev sb-hide" aria-hidden="true">▾</span>
-        </summary>
-        <div class="sb-more-list">
-          <button type="button" class="sb-item" data-sb-view="rules" title="Правила життя і звички">
-            <span class="sb-item-left"><span class="sb-ico" aria-hidden="true">✦</span><span class="sb-hide">Правила</span></span>
-          </button>
-          <button type="button" class="sb-item" data-sb-view="dashboard" title="Дашборд">
-            <span class="sb-item-left"><span class="sb-ico" aria-hidden="true">◔</span><span class="sb-hide">Дашборд</span></span>
-          </button>
-          <button type="button" class="sb-item" data-sb-view="kovcheg" title="Розвиток">
-            <span class="sb-item-left"><span class="sb-ico" aria-hidden="true">🧭</span><span class="sb-hide">Розвиток</span></span>
-            <span class="sb-count sb-hide" id="sbCountKovcheg">Р.1</span>
-          </button>
-        </div>
-      </details>
+      <button type="button" class="sb-item" data-sb-view="rules" title="Правила життя і звички">
+        <span class="sb-item-left"><span class="sb-ico" aria-hidden="true">✦</span><span class="sb-hide">Правила</span></span>
+      </button>
+      <button type="button" class="sb-item" data-sb-view="dashboard" title="Дашборд">
+        <span class="sb-item-left"><span class="sb-ico" aria-hidden="true">◔</span><span class="sb-hide">Дашборд</span></span>
+      </button>
+      <button type="button" class="sb-item" data-sb-view="kovcheg" title="Розвиток">
+        <span class="sb-item-left"><span class="sb-ico" aria-hidden="true">🧭</span><span class="sb-hide">Розвиток</span></span>
+        <span class="sb-count sb-hide" id="sbCountKovcheg">Р.1</span>
+      </button>
     </div>
 
     <div class="sb-group">
@@ -126,17 +113,6 @@
         <span class="sb-count sb-hide" data-sb-sphere-count="Життя">0</span>
       </button>
     </div>
-
-    <button type="button" class="sb-obs-btn" id="btnSbObsidian" title="Obsidian PKM: швидка нотатка в Inbox">
-      <span class="sb-item-left">
-        <span class="sb-dot" id="sbObsDot" style="background:#a855f7;box-shadow:0 0 8px rgba(168,85,247,0.8)"></span>
-        <span class="sb-hide">
-          <div class="sb-obs-title">Obsidian PKM</div>
-          <div class="sb-obs-sub" id="sbObsSub">Inbox · + Нотатка</div>
-        </span>
-      </span>
-      <span class="sb-hide" style="color:#d8b4fe;font-weight:700;">+</span>
-    </button>
 
     <button type="button" class="sb-timer-card" id="btnSbTimer" title="Відкрити Фокус-таймери">
       <div class="sb-timer-top sb-hide"><span>Фокус-таймер</span><span>✦</span></div>
@@ -166,7 +142,6 @@
           <button type="button" class="sb-theme-pill" data-theme-pick="grimoire" title="Повна атмосфера Гримуара">✦ Гримуар</button>
           <button type="button" class="sb-theme-pill" data-theme-pick="eco" title="Тихий режим без фонових ефектів і blur">◐ Eco</button>
         </div>
-        <button type="button" class="sb-bg3d-btn" id="btnSbBg3d" title="Перемкнути живий 3D-фон" hidden>3D: Вимк</button>
       </div>
       <button type="button" class="sb-item" id="btnSbSettings" title="Налаштування">
         <span class="sb-item-left"><span class="sb-ico" aria-hidden="true">⚙</span><span class="sb-hide">Налаштування</span></span>
@@ -594,150 +569,162 @@
       </div>
 
       <form id="settingsForm" class="modal-body" novalidate>
-        <p class="settings-hint">Вкажіть URL Google Apps Script (script.google.com) та ваш секретний пароль. Посилання на Google Таблицю підтягується автоматично після входу.</p>
-
-        <div class="field">
-          <label for="fieldApiUrl">Web App URL</label>
-          <input type="url" id="fieldApiUrl" placeholder="https://script.google.com/macros/s/.../exec" required autocomplete="off" spellcheck="false">
+        <div class="settings-tabs" id="settingsTabs" role="tablist" aria-label="Розділи налаштувань">
+          <button type="button" class="settings-tab-btn is-active" role="tab" aria-selected="true" data-settings-tab="conn">Підключення</button>
+          <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-settings-tab="integrations">Інтеграції</button>
+          <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-settings-tab="appearance">Вигляд і звук</button>
         </div>
 
-        <div class="field">
-          <label for="fieldPin">Секретний PIN / пароль</label>
-          <div class="pin-wrap">
-            <input type="password" id="fieldPin" placeholder="Введіть пароль" required autocomplete="current-password">
-            <button type="button" class="btn btn-ghost pin-toggle" id="btnTogglePin">Показати</button>
+        <div class="settings-tab-panel" data-settings-panel="conn">
+          <p class="settings-hint">Вкажіть URL Google Apps Script (script.google.com) та ваш секретний пароль. Посилання на Google Таблицю підтягується автоматично після входу.</p>
+
+          <div class="field">
+            <label for="fieldApiUrl">Web App URL</label>
+            <input type="url" id="fieldApiUrl" placeholder="https://script.google.com/macros/s/.../exec" required autocomplete="off" spellcheck="false">
+          </div>
+
+          <div class="field">
+            <label for="fieldPin">Секретний PIN / пароль</label>
+            <div class="pin-wrap">
+              <input type="password" id="fieldPin" placeholder="Введіть пароль" required autocomplete="current-password">
+              <button type="button" class="btn btn-ghost pin-toggle" id="btnTogglePin">Показати</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="fieldSheetUrl">Посилання на Google Таблицю (опційно)</label>
+            <input type="url" id="fieldSheetUrl" placeholder="https://docs.google.com/spreadsheets/d/..." autocomplete="off" spellcheck="false">
+          </div>
+
+          <div class="settings-tools">
+            <button type="button" class="btn btn-secondary btn-full mobile-only-flex" id="btnRefreshMobile">
+              Оновити дані з таблиці
+            </button>
+            <a class="btn btn-secondary btn-full mobile-only-flex" id="btnOpenSheetMobile" href="#" target="_blank" rel="noopener noreferrer" hidden>
+              Відкрити Google Таблицю
+            </a>
+            <button type="button" class="btn btn-secondary btn-full" id="btnInstallPwa" hidden>
+              Встановити як додаток
+            </button>
+            <p class="pwa-ios-hint" id="pwaIosHint" hidden>Натисніть <strong>Поділитися</strong> у Safari та оберіть <strong>На початковий екран</strong>.</p>
+            <div class="settings-transfer-row">
+              <button type="button" class="btn btn-secondary" id="btnExportConfig">Експорт JSON</button>
+              <button type="button" class="btn btn-secondary" id="btnImportConfig">Імпорт JSON</button>
+              <input type="file" id="fieldImportConfigFile" accept="application/json,.json" hidden>
+            </div>
+            <button type="button" class="btn btn-secondary btn-full" id="btnSyncAllCalendar">
+              Синхронізувати всі активні з Календарем
+            </button>
+            <button type="button" class="btn btn-danger btn-full" id="btnLogoutDevice">
+              Вийти і очистити пристрій
+            </button>
           </div>
         </div>
 
-        <div class="field">
-          <label for="fieldSheetUrl">Посилання на Google Таблицю (опційно)</label>
-          <input type="url" id="fieldSheetUrl" placeholder="https://docs.google.com/spreadsheets/d/..." autocomplete="off" spellcheck="false">
-        </div>
-
-        <label class="check-row">
-          <input type="checkbox" id="fieldSoundEnabled" checked>
-          <span>Акордовий звуковий відгук (SoundEngine)</span>
-        </label>
-
-        <div class="settings-pref-row is-desktop-only">
-          <span>Тактильний 3D-відгук карток (ПК)</span>
-          <button type="button" class="pill-btn is-active" id="btnFxMode" title="Перемкнути тактильний 3D-відгук (FX 3D / Eco)">FX 3D</button>
-        </div>
-
-        <div class="field">
-          <label for="fieldThemeMode">Візуальний стиль (тема)</label>
-          <select id="fieldThemeMode">
-            <option value="grimoire">Гримуар (Ніч і сузір’я)</option>
-            <option value="eco">Тихий / Eco (економія батареї)</option>
-          </select>
-        </div>
-
-        <div class="field-grid-2">
+        <div class="settings-tab-panel" data-settings-panel="integrations" hidden>
           <div class="field">
-            <label for="fieldBotSkin">Скін ШІ-бота</label>
-            <select id="fieldBotSkin">
-              <option value="svg">Нативний SVG-робот</option>
-              <option value="byte">Байт (6 емоцій)</option>
-              <option value="cat">Кіт</option>
-              <option value="goose">Гусак</option>
-              <option value="ghost">Привид</option>
+            <div class="field-label-row">
+              <label for="fieldGeminiKey">Gemini API ключ (голос)</label>
+              <span class="gemini-key-badge" id="geminiKeyStatus">Не налаштовано</span>
+            </div>
+            <div class="pin-wrap">
+              <input type="password" id="fieldGeminiKey" placeholder="AIza... (aistudio.google.com/apikey)" autocomplete="off" spellcheck="false">
+              <button type="button" class="btn btn-secondary" id="btnSaveGeminiKey">Зберегти</button>
+            </div>
+          </div>
+
+          <details class="tg-settings-details" id="tgSettingsDetails" open>
+            <summary class="tg-settings-summary">
+              <span>Telegram-сповіщення (08:30, дедлайни, 21:00)</span>
+              <span class="gemini-key-badge" id="tgStatusBadge">Не налаштовано</span>
+            </summary>
+            <div class="tg-settings-body">
+              <p class="settings-hint">Створіть бота в <strong>@BotFather</strong>, натисніть у ньому <strong>Start</strong> і вставте токен нижче.</p>
+              <div class="field">
+                <label for="fieldTgToken">Токен бота</label>
+                <input type="password" id="fieldTgToken" placeholder="123456:ABC... (від @BotFather)" autocomplete="off" spellcheck="false">
+              </div>
+              <div class="field">
+                <label for="fieldTgChatId">Chat ID (залиште порожнім)</label>
+                <input type="text" id="fieldTgChatId" inputmode="numeric" placeholder="Визначиться автоматично після /start" autocomplete="off" spellcheck="false">
+              </div>
+              <div class="tg-actions-row">
+                <button type="button" class="btn btn-primary" id="btnSaveTg">Підключити</button>
+                <button type="button" class="btn btn-secondary" id="btnTestTg" hidden>Тест</button>
+                <button type="button" class="btn btn-ghost" id="btnDisableTg" hidden>Вимкнути</button>
+              </div>
+            </div>
+          </details>
+
+          <details class="tg-settings-details" id="obsSettingsDetails" open>
+            <summary class="tg-settings-summary">
+              <span>Obsidian PKM (голос → GitHub Inbox)</span>
+              <span class="gemini-key-badge" id="obsStatusBadge">Не налаштовано</span>
+            </summary>
+            <div class="tg-settings-body">
+              <p class="settings-hint">ШІ сам кладе ідеї та роздуми у ваш приватний GitHub-репозиторій Obsidian із посиланнями <code>[[Хаб]]</code>.</p>
+              <div class="field-grid-2">
+                <div class="field">
+                  <label for="fieldObsRepo">Репозиторій (owner/repo)</label>
+                  <input type="text" id="fieldObsRepo" placeholder="Vlad-warlock/obsidian-vault" autocomplete="off" spellcheck="false">
+                </div>
+                <div class="field">
+                  <label for="fieldObsFolder">Папка входу</label>
+                  <input type="text" id="fieldObsFolder" placeholder="Inbox" autocomplete="off" spellcheck="false">
+                </div>
+              </div>
+              <div class="field">
+                <label for="fieldObsToken">GitHub Fine-grained PAT (Contents: Read/Write)</label>
+                <input type="password" id="fieldObsToken" placeholder="github_pat_..." autocomplete="off" spellcheck="false">
+              </div>
+              <div class="field">
+                <label for="fieldObsHubs">Хаби графу (через кому або з нового рядка)</label>
+                <textarea id="fieldObsHubs" rows="3" placeholder="CEX Copilot, TeacherDesk, NutriTrack UA, Життя, Думки..."></textarea>
+              </div>
+              <div class="tg-actions-row">
+                <button type="button" class="btn btn-primary" id="btnSaveObs">Зберегти</button>
+                <button type="button" class="btn btn-secondary" id="btnTestObs" hidden>Тест у Inbox</button>
+                <button type="button" class="btn btn-secondary" id="btnMigrateObs" hidden>Імпорт із Sheets</button>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <div class="settings-tab-panel" data-settings-panel="appearance" hidden>
+          <div class="field">
+            <label for="fieldThemeMode">Візуальний стиль (тема)</label>
+            <select id="fieldThemeMode">
+              <option value="grimoire">Гримуар (Ніч і сузір’я)</option>
+              <option value="eco">Тихий / Eco (економія батареї)</option>
             </select>
           </div>
-          <label class="check-row" style="align-self:end; padding-bottom:6px;">
-            <input type="checkbox" id="fieldBotCompanion" checked>
-            <span>Живі реакції бота на доці (емоції та іскри)</span>
+
+          <label class="check-row">
+            <input type="checkbox" id="fieldSoundEnabled" checked>
+            <span>Акордовий звуковий відгук (SoundEngine)</span>
           </label>
-        </div>
 
-        <div class="field">
-          <div class="field-label-row">
-            <label for="fieldGeminiKey">Gemini API ключ (голос)</label>
-            <span class="gemini-key-badge" id="geminiKeyStatus">Не налаштовано</span>
+          <div class="settings-pref-row is-desktop-only">
+            <span>Тактильний 3D-відгук карток (ПК)</span>
+            <button type="button" class="pill-btn is-active" id="btnFxMode" title="Перемкнути тактильний 3D-відгук (FX 3D / Eco)">FX 3D</button>
           </div>
-          <div class="pin-wrap">
-            <input type="password" id="fieldGeminiKey" placeholder="AIza... (aistudio.google.com/apikey)" autocomplete="off" spellcheck="false">
-            <button type="button" class="btn btn-secondary" id="btnSaveGeminiKey">Зберегти</button>
-          </div>
-        </div>
 
-        <details class="tg-settings-details" id="tgSettingsDetails">
-          <summary class="tg-settings-summary">
-            <span>Telegram-сповіщення (08:30, дедлайни, 21:00)</span>
-            <span class="gemini-key-badge" id="tgStatusBadge">Не налаштовано</span>
-          </summary>
-          <div class="tg-settings-body">
-            <p class="settings-hint">Створіть бота в <strong>@BotFather</strong>, натисніть у ньому <strong>Start</strong> і вставте токен нижче.</p>
+          <div class="field-grid-2">
             <div class="field">
-              <label for="fieldTgToken">Токен бота</label>
-              <input type="password" id="fieldTgToken" placeholder="123456:ABC... (від @BotFather)" autocomplete="off" spellcheck="false">
+              <label for="fieldBotSkin">Скін ШІ-бота</label>
+              <select id="fieldBotSkin">
+                <option value="svg">Нативний SVG-робот</option>
+                <option value="byte">Байт (6 емоцій)</option>
+                <option value="cat">Кіт</option>
+                <option value="goose">Гусак</option>
+                <option value="ghost">Привид</option>
+              </select>
             </div>
-            <div class="field">
-              <label for="fieldTgChatId">Chat ID (залиште порожнім)</label>
-              <input type="text" id="fieldTgChatId" inputmode="numeric" placeholder="Визначиться автоматично після /start" autocomplete="off" spellcheck="false">
-            </div>
-            <div class="tg-actions-row">
-              <button type="button" class="btn btn-primary" id="btnSaveTg">Підключити</button>
-              <button type="button" class="btn btn-secondary" id="btnTestTg" hidden>Тест</button>
-              <button type="button" class="btn btn-ghost" id="btnDisableTg" hidden>Вимкнути</button>
-            </div>
+            <label class="check-row" style="align-self:end; padding-bottom:6px;">
+              <input type="checkbox" id="fieldBotCompanion" checked>
+              <span>Живі реакції бота на доці (емоції та іскри)</span>
+            </label>
           </div>
-        </details>
-
-        <details class="tg-settings-details" id="obsSettingsDetails">
-          <summary class="tg-settings-summary">
-            <span>Obsidian PKM (голос → GitHub Inbox)</span>
-            <span class="gemini-key-badge" id="obsStatusBadge">Не налаштовано</span>
-          </summary>
-          <div class="tg-settings-body">
-            <p class="settings-hint">ШІ сам кладе ідеї та роздуми у ваш приватний GitHub-репозиторій Obsidian із посиланнями <code>[[Хаб]]</code>.</p>
-            <div class="field-grid-2">
-              <div class="field">
-                <label for="fieldObsRepo">Репозиторій (owner/repo)</label>
-                <input type="text" id="fieldObsRepo" placeholder="Vlad-warlock/obsidian-vault" autocomplete="off" spellcheck="false">
-              </div>
-              <div class="field">
-                <label for="fieldObsFolder">Папка входу</label>
-                <input type="text" id="fieldObsFolder" placeholder="Inbox" autocomplete="off" spellcheck="false">
-              </div>
-            </div>
-            <div class="field">
-              <label for="fieldObsToken">GitHub Fine-grained PAT (Contents: Read/Write)</label>
-              <input type="password" id="fieldObsToken" placeholder="github_pat_..." autocomplete="off" spellcheck="false">
-            </div>
-            <div class="field">
-              <label for="fieldObsHubs">Хаби графу (через кому або з нового рядка)</label>
-              <textarea id="fieldObsHubs" rows="3" placeholder="CEX Copilot, TeacherDesk, NutriTrack UA, Життя, Думки..."></textarea>
-            </div>
-            <div class="tg-actions-row">
-              <button type="button" class="btn btn-primary" id="btnSaveObs">Зберегти</button>
-              <button type="button" class="btn btn-secondary" id="btnTestObs" hidden>Тест у Inbox</button>
-              <button type="button" class="btn btn-secondary" id="btnMigrateObs" hidden>Імпорт із Sheets</button>
-            </div>
-          </div>
-        </details>
-
-        <div class="settings-tools">
-          <button type="button" class="btn btn-secondary btn-full mobile-only-flex" id="btnRefreshMobile">
-            Оновити дані з таблиці
-          </button>
-          <a class="btn btn-secondary btn-full mobile-only-flex" id="btnOpenSheetMobile" href="#" target="_blank" rel="noopener noreferrer" hidden>
-            Відкрити Google Таблицю
-          </a>
-          <button type="button" class="btn btn-secondary btn-full" id="btnInstallPwa" hidden>
-            Встановити як додаток
-          </button>
-          <p class="pwa-ios-hint" id="pwaIosHint" hidden>Натисніть <strong>Поділитися</strong> у Safari та оберіть <strong>На початковий екран</strong>.</p>
-          <div class="settings-transfer-row">
-            <button type="button" class="btn btn-secondary" id="btnExportConfig">Експорт JSON</button>
-            <button type="button" class="btn btn-secondary" id="btnImportConfig">Імпорт JSON</button>
-            <input type="file" id="fieldImportConfigFile" accept="application/json,.json" hidden>
-          </div>
-          <button type="button" class="btn btn-secondary btn-full" id="btnSyncAllCalendar">
-            Синхронізувати всі активні з Календарем
-          </button>
-          <button type="button" class="btn btn-danger btn-full" id="btnLogoutDevice">
-            Вийти і очистити пристрій
-          </button>
         </div>
 
         <div class="modal-actions">
@@ -861,8 +848,8 @@
         <div class="voice-head-left">
           <div class="voice-bot-mount is-compact is-header-mini" id="voiceBotMount"></div>
           <div class="voice-head-titles">
-            <h2 class="modal-title" id="voiceModalTitle">Штурман-Квартермейстер</h2>
-            <span class="voice-head-status" id="voiceHeadStatus">На вахті</span>
+            <h2 class="modal-title" id="voiceModalTitle">ШІ-Асистент</h2>
+            <span class="voice-head-status" id="voiceHeadStatus">Готовий</span>
           </div>
           <div class="voice-mini-bar" id="voiceMiniBar">
             <span class="voice-mini-rec" id="voiceMiniRec" hidden>
@@ -1075,7 +1062,7 @@
             <span class="mobile-more-sub">Місяць і дедлайни</span>
           </button>
           <button type="button" class="mobile-more-tile" data-more-view="dashboard">
-            <span class="mobile-more-tile-top"><span class="mobile-more-ico" aria-hidden="true">◔</span><span>Статистика</span></span>
+            <span class="mobile-more-tile-top"><span class="mobile-more-ico" aria-hidden="true">◔</span><span>Дашборд</span></span>
             <span class="mobile-more-sub">Прогрес і графіки</span>
           </button>
           <button type="button" class="mobile-more-tile" data-more-view="rules">
@@ -1118,6 +1105,6 @@
 
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js?v=95"></script>
+  <script type="module" src="./js/app.js?v=96"></script>
 </body>
 </html>

@@ -32,10 +32,13 @@ export function computeTaskXpPreview(task, kovcheg, journal, todayIso = getToday
   const afterWind = tw.bonusPct > 0 ? Math.round(base * (1 + tw.bonusPct / 100)) : base;
   const bLvl = kovcheg?.stats?.[primaryStat]?.buildingLvl || 1;
   const xp = Math.round(afterWind * (1 + getBuildingXpBonusPct(bLvl) / 100));
+  const stInfo = STAT_MAP[primaryStat] || STAT_MAP.discipline;
   return {
     xp,
     statKey: primaryStat,
-    color: STAT_MAP[primaryStat]?.color || '#e2b866'
+    statName: stInfo.short,
+    sphereHint: stInfo.sphereHint || '',
+    color: stInfo.color || '#e2b866'
   };
 }
 

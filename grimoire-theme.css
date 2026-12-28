@@ -601,6 +601,7 @@ body[data-theme-mode="grimoire"] .task-card:hover {
   color: var(--gold-bright);
   font-weight: 700;
   letter-spacing: 0.01em;
+  white-space: nowrap;
 }
 
 .card-prio-star {
@@ -1089,6 +1090,10 @@ body[data-theme-mode="grimoire"] .mobile-voice-center-btn {
   .kov-subtabs { width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); }
   .kov-res-strip { width: 100%; justify-content: space-between; gap: 4px; }
   .kov-res-pill { font-size: 11px; padding: 3px 6px; }
+  .sky-shell:not(.is-fullscreen) .sky-viewport { height: clamp(320px, 56vh, 460px); min-height: 300px; }
+  .sky-hud-top { gap: 6px; }
+  .sky-hud-top-actions { gap: 4px; }
+  .badge-xp { font-size: 10.5px; }
 
   .rm-horizons-bar { flex-direction: column; gap: 8px; }
   .rm-horizon-tabs { gap: 4px; }
