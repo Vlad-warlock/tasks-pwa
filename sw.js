@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tasks-pwa-v111';
+const CACHE_NAME = 'tasks-pwa-v112';
 const APP_SHELL = [
   './',
   './index.html',
@@ -121,7 +121,7 @@ const APP_SHELL = [
   './js/sky-tree-ui.js',
   './js/skyrim-sky.js',
   './js/roadmap-view.js',
-  './js/app.js?v=89',
+  './js/app.js?v=90',
   './manifest.json',
   './icons/favicon.svg',
   './icons/icon-192.png',

@@ -362,10 +362,14 @@ test('kovcheg-store, constellation-map & roadmap-view: 8 constellations, zoom, c
     'Дисципліна', 'Стосунки', 'Побут', 'Енергія і Відпочинок'
   ]);
   for (const st of KOVCHEG_STATS) {
-    assert.ok(CONSTELLATIONS[st.key]?.stars?.length >= 14, `missing mythic 14+ star constellation for ${st.key}`);
-    assert.ok(CONSTELLATIONS[st.key]?.stars[0]?.length === 3, `missing 3D coordinates for ${st.key}`);
-    assert.ok(CONSTELLATIONS[st.key]?.silhouette?.length >= 1, `missing silhouette for ${st.key}`);
-    assert.ok(CONSTELLATIONS[st.key]?.silhouetteFill?.length >= 1, `missing silhouetteFill for ${st.key}`);
+    const cst = CONSTELLATIONS[st.key];
+    assert.ok(cst?.stars?.length >= 14, `missing mythic 14+ star constellation for ${st.key}`);
+    assert.ok(cst?.stars[0]?.length === 3, `missing 3D coordinates for ${st.key}`);
+    assert.ok(cst?.silhouette?.length >= 1, `missing silhouette for ${st.key}`);
+    assert.ok(cst?.silhouetteFill?.length >= 1, `missing silhouetteFill for ${st.key}`);
+    for (let i = 0; i < 4; i++) {
+      assert.ok(cst.stars[i][1] > cst.stars[i + 1][1], `horizon stars must ascend bottom-to-top for ${st.key} at ${i}`);
+    }
   }
 
   const localKov = normalizeKovchegState({
