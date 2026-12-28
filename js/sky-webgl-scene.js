@@ -211,11 +211,11 @@ export function syncClusterPerks(cluster, kov, horizons) {
     const goals = (sphereRm[h.id]?.goals || []).slice(0, 6);
     if (!goals.length) return;
     const outAng = Math.atan2(parentPos.y, parentPos.x || 0.001);
-    const spread = Math.min(2.1, 0.55 * (goals.length - 1));
+    const spread = Math.min(2.55, 0.68 * (goals.length - 1));
     goals.forEach((g, gi) => {
       const t = goals.length === 1 ? 0 : (gi / (goals.length - 1) - 0.5);
       const ang = outAng + t * spread;
-      const dist = 1.18 + (gi % 2) * 0.28;
+      const dist = 1.42 + (gi % 2) * 0.44;
       const pos = new THREE.Vector3(
         parentPos.x + Math.cos(ang) * dist,
         parentPos.y + Math.sin(ang) * dist,

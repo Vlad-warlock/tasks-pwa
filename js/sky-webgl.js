@@ -4,7 +4,7 @@ import { KOVCHEG_STATS, STAT_MAP, getStatProgress } from './kovcheg-store.js';
 import { CONSTELLATIONS, getHorizonStarStatus, playCelestialChime } from './constellation-map.js';
 import { buildSkyAtmosphere, buildConstellationCluster, syncClusterPerks } from './sky-webgl-scene.js';
 import { createSkyParticles, setSkyAmbientEnabled } from './sky-fx.js';
-import { computeSkyCameraFraming, attachSkyInputHandlers } from './sky-touch.js';
+import { computeSkyCameraFraming, attachSkyInputHandlers, stepSkyKeyboardNavigation } from './sky-touch.js';
 
 const TWO_PI = Math.PI * 2;
 const STAT_INDEX = Object.fromEntries(KOVCHEG_STATS.map((s, i) => [s.key, i]));
@@ -17,6 +17,7 @@ const gl = {
   camPos: new THREE.Vector3(0, 0, 2), targetCamPos: new THREE.Vector3(0, 0, 2),
   lookAt: new THREE.Vector3(0, 0, -RING_R), targetLookAt: new THREE.Vector3(0, 0, -RING_R),
   yaw: 0, targetYaw: 0, orbitX: 0, orbitY: 0, targetOrbitX: 0, targetOrbitY: 0,
+  panX: 0, panY: 0, targetPanX: 0, targetPanY: 0, heldKeys: new Set(), lastFocusSig: '',
   zoomDist: 0, targetZoomDist: 0,
   cursorX: 0, cursorY: 0, targetCursorX: 0, targetCursorY: 0,
   zoom: 0, targetZoom: 0, overview: 0, targetOverview: 0, time: 0,
@@ -99,13 +100,16 @@ function stepAndRender(dt, stateCtx) {
   }
 
   gl.time += dt;
+  stepSkyKeyboardNavigation(gl, dt);
   const k = 1 - Math.exp(-5.4 * dt);
   if (!gl.dragging) gl.yaw += wrapAngle(gl.targetYaw - gl.yaw) * k;
   gl.zoom += (gl.targetZoom - gl.zoom) * (1 - Math.exp(-4.6 * dt));
   gl.overview += (gl.targetOverview - gl.overview) * (1 - Math.exp(-4.4 * dt));
   gl.orbitX += (gl.targetOrbitX - gl.orbitX) * k;
-  gl.zoomDist += (gl.targetZoomDist - gl.zoomDist) * k;
   gl.orbitY += (gl.targetOrbitY - gl.orbitY) * k;
+  gl.panX += (gl.targetPanX - gl.panX) * k;
+  gl.panY += (gl.targetPanY - gl.panY) * k;
+  gl.zoomDist += (gl.targetZoomDist - gl.zoomDist) * k;
   gl.cursorX += (gl.targetCursorX - gl.cursorX) * (1 - Math.exp(-5.2 * dt));
   gl.cursorY += (gl.targetCursorY - gl.cursorY) * (1 - Math.exp(-5.2 * dt));
 
@@ -198,10 +202,11 @@ function stepAndRender(dt, stateCtx) {
         pn.mesh.quaternion.copy(camera.quaternion);
         const isGSel = selectedGoalId && pn.goal.id === selectedGoalId;
         const isGHov = gl.hovered?.kind === 'goal' && gl.hovered.goalId === pn.goal.id;
+        const isActiveBranch = pn.horizon === selectedHorizon || isGSel || isGHov;
         pn.mat.uniforms.uTime.value = gl.time;
         pn.mat.uniforms.uState.value = isGSel ? 3.0 : (pn.goal.done ? 2.0 : 1.0);
         pn.mat.uniforms.uHover.value = isGHov ? 1.0 : 0.0;
-        pn.mat.uniforms.uAlpha.value = 0.52 + zm * 0.48;
+        pn.mat.uniforms.uAlpha.value = (isActiveBranch ? 0.62 : 0.28) + zm * (isActiveBranch ? 0.38 : 0.24);
         pn.mesh.scale.setScalar((isGSel ? 1.35 : (pn.goal.done ? 0.96 : 0.78)) * (isGHov ? 1.25 : 1.0));
       });
       c.perkGroup.children.forEach((ch) => {
@@ -231,7 +236,8 @@ function stepAndRender(dt, stateCtx) {
 
   const framing = computeSkyCameraFraming({
     w, h, skyMode, ringR: RING_R, focusWorld,
-    orbitX: gl.orbitX, orbitY: gl.orbitY, cursorX: gl.cursorX, cursorY: gl.cursorY, zoomDist: gl.zoomDist
+    orbitX: gl.orbitX, orbitY: gl.orbitY, panX: gl.panX, panY: gl.panY,
+    cursorX: gl.cursorX, cursorY: gl.cursorY, zoomDist: gl.zoomDist
   });
   gl.targetCamPos.set(...framing.camPos);
   gl.targetLookAt.set(...framing.lookAt);
@@ -301,17 +307,20 @@ function stepAndRender(dt, stateCtx) {
     });
 
     if (c.perkGroup.visible) {
+      const hoveredHorizon = gl.hovered?.kind === 'star' && gl.hovered.stat === c.stat.key ? gl.hovered.horizon : '';
       c.perkNodes.forEach((pn) => {
         pn.mesh.getWorldPosition(worldTmp);
         const pt = projectPoint(worldTmp, w, h);
         if (!pt.visible) return;
         const isGSel = selectedGoalId && pn.goal.id === selectedGoalId;
+        const isGHov = gl.hovered?.kind === 'goal' && gl.hovered.goalId === pn.goal.id;
         hits.push({ kind: 'goal', stat: c.stat.key, horizon: pn.horizon, goalId: pn.goal.id, x: pt.x, y: pt.y, r: isMobile ? 22 : 18 });
-        if (skyMode === 'zoom' || isGSel) {
+        const showGoalLabel = isGSel || isGHov || (skyMode === 'zoom' && (pn.horizon === selectedHorizon || pn.horizon === hoveredHorizon));
+        if (showGoalLabel) {
           labels.push({
-            kind: 'goal', stat: c.stat.key, goalId: pn.goal.id, x: pt.x, y: pt.y - 16,
+            kind: 'goal', stat: c.stat.key, goalId: pn.goal.id, x: pt.x, y: pt.y - 18,
             text: `${pn.goal.done ? '✓ ' : ''}${pn.goal.text.slice(0, 22)}${pn.goal.text.length > 22 ? '…' : ''}`,
-            color: pn.goal.done ? '#34d399' : c.stat.color, active: isGSel, done: pn.goal.done
+            color: pn.goal.done ? '#34d399' : c.stat.color, active: isGSel, hovered: isGHov, done: pn.goal.done
           });
         }
         if (isGSel) activeAnchor = { kind: 'goal', stat: c.stat.key, horizon: pn.horizon, goalId: pn.goal.id, x: pt.x, y: pt.y };
@@ -347,7 +356,12 @@ export function mountSkyWebGL(placeholderCanvas, opts) {
   if (gl.time === 0) gl.yaw = gl.targetYaw;
   gl.targetZoom = opts.skyMode === 'zoom' ? 1 : 0;
   gl.targetOverview = opts.skyMode === 'overview' ? 1 : 0;
-  if (opts.skyMode === 'panorama') { gl.targetOrbitX = 0; gl.targetOrbitY = 0; gl.targetZoomDist = 0; }
+  const focusSig = `${opts.skyMode}|${opts.selectedStat}|${opts.selectedHorizon}`;
+  if (focusSig !== gl.lastFocusSig) {
+    gl.lastFocusSig = focusSig;
+    gl.targetPanX = 0; gl.targetPanY = 0; gl.targetOrbitX = 0; gl.targetOrbitY = 0;
+    if (opts.skyMode === 'panorama') gl.targetZoomDist = 0;
+  }
   setSkyAmbientEnabled(Boolean(opts.soundEnabled));
 
   const detachInput = attachSkyInputHandlers({

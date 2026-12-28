@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tasks-pwa-v123';
+const CACHE_NAME = 'tasks-pwa-v124';
 const APP_SHELL = [
   './',
   './index.html',
@@ -79,7 +79,7 @@ const APP_SHELL = [
   './js/undo-stack.js',
   './js/roadmap-helpers.js',
   './js/roadmap-view.js',
-  './js/app.js?v=97',
+  './js/app.js?v=98',
   './manifest.json',
   './icons/favicon.svg',
   './icons/icon-192.png',

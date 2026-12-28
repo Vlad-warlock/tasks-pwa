@@ -1,4 +1,10 @@
-// Модуль тач-жестів (pinch-to-zoom, свайп/орбіта), вказівників і портретного кадрування 3D-камери неба
+// Модуль тач-жестів (pinch-to-zoom, панорамування/орбіта мишею й WASD), вказівників і кадрування 3D-камери неба
+const PAN_MAX_X = 8.5;
+const PAN_MAX_Y = 6.5;
+const ZOOM_MIN = -4.2;
+const ZOOM_MAX = 6.0;
+const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
 export function computeSkyCameraFraming({
   w,
   h,
@@ -7,6 +13,8 @@ export function computeSkyCameraFraming({
   focusWorld = { x: 0, y: 0, z: -23.5 },
   orbitX = 0,
   orbitY = 0,
+  panX = 0,
+  panY = 0,
   cursorX = 0,
   cursorY = 0,
   zoomDist = 0
@@ -23,11 +31,11 @@ export function computeSkyCameraFraming({
       isPortrait,
       hudShiftY,
       camPos: [
-        orbitX * 6.5 + cursorX * 1.6,
-        -0.3 + orbitY * 4.2 - cursorY * 1.0,
+        panX + orbitX * 6.5 + cursorX * 1.6,
+        -0.3 + panY + orbitY * 4.2 - cursorY * 1.0,
         2.2 + portraitPull * 1.35 + zoomDist * 1.2
       ],
-      lookAt: [0, -0.5, -25.5]
+      lookAt: [panX, -0.5 + panY, -25.5]
     };
   }
 
@@ -38,11 +46,11 @@ export function computeSkyCameraFraming({
       isPortrait,
       hudShiftY,
       camPos: [
-        focusWorld.x * 0.55 + orbitX * 4.2 + cursorX * 1.1,
-        focusWorld.y * 0.35 + orbitY * 2.6 - cursorY * 0.7,
+        focusWorld.x * 0.55 + panX + orbitX * 4.2 + cursorX * 1.1,
+        focusWorld.y * 0.35 + panY + orbitY * 2.6 - cursorY * 0.7,
         -ringR + baseDist + portraitPull * 0.65 + zoomDist
       ],
-      lookAt: [focusWorld.x, focusWorld.y, focusWorld.z]
+      lookAt: [focusWorld.x + panX, focusWorld.y + panY, focusWorld.z]
     };
   }
 
@@ -51,18 +59,40 @@ export function computeSkyCameraFraming({
     isPortrait,
     hudShiftY,
     camPos: [
-      cursorX * 2.1,
-      0.4 + orbitY * 1.8 - cursorY * 1.0,
+      panX + cursorX * 2.1,
+      0.4 + panY + orbitY * 1.8 - cursorY * 1.0,
       4.8 + portraitPull * 1.15 + zoomDist * 0.8
     ],
-    lookAt: [0, hudShiftY, -ringR]
+    lookAt: [panX, hudShiftY + panY, -ringR]
   };
+}
+
+export function stepSkyKeyboardNavigation(gl, dt) {
+  const keys = gl.heldKeys;
+  if (!keys || keys.size === 0) return;
+  const panSpeed = (gl.stateCtx?.skyMode === 'overview' ? 10.5 : 7.5) * dt;
+  const zoomSpeed = 6.5 * dt;
+  if (keys.has('KeyA')) gl.targetPanX = clamp(gl.targetPanX - panSpeed, -PAN_MAX_X, PAN_MAX_X);
+  if (keys.has('KeyD')) gl.targetPanX = clamp(gl.targetPanX + panSpeed, -PAN_MAX_X, PAN_MAX_X);
+  if (keys.has('KeyW')) gl.targetPanY = clamp(gl.targetPanY + panSpeed, -PAN_MAX_Y, PAN_MAX_Y);
+  if (keys.has('KeyS')) gl.targetPanY = clamp(gl.targetPanY - panSpeed, -PAN_MAX_Y, PAN_MAX_Y);
+  if (keys.has('KeyQ')) gl.targetZoomDist = clamp(gl.targetZoomDist + zoomSpeed, ZOOM_MIN, ZOOM_MAX);
+  if (keys.has('KeyE')) gl.targetZoomDist = clamp(gl.targetZoomDist - zoomSpeed, ZOOM_MIN, ZOOM_MAX);
 }
 
 export function attachSkyInputHandlers({ canvas, gl, twoPi, statIndex, statsList, playChime, triggerEvent }) {
   const activePointers = new Map();
   let pinchDist = 0;
   let wasPinch = false;
+  let dragButton = 0;
+  let dragShift = false;
+  let suppressContext = false;
+
+  const isTypingOrModal = () => {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || document.activeElement?.isContentEditable) return true;
+    return Boolean(document.querySelector('.modal:not([hidden]), .cmd-palette:not([hidden])'));
+  };
 
   const toLocal = (e) => {
     const r = canvas.getBoundingClientRect();
@@ -90,6 +120,7 @@ export function attachSkyInputHandlers({ canvas, gl, twoPi, statIndex, statsList
   };
 
   const onDown = (e) => {
+    if (e.button === 1) e.preventDefault();
     activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
     if (activePointers.size >= 2) {
@@ -100,11 +131,15 @@ export function attachSkyInputHandlers({ canvas, gl, twoPi, statIndex, statsList
       return;
     }
     wasPinch = false;
+    dragButton = e.button;
+    dragShift = Boolean(e.shiftKey);
+    suppressContext = false;
     gl.dragging = true;
     gl.dragMoved = false;
     gl.dragStartX = e.clientX;
     gl.dragStartY = e.clientY;
     gl.dragBaseYaw = gl.yaw;
+    canvas.style.cursor = 'grabbing';
   };
 
   const onMove = (e) => {
@@ -115,7 +150,7 @@ export function attachSkyInputHandlers({ canvas, gl, twoPi, statIndex, statsList
       const nextDist = pairDist();
       if (pinchDist > 0 && nextDist > 0) {
         const delta = nextDist - pinchDist;
-        gl.targetZoomDist = Math.max(-3.8, Math.min(5.2, gl.targetZoomDist - delta * 0.022));
+        gl.targetZoomDist = clamp(gl.targetZoomDist - delta * 0.022, ZOOM_MIN, ZOOM_MAX);
       }
       pinchDist = nextDist;
       gl.dragMoved = true;
@@ -127,17 +162,35 @@ export function attachSkyInputHandlers({ canvas, gl, twoPi, statIndex, statsList
     if (gl.dragging && !wasPinch) {
       const dx = e.clientX - gl.dragStartX;
       const dy = e.clientY - gl.dragStartY;
-      if (Math.hypot(dx, dy) > 6) gl.dragMoved = true;
+      if (!gl.dragMoved && Math.hypot(dx, dy) > 5) {
+        gl.dragMoved = true;
+        if (dragButton === 2) suppressContext = true;
+      }
       if (gl.dragMoved) {
         const mode = gl.stateCtx?.skyMode;
+        const isSecondary = dragButton === 2 || dragButton === 1 || dragShift || e.shiftKey;
+        const panScale = mode === 'overview' ? 0.022 : 0.015;
         if (mode === 'zoom' || mode === 'overview') {
-          gl.targetOrbitX = Math.max(-1.6, Math.min(1.6, gl.targetOrbitX + dx * 0.004));
-          gl.targetOrbitY = Math.max(-0.95, Math.min(0.95, gl.targetOrbitY - dy * 0.004));
+          if (isSecondary) {
+            gl.targetOrbitX = clamp(gl.targetOrbitX + dx * 0.005, -1.8, 1.8);
+            gl.targetOrbitY = clamp(gl.targetOrbitY - dy * 0.005, -1.1, 1.1);
+          } else {
+            gl.targetPanX = clamp(gl.targetPanX - dx * panScale, -PAN_MAX_X, PAN_MAX_X);
+            gl.targetPanY = clamp(gl.targetPanY + dy * panScale, -PAN_MAX_Y, PAN_MAX_Y);
+          }
           gl.dragStartX = e.clientX;
           gl.dragStartY = e.clientY;
         } else if (mode === 'panorama') {
-          gl.yaw = gl.dragBaseYaw - dx * 0.0048;
-          gl.targetOrbitY = Math.max(-0.85, Math.min(0.85, -dy * 0.004));
+          if (isSecondary) {
+            gl.targetPanX = clamp(gl.targetPanX - dx * panScale, -PAN_MAX_X, PAN_MAX_X);
+            gl.targetPanY = clamp(gl.targetPanY + dy * panScale, -PAN_MAX_Y, PAN_MAX_Y);
+            gl.dragStartX = e.clientX;
+            gl.dragStartY = e.clientY;
+          } else {
+            gl.yaw = gl.dragBaseYaw - dx * 0.0048;
+            gl.targetPanY = clamp(gl.targetPanY + dy * 0.011, -PAN_MAX_Y * 0.65, PAN_MAX_Y * 0.65);
+            gl.dragStartY = e.clientY;
+          }
         }
       }
       return;
@@ -161,17 +214,23 @@ export function attachSkyInputHandlers({ canvas, gl, twoPi, statIndex, statsList
       gl.dragging = false;
       gl.dragMoved = false;
       pinchDist = 0;
+      canvas.style.cursor = 'grab';
       return;
     }
     if (!gl.dragging) return;
     const moved = gl.dragMoved;
+    const btn = dragButton;
+    const shifted = dragShift;
     gl.dragging = false;
     gl.dragMoved = false;
+    const [x, y] = toLocal(e);
+    gl.hovered = pickHit(x, y);
+    canvas.style.cursor = gl.hovered ? 'pointer' : 'grab';
     const ctx = gl.stateCtx;
     if (!ctx) return;
 
     if (moved) {
-      if (ctx.skyMode === 'panorama') {
+      if (ctx.skyMode === 'panorama' && btn === 0 && !shifted) {
         const nearest = ((Math.round(gl.yaw / (twoPi / 8)) % 8) + 8) % 8;
         const nextKey = statsList[nearest].key;
         if (nextKey !== ctx.selectedStat) {
@@ -181,8 +240,8 @@ export function attachSkyInputHandlers({ canvas, gl, twoPi, statIndex, statsList
       }
       return;
     }
+    if (btn !== 0) return;
 
-    const [x, y] = toLocal(e);
     const hit = pickHit(x, y);
     if (!hit) { ctx.onClearPerkFocus?.(); return; }
     if (hit.kind === 'goal') {
@@ -205,6 +264,10 @@ export function attachSkyInputHandlers({ canvas, gl, twoPi, statIndex, statsList
     }
   };
 
+  const onContextMenu = (e) => {
+    if (suppressContext) { e.preventDefault(); suppressContext = false; }
+  };
+
   const onDblClick = (e) => {
     const ctx = gl.stateCtx;
     if (!ctx) return;
@@ -221,7 +284,7 @@ export function attachSkyInputHandlers({ canvas, gl, twoPi, statIndex, statsList
     if (!ctx) return;
     if (e.ctrlKey || e.metaKey) {
       e.preventDefault();
-      gl.targetZoomDist = Math.max(-3.8, Math.min(5.2, gl.targetZoomDist + Math.sign(e.deltaY) * 0.9));
+      gl.targetZoomDist = clamp(gl.targetZoomDist + Math.sign(e.deltaY) * 0.9, ZOOM_MIN, ZOOM_MAX);
       return;
     }
     if (Math.abs(e.deltaY) < 8 && Math.abs(e.deltaX) < 8) return;
@@ -240,6 +303,17 @@ export function attachSkyInputHandlers({ canvas, gl, twoPi, statIndex, statsList
     }
   };
 
+  const onKeyDown = (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || isTypingOrModal()) return;
+    if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE'].includes(e.code)) {
+      gl.heldKeys?.add(e.code);
+    } else if (e.code === 'Space' || e.code === 'Digit0') {
+      e.preventDefault();
+      gl.targetPanX = 0; gl.targetPanY = 0; gl.targetOrbitX = 0; gl.targetOrbitY = 0; gl.targetZoomDist = 0;
+    }
+  };
+  const onKeyUp = (e) => { gl.heldKeys?.delete(e.code); };
+  const onBlur = () => { gl.heldKeys?.clear(); };
   const onLeave = () => { gl.hovered = null; gl.targetCursorX = 0; gl.targetCursorY = 0; };
 
   const binds = [
@@ -248,13 +322,21 @@ export function attachSkyInputHandlers({ canvas, gl, twoPi, statIndex, statsList
     ['pointerup', onUp],
     ['pointercancel', onUp],
     ['pointerleave', onLeave],
+    ['contextmenu', onContextMenu],
     ['dblclick', onDblClick]
   ];
   binds.forEach(([ev, fn]) => canvas.addEventListener(ev, fn));
   canvas.addEventListener('wheel', onWheel, { passive: false });
+  window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keyup', onKeyUp);
+  window.addEventListener('blur', onBlur);
 
   return () => {
+    gl.heldKeys?.clear();
     binds.forEach(([ev, fn]) => canvas.removeEventListener(ev, fn));
     canvas.removeEventListener('wheel', onWheel);
+    window.removeEventListener('keydown', onKeyDown);
+    window.removeEventListener('keyup', onKeyUp);
+    window.removeEventListener('blur', onBlur);
   };
 }

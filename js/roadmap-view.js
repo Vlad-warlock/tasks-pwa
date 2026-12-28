@@ -114,8 +114,8 @@ export function renderRoadmapMapTab(state, kov, ark) {
         <span class="sky-dot-core"></span>
       </button>`).join('');
   const hintText = isZoom
-    ? 'Клік по зірці / колесо / ← → — політ між зірками · Esc — у Панораму'
-    : 'Свайп / колесо / ← → — панорама · Клік по сузірʼю — вліт · Клік по зірці — план';
+    ? 'ЛКМ / WASD — рух простору · ПКМ — оберт · Space — центр · Esc — Панорама'
+    : 'ЛКМ — панорама · ПКМ / WASD — рух простору · Клік по сузірʼю — вліт';
   const stepAct = isZoom ? 'rm-step-horizon' : 'rm-step-sphere';
 
   const isMobileViewport = typeof window !== 'undefined' && window.innerWidth <= 768;

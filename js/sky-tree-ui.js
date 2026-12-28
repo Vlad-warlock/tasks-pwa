@@ -2,6 +2,64 @@
 import { escapeHtml } from './utils.js';
 import { STAT_MAP, normalizeRoadmap } from './kovcheg-store.js';
 
+export function resolveSkyLabelLayout(labels, { w, h, safeTop = 48, safeBottom = 152 } = {}) {
+  const padX = 12;
+  const maxY = Math.max(safeTop + 28, h - safeBottom + 10);
+  const items = [];
+  for (const lb of labels) {
+    if (w < 640 && lb.kind === 'sphere' && lb.dim) continue;
+    if (lb.y < safeTop - 10 || lb.y > maxY + 14 || lb.x < 10 || lb.x > w - 10) continue;
+    const textLen = String(lb.text || '').length + (lb.sub ? String(lb.sub).length + 2 : 0);
+    const boxW = lb.kind === 'goal'
+      ? Math.min(172, Math.max(54, 18 + textLen * 6.4))
+      : lb.kind === 'sphere'
+        ? Math.min(144, Math.max(56, 22 + textLen * 6.6))
+        : Math.min(104, Math.max(42, 18 + textLen * 6.8));
+    const boxH = lb.kind === 'sphere' ? 24 : 22;
+    const prio = (lb.active || lb.hovered) ? 3 : (lb.kind === 'star' ? 2 : (lb.kind === 'goal' ? 1 : 0));
+    items.push({ ...lb, rx: lb.x, ry: lb.y, boxW, boxH, prio });
+  }
+  items.sort((a, b) => (b.prio - a.prio) || (a.ry - b.ry));
+
+  const gap = 6;
+  for (let pass = 0; pass < 7; pass++) {
+    let moved = false;
+    for (let i = 0; i < items.length; i++) {
+      const a = items[i];
+      for (let j = i + 1; j < items.length; j++) {
+        const b = items[j];
+        const minDx = (a.boxW + b.boxW) * 0.5 + gap;
+        const minDy = (a.boxH + b.boxH) * 0.5 + gap;
+        const dx = b.rx - a.rx;
+        const dy = b.ry - a.ry;
+        const ox = minDx - Math.abs(dx);
+        const oy = minDy - Math.abs(dy);
+        if (ox <= 0 || oy <= 0) continue;
+        moved = true;
+        const wA = a.prio > b.prio ? 0.16 : 0.5;
+        const wB = 1 - wA;
+        if (oy <= ox * 0.92) {
+          const dir = dy === 0 ? (j % 2 === 0 ? 1 : -1) : Math.sign(dy);
+          a.ry -= dir * oy * wA;
+          b.ry += dir * oy * wB;
+        } else {
+          const dir = dx === 0 ? (j % 2 === 0 ? 1 : -1) : Math.sign(dx);
+          a.rx -= dir * ox * wA;
+          b.rx += dir * ox * wB;
+        }
+      }
+    }
+    for (const it of items) {
+      const hw = it.boxW * 0.5 + padX;
+      const hh = it.boxH * 0.5;
+      it.rx = Math.max(hw, Math.min(w - hw, it.rx));
+      it.ry = Math.max(safeTop + hh, Math.min(maxY - hh, it.ry));
+    }
+    if (!moved) break;
+  }
+  return items;
+}
+
 export function clampTooltipPosition(anchorX, anchorY, vw, vh, tipW = 248, tipH = 148, safeBottom = 150) {
   const pad = 16;
   const safeTop = 58;
@@ -140,10 +198,9 @@ export function createSkyOverlayController(viewportEl) {
     const hud = viewportEl.querySelector('.sky-hud-bottom');
     const safeBottom = (hud && hud.offsetHeight > 20) ? hud.offsetHeight + 18 : (isSheetMode ? 104 : 152);
     const seen = new Set();
+    const resolved = resolveSkyLabelLayout(labels, { w, h, safeTop: 48, safeBottom });
 
-    for (const lb of labels) {
-      if (w < 640 && lb.kind === 'sphere' && lb.dim) continue;
-      if (lb.y < 46 || lb.y > h - safeBottom + 16 || lb.x < 18 || lb.x > w - 18) continue;
+    for (const lb of resolved) {
       const key = `${lb.kind}:${lb.stat}:${lb.horizon || lb.goalId || ''}`;
       seen.add(key);
       let el = pool.get(key);
@@ -164,7 +221,7 @@ export function createSkyOverlayController(viewportEl) {
         el.innerHTML = htmlText;
         el.dataset.sig = htmlText;
       }
-      el.style.transform = `translate3d(${Math.round(lb.x)}px, ${Math.round(lb.y)}px, 0) translate(-50%, -50%)`;
+      el.style.transform = `translate3d(${Math.round(lb.rx)}px, ${Math.round(lb.ry)}px, 0) translate(-50%, -50%)`;
     }
     for (const [k, el] of pool.entries()) {
       if (!seen.has(k)) { el.remove(); pool.delete(k); }
