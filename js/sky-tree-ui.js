@@ -69,8 +69,12 @@ export function buildPerkTooltipHtml({ kov, horizons, selectedStat, selectedHori
     <div class="sky-tip-meta tabular">
       <span>Цілі: <strong>${doneCnt}/${goals.length}</strong></span>
     </div>
+    <form class="sky-tip-form" data-rm-form="add-goal" data-stat="${sEsc}" data-horizon="${hEsc}">
+      <input type="text" class="sky-tip-input" name="goalText" maxlength="140" placeholder="+ Нова ціль на ${escapeHtml(hObj.short)}…" autocomplete="off">
+      <button type="submit" class="sky-tip-btn is-primary" title="Додати ціль">+</button>
+    </form>
     <div class="sky-tip-actions">
-      <button type="button" class="sky-tip-btn is-primary" data-action="rm-open-inspector">Редагувати</button>
+      <button type="button" class="sky-tip-btn" data-action="rm-open-inspector">Редагувати</button>
       <button type="button" class="sky-tip-btn" data-action="rm-ai-decompose" data-stat="${sEsc}"${isBusy ? ' disabled' : ''}>${isBusy ? 'ШІ…' : 'Розкласти ШІ'}</button>
     </div>`;
 }
@@ -137,7 +141,8 @@ export function createSkyOverlayController(viewportEl) {
     }
 
     const sig = `${stateOpts.selectedStat}|${stateOpts.selectedHorizon}|${stateOpts.selectedGoalId || ''}|${stateOpts.kov?.updatedAt || 0}|${stateOpts.aiBusyStat || ''}`;
-    if (sig !== lastTipSig) {
+    const typingInTip = typeof document !== 'undefined' && document.activeElement && tipEl.contains(document.activeElement);
+    if (sig !== lastTipSig && !typingInTip) {
       const html = buildPerkTooltipHtml(stateOpts);
       if (!html) { tipEl.hidden = true; return; }
       tipEl.innerHTML = html;

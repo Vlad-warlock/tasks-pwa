@@ -11,8 +11,9 @@ import { computeTailwindStreak, createKovchegCrossTabHandlers } from './kovcheg-
 import {
   getRoadmapStats, getAllRoadmapHorizons, renderRoadmapMapTab, renderRoadmapHorizonsTab, createRoadmapHandlers
 } from './roadmap-view.js';
-import { playCelestialChime } from './constellation-map.js';
+import { CONSTELLATIONS, playCelestialChime } from './constellation-map.js';
 import { mountSkyrimSky, unmountSkyrimSky, triggerStarEvent } from './skyrim-sky.js';
+import { showSkyLevelUpBanner } from './sky-fx.js';
 
 export function renderKovchegView(state, nowInfo = getTodayLocal()) {
   const kov = state.kovcheg;
@@ -66,6 +67,8 @@ export function createKovchegController({ board, state, render, saveCache, saveK
     const windTag = tw.bonusPct > 0 ? ' · Серія +20%' : '';
     if (res.leveledUp) {
       showToast(`Розвиток досяг рівня ${res.newArkLevel}! ${stInfo.name} (+${res.xp} XP${windTag})`, 'success');
+      const vp = board?.querySelector?.('.sky-viewport');
+      if (vp) showSkyLevelUpBanner(vp, { sphereName: stInfo.name, constellationName: CONSTELLATIONS[stInfo.key]?.name, level: res.newArkLevel, color: stInfo.color });
     } else if (toastPrefix) {
       showToast(`${stInfo.name}: +${res.xp} XP${windTag}`, 'success');
     }

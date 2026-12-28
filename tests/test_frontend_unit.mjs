@@ -488,7 +488,7 @@ test('constellation-map & skyrim-sky: 4 star states, safe-area HUD clearance & s
   }
   const kovTip = normalizeKovchegState({ roadmap: { finance: { '6m': { vision: 'Капітал <b>100k</b>', goals: [{ id: 'g1', text: '<img onerror=alert(1)>', done: false, sentToBoard: false }] } } } });
   const hTip = buildPerkTooltipHtml({ kov: kovTip, horizons: [{ id: '6m', label: '6 місяців', short: '6 міс' }], selectedStat: 'finance', selectedHorizon: '6m', selectedGoalId: '' });
-  assert.ok(hTip.includes('&lt;b&gt;100k&lt;/b&gt;') && !hTip.includes('<b>100k</b>') && hTip.includes('rm-open-inspector'));
+  assert.ok(hTip.includes('&lt;b&gt;100k&lt;/b&gt;') && !hTip.includes('<b>100k</b>') && hTip.includes('rm-open-inspector') && hTip.includes('data-rm-form="add-goal"'));
   const gTip = buildPerkTooltipHtml({ kov: kovTip, horizons: [{ id: '6m', label: '6 місяців', short: '6 міс' }], selectedStat: 'finance', selectedHorizon: '6m', selectedGoalId: 'g1' });
   assert.ok(gTip.includes('&lt;img onerror=alert(1)&gt;') && !gTip.includes('<img') && gTip.includes('rm-toggle-goal') && gTip.includes('rm-promote-goal'));
 });

@@ -8,6 +8,7 @@ import {
 } from './sky-shaders.js';
 
 const TWO_PI = Math.PI * 2;
+const muralLoader = new THREE.TextureLoader();
 
 export function buildSkyAtmosphere(scene) {
   const count = 1350;
@@ -53,7 +54,7 @@ export function buildSkyAtmosphere(scene) {
   return { starfield, aurora, horizonMist };
 }
 
-function buildSilhouette(def, colorHex) {
+function buildSilhouette(def, colorHex, statKey) {
   if (typeof document === 'undefined') {
     return new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0 }));
   }
@@ -123,18 +124,24 @@ function buildSilhouette(def, colorHex) {
 
   const tex = new THREE.CanvasTexture(cv);
   tex.needsUpdate = true;
-  const mesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(9.6, 8.6),
-    new THREE.MeshBasicMaterial({
-      map: tex,
-      transparent: true,
-      opacity: 0.22,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      side: THREE.DoubleSide
-    })
-  );
-  mesh.position.set(0, 0, -0.55);
+  const mat = new THREE.MeshBasicMaterial({
+    map: tex,
+    transparent: true,
+    opacity: 0.28,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(11.2, 11.2), mat);
+  mesh.position.set(0, 0, -0.62);
+  if (statKey) {
+    muralLoader.load(`./assets/constellations/${statKey}.webp`, (imgTex) => {
+      imgTex.colorSpace = THREE.SRGBColorSpace;
+      mat.map = imgTex;
+      mat.needsUpdate = true;
+      tex.dispose();
+    });
+  }
   return mesh;
 }
 
@@ -147,7 +154,7 @@ export function buildConstellationCluster(st, idx) {
   neb2.position.set(0.9, -0.5, -1.35);
   group.add(neb1, neb2);
 
-  const silhouette = buildSilhouette(def, st.color);
+  const silhouette = buildSilhouette(def, st.color, st.key);
   group.add(silhouette);
 
   const starGeo = new THREE.PlaneGeometry(1, 1);

@@ -3,6 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { KOVCHEG_STATS, STAT_MAP, getStatProgress } from './kovcheg-store.js';
 import { CONSTELLATIONS, getHorizonStarStatus, playCelestialChime } from './constellation-map.js';
 import { buildSkyAtmosphere, buildConstellationCluster, syncClusterPerks } from './sky-webgl-scene.js';
+import { createSkyParticles, setSkyAmbientEnabled } from './sky-fx.js';
 
 const TWO_PI = Math.PI * 2;
 const STAT_INDEX = Object.fromEntries(KOVCHEG_STATS.map((s, i) => [s.key, i]));
@@ -10,11 +11,12 @@ const RING_R = 23.5;
 
 const gl = {
   inited: false, failed: false, renderer: null, canvas: null, scene: null, camera: null,
-  starfield: null, aurora: null, horizonMist: null, clusters: [],
+  starfield: null, aurora: null, horizonMist: null, particles: null, clusters: [],
   raf: 0, lastTs: 0, paused: false, cleanup: null, stateCtx: null,
   camPos: new THREE.Vector3(0, 0, 2), targetCamPos: new THREE.Vector3(0, 0, 2),
   lookAt: new THREE.Vector3(0, 0, -RING_R), targetLookAt: new THREE.Vector3(0, 0, -RING_R),
   yaw: 0, targetYaw: 0, orbitX: 0, orbitY: 0, targetOrbitX: 0, targetOrbitY: 0,
+  zoomDist: 0, targetZoomDist: 0,
   cursorX: 0, cursorY: 0, targetCursorX: 0, targetCursorY: 0,
   zoom: 0, targetZoom: 0, overview: 0, targetOverview: 0, time: 0,
   dragging: false, dragStartX: 0, dragStartY: 0, dragMoved: false, dragBaseYaw: 0,
@@ -38,8 +40,9 @@ function initWebGL() {
     scene.fog = new THREE.FogExp2(0x040711, 0.011);
     const camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.2, 160);
     const { starfield, aurora, horizonMist } = buildSkyAtmosphere(scene);
+    const particles = createSkyParticles(scene);
     const clusters = KOVCHEG_STATS.map((st, idx) => { const c = buildConstellationCluster(st, idx); scene.add(c.group); return c; });
-    Object.assign(gl, { inited: true, renderer, canvas, scene, camera, starfield, aurora, horizonMist, clusters });
+    Object.assign(gl, { inited: true, renderer, canvas, scene, camera, starfield, aurora, horizonMist, particles, clusters });
     return true;
   } catch (err) {
     console.warn('Sky WebGL unavailable, falling back to 2D Canvas:', err);
@@ -55,11 +58,18 @@ export function triggerWebGLStarEvent({ stat, horizon = '', kind = 'goal-add' } 
 }
 
 function flushEvents(horizons) {
+  const wp = new THREE.Vector3();
   while (gl.pendingEvents.length) {
     const ev = gl.pendingEvents.shift();
-    const hIdx = ev.horizon ? horizons.findIndex((h) => h.id === ev.horizon) : 0;
-    const key = `${ev.stat}:${Math.max(0, hIdx)}`;
-    gl.flashes.set(key, 1.0);
+    const hIdx = ev.horizon ? Math.max(0, horizons.findIndex((h) => h.id === ev.horizon)) : 0;
+    gl.flashes.set(`${ev.stat}:${hIdx}`, 1.0);
+    const cl = gl.clusters.find((c) => c.stat.key === ev.stat);
+    const node = cl?.starMeshes?.[hIdx];
+    if (node && gl.particles && ev.kind !== 'star-click') {
+      node.getWorldPosition(wp);
+      const isSuper = ev.kind === 'supernova' || ev.kind === 'goal-done';
+      gl.particles.emit(wp, cl.stat.color, isSuper ? 56 : 30, isSuper ? 4.4 : 2.8);
+    }
   }
 }
 
@@ -93,6 +103,7 @@ function stepAndRender(dt, stateCtx) {
   gl.zoom += (gl.targetZoom - gl.zoom) * (1 - Math.exp(-4.6 * dt));
   gl.overview += (gl.targetOverview - gl.overview) * (1 - Math.exp(-4.4 * dt));
   gl.orbitX += (gl.targetOrbitX - gl.orbitX) * k;
+  gl.zoomDist += (gl.targetZoomDist - gl.zoomDist) * k;
   gl.orbitY += (gl.targetOrbitY - gl.orbitY) * k;
   gl.cursorX += (gl.targetCursorX - gl.cursorX) * (1 - Math.exp(-5.2 * dt));
   gl.cursorY += (gl.targetCursorY - gl.cursorY) * (1 - Math.exp(-5.2 * dt));
@@ -137,7 +148,7 @@ function stepAndRender(dt, stateCtx) {
     c.neb2.material.uniforms.uAlpha.value = nebAlpha * 0.85;
 
     const isSphereHov = gl.hovered?.stat === c.stat.key;
-    const silTarget = isSphereHov ? 0.58 : (isSel ? 0.38 : 0.14);
+    const silTarget = isSphereHov ? 0.78 : (isSel ? 0.56 : 0.22);
     c.silhouette.material.opacity += (silTarget - c.silhouette.material.opacity) * k;
 
     const starStatuses = c.starMeshes.map((_, si) => (horizons[si] ? getHorizonStarStatus(kov, c.stat.key, horizons[si].id) : null));
@@ -216,17 +227,17 @@ function stepAndRender(dt, stateCtx) {
   }
 
   if (skyMode === 'overview') {
-    gl.targetCamPos.set(gl.cursorX * 1.6, -0.3 - gl.cursorY * 1.0, 2.2);
+    gl.targetCamPos.set(gl.orbitX * 6.5 + gl.cursorX * 1.6, -0.3 + gl.orbitY * 4.2 - gl.cursorY * 1.0, 2.2 + gl.zoomDist * 1.2);
     gl.targetLookAt.set(0, -0.6, -25.5);
   } else if (skyMode === 'zoom') {
     gl.targetCamPos.set(
       focusWorld.x * 0.55 + gl.orbitX * 4.2 + gl.cursorX * 1.1,
       focusWorld.y * 0.35 + gl.orbitY * 2.6 - gl.cursorY * 0.7,
-      -RING_R + (isMobile ? 12.2 : 9.8)
+      -RING_R + (isMobile ? 12.2 : 9.8) + gl.zoomDist
     );
     gl.targetLookAt.copy(focusWorld);
   } else {
-    gl.targetCamPos.set(gl.cursorX * 2.1, 0.4 + gl.orbitY * 1.8 - gl.cursorY * 1.0, 4.8);
+    gl.targetCamPos.set(gl.cursorX * 2.1, 0.4 + gl.orbitY * 1.8 - gl.cursorY * 1.0, 4.8 + gl.zoomDist * 0.8);
     gl.targetLookAt.set(0, hudShiftY, -RING_R);
   }
 
@@ -253,6 +264,7 @@ function stepAndRender(dt, stateCtx) {
   gl.horizonMist.material.uniforms.uOpacity.value = ov > 0.5 ? 0.34 : 0.68;
   gl.horizonMist.position.set(camera.position.x, -7.2, camera.position.z - 22);
 
+  gl.particles?.update(dt, dpr);
   renderer.render(scene, camera);
 
   // Проєкція інтерактивних хітбоксів та координат для Skyrim-тултипа й чистих HTML-підписів
@@ -303,7 +315,7 @@ function stepAndRender(dt, stateCtx) {
         if (skyMode === 'zoom' || isGSel) {
           labels.push({
             kind: 'goal', stat: c.stat.key, goalId: pn.goal.id, x: pt.x, y: pt.y - 16,
-            text: pn.goal.text.slice(0, 26) + (pn.goal.text.length > 26 ? '…' : ''),
+            text: `${pn.goal.done ? '✓ ' : ''}${pn.goal.text.slice(0, 22)}${pn.goal.text.length > 22 ? '…' : ''}`,
             color: pn.goal.done ? '#34d399' : c.stat.color, active: isGSel, done: pn.goal.done
           });
         }
@@ -319,6 +331,7 @@ function stepAndRender(dt, stateCtx) {
 export function unmountSkyWebGL() {
   if (gl.raf) { cancelAnimationFrame(gl.raf); gl.raf = 0; }
   if (gl.cleanup) { gl.cleanup(); gl.cleanup = null; }
+  setSkyAmbientEnabled(false);
   gl.stateCtx = null;
 }
 
@@ -339,7 +352,8 @@ export function mountSkyWebGL(placeholderCanvas, opts) {
   if (gl.time === 0) gl.yaw = gl.targetYaw;
   gl.targetZoom = opts.skyMode === 'zoom' ? 1 : 0;
   gl.targetOverview = opts.skyMode === 'overview' ? 1 : 0;
-  if (opts.skyMode !== 'zoom') { gl.targetOrbitX = 0; gl.targetOrbitY = 0; }
+  if (opts.skyMode === 'panorama') { gl.targetOrbitX = 0; gl.targetOrbitY = 0; gl.targetZoomDist = 0; }
+  setSkyAmbientEnabled(Boolean(opts.soundEnabled));
 
   const toLocal = (e) => {
     const r = gl.canvas.getBoundingClientRect();
@@ -373,9 +387,9 @@ export function mountSkyWebGL(placeholderCanvas, opts) {
       const dy = e.clientY - gl.dragStartY;
       if (Math.hypot(dx, dy) > 6) gl.dragMoved = true;
       if (gl.dragMoved) {
-        if (gl.stateCtx.skyMode === 'zoom') {
-          gl.targetOrbitX = Math.max(-1.4, Math.min(1.4, gl.targetOrbitX + dx * 0.004));
-          gl.targetOrbitY = Math.max(-0.9, Math.min(0.9, gl.targetOrbitY - dy * 0.004));
+        if (gl.stateCtx.skyMode === 'zoom' || gl.stateCtx.skyMode === 'overview') {
+          gl.targetOrbitX = Math.max(-1.6, Math.min(1.6, gl.targetOrbitX + dx * 0.004));
+          gl.targetOrbitY = Math.max(-0.95, Math.min(0.95, gl.targetOrbitY - dy * 0.004));
           gl.dragStartX = e.clientX; gl.dragStartY = e.clientY;
         } else if (gl.stateCtx.skyMode === 'panorama') {
           gl.yaw = gl.dragBaseYaw - dx * 0.0048;
@@ -432,6 +446,11 @@ export function mountSkyWebGL(placeholderCanvas, opts) {
     else gl.stateCtx.onZoomSphere(hit?.stat || gl.stateCtx.selectedStat);
   };
   const onWheel = (e) => {
+    if (e.ctrlKey || e.metaKey) {
+      e.preventDefault();
+      gl.targetZoomDist = Math.max(-3.6, Math.min(4.6, gl.targetZoomDist + Math.sign(e.deltaY) * 0.9));
+      return;
+    }
     if (Math.abs(e.deltaY) < 8 && Math.abs(e.deltaX) < 8) return;
     e.preventDefault();
     const now = performance.now();
@@ -459,8 +478,8 @@ export function mountSkyWebGL(placeholderCanvas, opts) {
     gl.raf = requestAnimationFrame(loop);
   };
   const onVis = () => {
-    if (document.hidden) { gl.paused = true; if (gl.raf) { cancelAnimationFrame(gl.raf); gl.raf = 0; } }
-    else if (gl.paused) { gl.paused = false; gl.lastTs = performance.now(); gl.raf = requestAnimationFrame(loop); }
+    if (document.hidden) { gl.paused = true; setSkyAmbientEnabled(false); if (gl.raf) { cancelAnimationFrame(gl.raf); gl.raf = 0; } }
+    else if (gl.paused) { gl.paused = false; setSkyAmbientEnabled(Boolean(gl.stateCtx?.soundEnabled)); gl.lastTs = performance.now(); gl.raf = requestAnimationFrame(loop); }
   };
 
   const binds = [['pointerdown', onDown], ['pointermove', onMove], ['pointerup', onUp], ['pointercancel', onUp], ['pointerleave', onLeave], ['dblclick', onDblClick]];

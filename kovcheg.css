@@ -2251,3 +2251,68 @@ body[data-theme-mode="parchment"] .kov-card.sky-inspector {
   border: 1px solid rgba(52, 211, 153, 0.38);
   color: #a7f3d0;
 }
+.sky-tip-form {
+  display: flex;
+  gap: 5px;
+  margin-top: 2px;
+}
+.sky-tip-input {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 8px;
+  font-size: 11.5px;
+  border-radius: var(--radius, 6px);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(6, 10, 22, 0.88);
+  color: #f8fafc;
+  color-scheme: dark;
+}
+.sky-tip-input:focus {
+  outline: none;
+  border-color: var(--st-color, #38bdf8);
+}
+.sky-lvlup-banner {
+  position: absolute;
+  top: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9;
+  pointer-events: none;
+  text-align: center;
+  padding: 12px 28px 10px;
+  border-radius: var(--radius, 6px);
+  background: linear-gradient(180deg, rgba(6, 10, 22, 0.9), rgba(6, 10, 22, 0.68));
+  border: 1px solid color-mix(in srgb, var(--st-color, #d4a853) 56%, transparent);
+  box-shadow: 0 12px 38px rgba(0, 0, 0, 0.55), 0 0 28px color-mix(in srgb, var(--st-color, #d4a853) 28%, transparent);
+  animation: skyLvlIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: opacity 0.55s ease, transform 0.55s ease;
+}
+.sky-lvlup-banner.is-leaving {
+  opacity: 0;
+  transform: translateX(-50%) translateY(-10px) scale(0.97);
+}
+.sky-lvlup-kicker {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--st-color, #d4a853);
+}
+.sky-lvlup-title {
+  margin-top: 2px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+.sky-lvlup-num {
+  margin-left: 6px;
+  color: var(--st-color, #d4a853);
+}
+.sky-lvlup-rule {
+  height: 1px;
+  margin-top: 7px;
+  background: linear-gradient(90deg, transparent, var(--st-color, #d4a853), transparent);
+}
+@keyframes skyLvlIn {
+  from { opacity: 0; transform: translateX(-50%) translateY(10px) scale(0.94); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+}
