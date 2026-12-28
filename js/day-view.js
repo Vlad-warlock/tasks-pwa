@@ -2,7 +2,8 @@ import { MONTHS_SHORT, MONTHS_FULL, STORAGE_JOURNAL, escapeHtml, saveJson, getTo
 import { hasValidConfig, enqueueOfflineOrSend } from './api.js';
 import { audioFx } from './fx.js';
 import { renderRitualCarryBtn, renderDayTimelineCard } from './day-timeline.js';
-import { renderDayDiaryCard, runDayDiaryAnalysis, clearDayDiaryAnalysis, toggleDayDiaryDictation, renderHabitMatrix, renderJournalHistory, ratingTone, formatDayLabel } from './day-diary.js';
+import { runDayDiaryAnalysis, clearDayDiaryAnalysis, toggleDayDiaryDictation, formatDayLabel } from './day-diary.js';
+import { renderJournalWorkspace } from './day-journal.js';
 import { renderDayGlassCard, renderDayCyclesCard, handleDayGlassAction } from './day-glass.js';
 import { renderNextEventCard, renderUpcomingDeadlinesCard, renderSphereBalanceCard, handleDayFeedAction, handleQuickNoteSubmit } from './day-feed.js';
 import { shouldShowWeeklyReminder } from './weekly-review.js';
@@ -57,12 +58,7 @@ export function renderFocusBanner(state, nowInfo) {
 export function renderDayView(state, nowInfo) {
   const journal = state.journal || createDefaultJournal();
   const dateStr = state.dayDate || nowInfo.date;
-  const ymKey = dateStr.slice(0, 7);
-  const monthIdx = Number(ymKey.split('-')[1]) - 1;
-  const monthTitle = MONTHS_FULL[monthIdx] || '';
   const entry = journal.entries[dateStr] || { date: dateStr, rating: null, focus: '', doneHabits: [], wins: '', blockers: '', note: '', analysis: '' };
-  const monthFocusVal = journal.monthFocus[ymKey] || '';
-  const monthReviewVal = (journal.monthReview && journal.monthReview[ymKey]) || '';
 
   const activeHabits = journal.habits.filter((h) => h.active !== false);
   const doneSet = new Set(entry.doneHabits || []);
@@ -104,15 +100,7 @@ export function renderDayView(state, nowInfo) {
       </button>`;
   }).join('');
 
-  const ratingButtonsHtml = Array.from({ length: 10 }, (_, idx) => {
-    const n = idx + 1;
-    const isActive = entry.rating === n;
-    return `<button type="button" class="rating-btn${isActive ? ' is-active' : ''}" data-tone="${ratingTone(n)}" data-action="set-day-rating" data-rating="${n}" aria-pressed="${isActive}">${n}</button>`;
-  }).join('');
-
-  const mobile = window.innerWidth <= 720;
   const openMap = state.mobileDayOpen || {};
-  const isSectionOpen = (key) => !mobile || Boolean(openMap[key]);
   const subTab = state.daySubTab === 'journal' ? 'journal' : 'plan';
 
   const planSectionHtml = `
@@ -138,51 +126,7 @@ export function renderDayView(state, nowInfo) {
       ${renderSphereBalanceCard(state, nowInfo, { entry, dateStr })}
       ${renderDayTimelineCard(state, dateStr, nowInfo, Boolean(openMap.timeline))}`;
 
-  const journalSectionHtml = `
-      ${renderDayDiaryCard(entry, dateStr)}
-
-      <div class="day-columns-grid">
-        <section class="day-card day-review-card">
-          <div class="day-card-head">
-            <h3 class="day-card-title">Вечірній підсумок дня</h3>
-            <div style="display:flex;align-items:center;gap:6px;">
-              <button type="button" class="pill-btn day-dictate-btn" data-action="day-dictate" title="Надиктувати запис у Щоденник">🎙 Надиктувати</button>
-              ${entry.rating ? `<span class="day-rating-pill" data-tone="${ratingTone(entry.rating)}">${entry.rating}/10</span>` : '<span class="day-hint">1–10</span>'}
-            </div>
-          </div>
-          <div class="rating-grid" role="group" aria-label="Оцінка дня від 1 до 10">${ratingButtonsHtml}</div>
-          <div class="field day-field-wins">
-            <label for="dayWinsInput">Що вдалося</label>
-            <textarea id="dayWinsInput" rows="2" data-day-field="wins" placeholder="1–2 головні перемоги або виконані кроки...">${escapeHtml(entry.wins)}</textarea>
-          </div>
-          <div class="field day-field-blockers">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-              <label for="dayBlockersInput">Що заважало</label>
-              <button type="button" class="pill-btn" data-action="plan-from-blocker" title="Перенести в «Планування», щоб розібрати пізніше">У Планування</button>
-            </div>
-            <textarea id="dayBlockersInput" rows="2" data-day-field="blockers" placeholder="Де злився фокус або що варто змінити завтра...">${escapeHtml(entry.blockers)}</textarea>
-          </div>
-        </section>
-
-        <details class="day-card day-collapsible day-month-card" data-day-section="month" open>
-          <summary class="day-card-head day-collapse-summary">
-            <h3 class="day-card-title">Фокус місяця (${escapeHtml(monthTitle)})</h3>
-            <span class="day-collapse-right">
-              <span class="day-collapse-chevron" aria-hidden="true">▾</span>
-            </span>
-          </summary>
-          <div class="field">
-            <textarea id="dayMonthFocusInput" rows="3" data-day-field="monthFocus" data-ym="${ymKey}" placeholder="3–5 головних цілей місяця з нового рядка...">${escapeHtml(monthFocusVal)}</textarea>
-          </div>
-          <details class="month-review-details"${monthReviewVal ? ' open' : ''}>
-            <summary>Висновки місяця (${escapeHtml(monthTitle)})</summary>
-            <textarea id="dayMonthReviewInput" rows="2" data-day-field="monthReview" data-ym="${ymKey}" placeholder="Підсумки та інсайти за місяць...">${escapeHtml(monthReviewVal)}</textarea>
-          </details>
-        </details>
-      </div>
-
-      ${renderHabitMatrix(journal, dateStr, nowInfo.date, isSectionOpen('matrix'))}
-      ${renderJournalHistory(journal, dateStr, nowInfo.date, isSectionOpen('history'), Boolean(state.dayHistoryExpanded))}`;
+  const journalSectionHtml = renderJournalWorkspace(state, nowInfo);
 
   return `
     <div class="day-view">
@@ -265,11 +209,21 @@ export function createDayEventController(board, appCtx) {
     if (!picker || !/^\d{4}-\d{2}-\d{2}$/.test(picker.value)) return;
     flush();
     state.dayDate = picker.value;
+    state.journalCalYm = picker.value.slice(0, 7);
     audioFx.playClick();
     render();
   });
 
   board.addEventListener('input', (e) => {
+    const jSearch = e.target.closest('[data-journal-search]');
+    if (jSearch) {
+      state.journalSearch = jSearch.value;
+      const pos = jSearch.selectionStart;
+      render();
+      const nextInp = board.querySelector('[data-journal-search]');
+      if (nextInp) { nextInp.focus(); if (pos !== null) nextInp.setSelectionRange(pos, pos); }
+      return;
+    }
     const dayField = e.target.closest('[data-day-field]');
     if (dayField) {
       const key = dayField.dataset.dayField;
@@ -303,15 +257,50 @@ export function createDayEventController(board, appCtx) {
     if (e.target.closest('[data-day-field], [data-habit-rename]')) flush();
   });
 
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && state.journalMatrixOpen) {
+      state.journalMatrixOpen = false;
+      render();
+    }
+  });
+
   function handleAction(act, actEl) {
+    if (act === 'journal-modal-noop') return;
     if (handleDayGlassAction(act, actEl, appCtx) || handleDayFeedAction(act, actEl, appCtx)) return;
     if (act === 'day-prev' || act === 'day-next' || act === 'day-today' || act === 'day-select') {
       flush();
       if (act === 'day-today') state.dayDate = getTodayLocal().date;
       else if (act === 'day-select' && actEl.dataset.date) {
         state.dayDate = actEl.dataset.date;
+        if (window.innerWidth <= 960) state.journalMobileTab = 'entry';
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } else state.dayDate = shiftDateStr(state.dayDate, act === 'day-prev' ? -1 : 1);
+      state.journalCalYm = state.dayDate.slice(0, 7);
+      audioFx.playClick();
+      return render();
+    }
+    if (act === 'journal-side-tab') {
+      state.journalSideTab = actEl.dataset.tab === 'month' ? 'month' : 'history';
+      audioFx.playClick();
+      return render();
+    }
+    if (act === 'journal-mobile-tab') {
+      state.journalMobileTab = ['entry', 'history', 'month'].includes(actEl.dataset.tab) ? actEl.dataset.tab : 'entry';
+      audioFx.playClick();
+      return render();
+    }
+    if (act === 'journal-cal-prev' || act === 'journal-cal-next') {
+      if (actEl.dataset.ym) state.journalCalYm = actEl.dataset.ym;
+      audioFx.playClick();
+      return render();
+    }
+    if (act === 'journal-matrix-open') {
+      state.journalMatrixOpen = true;
+      audioFx.playClick();
+      return render();
+    }
+    if (act === 'journal-matrix-close') {
+      state.journalMatrixOpen = false;
       audioFx.playClick();
       return render();
     }

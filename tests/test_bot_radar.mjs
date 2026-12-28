@@ -5,6 +5,7 @@ import { collectRadarData, getBotSpriteSrc } from '../js/bot-roam.js';
 import { initAiStickies, STORAGE_AI_STICKIES } from '../js/ai-companion.js';
 import { extractPlanContent, appendImagesToBody, removeImageFromBody, normalizePlanItem } from '../js/planning-store.js';
 import { renderPlanCard, renderPlanDetailModal } from '../js/planning-media.js';
+import { renderMiniCalendar, renderCompactHistory, renderJournalWorkspace } from '../js/day-journal.js';
 
 test('bot-roam.js: collectRadarData splits overdue, today, focus without duplicates and counts habits', () => {
   const now = { date: '2026-12-28', time: '14:00' };
@@ -144,4 +145,48 @@ test('planning-store.js & planning-media.js: extracts images, builds compact car
   assert.ok(modalHtml.includes('data-action="plan-attach-photo"'));
   assert.ok(modalHtml.includes('data-action="plan-remove-image"'));
   assert.ok(!modalHtml.includes('<img src=x onerror=alert(1)>'));
+});
+
+test('day-journal.js: 2-column workspace, mini-calendar heatmap, search history, habit chips, matrix modal & XSS', () => {
+  const journal = {
+    habits: [
+      { id: 'h1', name: 'Спорт', active: true },
+      { id: 'h2', name: '<b>Читання</b>', active: true }
+    ],
+    monthFocus: { '2026-12': 'Закрити реліз' },
+    monthReview: { '2026-12': 'Добре пройшло' },
+    entries: {
+      '2026-12-28': { date: '2026-12-28', rating: 9, focus: 'Редизайн', doneHabits: ['h1'], wins: 'Зробив UI', blockers: '', note: 'Чудовий день <script>alert(1)</script>', analysis: 'Стан і емоції:\nСпокійно' },
+      '2026-12-27': { date: '2026-12-27', rating: 3, focus: '', doneHabits: [], wins: '', blockers: 'Втома', note: 'Складний день крипта', analysis: '' }
+    }
+  };
+
+  const calHtml = renderMiniCalendar(journal, '2026-12-28', '2026-12-28', '2026-12');
+  assert.ok(calHtml.includes('data-date="2026-12-28"'));
+  assert.ok(calHtml.includes('tone-high'));
+  assert.ok(calHtml.includes('tone-low'));
+  assert.ok(calHtml.includes('is-selected'));
+
+  const histAll = renderCompactHistory(journal, '2026-12-28', '2026-12-28', '', false);
+  assert.ok(histAll.includes('jrn-badge-ai'));
+  assert.ok(histAll.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
+  assert.ok(!histAll.includes('<script>alert(1)</script>'));
+
+  const histFiltered = renderCompactHistory(journal, '2026-12-28', '2026-12-28', 'крипта', false);
+  assert.ok(histFiltered.includes('2026-12-27'));
+  assert.ok(!histFiltered.includes('Чудовий день'));
+
+  const wsHtml = renderJournalWorkspace({
+    journal,
+    dayDate: '2026-12-28',
+    journalSideTab: 'history',
+    journalMobileTab: 'entry',
+    journalMatrixOpen: true
+  }, { date: '2026-12-28' });
+
+  assert.ok(wsHtml.includes('jrn-layout'));
+  assert.ok(wsHtml.includes('jrn-habit-chip is-done'));
+  assert.ok(wsHtml.includes('&lt;b&gt;Читання&lt;/b&gt;'));
+  assert.ok(wsHtml.includes('jrn-matrix-backdrop'));
+  assert.ok(wsHtml.includes('jrn-mobile-tabs'));
 });

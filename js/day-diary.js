@@ -19,7 +19,11 @@ const diaryUi = {
   recorder: null
 };
 
-function renderFormattedAnalysis(rawText) {
+export function getDiaryUiState() {
+  return diaryUi;
+}
+
+export function renderFormattedAnalysis(rawText) {
   const clean = String(rawText || '').trim();
   if (!clean) return '';
 
