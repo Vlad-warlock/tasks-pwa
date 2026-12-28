@@ -640,6 +640,305 @@ body[data-theme-mode="grimoire"] .habit-row.is-done .habit-check {
   100% { opacity: 0; transform: translate(calc(-50% + var(--sx, 0px)), calc(-50% + var(--sy, -18px))) scale(0.2); }
 }
 
+/* ==========================================================================
+   ФАЗА 2: КАЛЕНДАР, ДАШБОРД, ПЛАНУВАННЯ, ПРАВИЛА, РОЗВИТОК, МОДАЛКИ
+   ========================================================================== */
+
+/* Спільна скляна обсидіанова табличка з золотими філігранними кутиками */
+body[data-theme-mode="grimoire"] :is(
+  .cal-toolbar, .cal-unscheduled, .cal-mobile-agenda,
+  .dash-card, .wr-card, .dash-more-summary,
+  .plan-top-bar, .plan-composer, .plan-empty,
+  .rules-head, .rules-empty,
+  .kov-header, .kov-card, .rm-hcard, .rm-inspector,
+  .modal-sheet, .cmdk-sheet, .timers-dock, .plan-modal-sheet, .voice-sheet
+) {
+  background-color: rgba(12, 17, 28, 0.84);
+  border: 1px solid rgba(216, 175, 96, 0.28);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  background-image:
+    linear-gradient(var(--accent), var(--accent)),
+    linear-gradient(var(--accent), var(--accent)),
+    linear-gradient(var(--accent), var(--accent)),
+    linear-gradient(var(--accent), var(--accent)),
+    linear-gradient(var(--accent), var(--accent)),
+    linear-gradient(var(--accent), var(--accent)),
+    linear-gradient(var(--accent), var(--accent)),
+    linear-gradient(var(--accent), var(--accent));
+  background-repeat: no-repeat;
+  background-size: 10px 1px, 1px 10px, 10px 1px, 1px 10px, 10px 1px, 1px 10px, 10px 1px, 1px 10px;
+  background-position:
+    top left, top left,
+    top right, top right,
+    bottom left, bottom left,
+    bottom right, bottom right;
+}
+
+/* 1. КАЛЕНДАР («Зоряний календар») */
+body[data-theme-mode="grimoire"] .cal-weekdays {
+  border-color: rgba(216, 175, 96, 0.22);
+  background: rgba(12, 17, 28, 0.72);
+}
+
+body[data-theme-mode="grimoire"] .cal-wd-head {
+  color: rgba(246, 223, 158, 0.76);
+  letter-spacing: 0.03em;
+}
+
+body[data-theme-mode="grimoire"] .cal-cell {
+  background: rgba(12, 17, 28, 0.76);
+  border-color: rgba(216, 175, 96, 0.18);
+}
+
+body[data-theme-mode="grimoire"] .cal-cell:hover:not(.is-pad) {
+  border-color: rgba(235, 198, 126, 0.50);
+  background: rgba(20, 28, 43, 0.88);
+}
+
+body[data-theme-mode="grimoire"] .cal-cell.is-today {
+  border-color: rgba(235, 198, 126, 0.62);
+  background: radial-gradient(circle at 50% 18%, rgba(216, 175, 96, 0.14), rgba(14, 20, 32, 0.88) 76%);
+  box-shadow: inset 0 0 18px rgba(216, 175, 96, 0.12);
+}
+
+body[data-theme-mode="grimoire"] .cal-cell.is-today .cal-day-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  border: 1.5px solid var(--gold-bright);
+  background: rgba(216, 175, 96, 0.16);
+  color: var(--gold-bright);
+  box-shadow: 0 0 12px rgba(216, 175, 96, 0.45);
+}
+
+body[data-theme-mode="grimoire"] .cal-cell.is-selected {
+  border-color: rgba(246, 223, 158, 0.70);
+  box-shadow: 0 0 0 1px rgba(216, 175, 96, 0.32), inset 0 0 14px rgba(216, 175, 96, 0.12);
+}
+
+body[data-theme-mode="grimoire"] .cal-mode-switch {
+  background: rgba(8, 12, 20, 0.85);
+  border-color: rgba(216, 175, 96, 0.24);
+}
+
+body[data-theme-mode="grimoire"] .cal-mode-btn.is-active {
+  background: var(--accent-soft-strong);
+  color: var(--gold-bright);
+}
+
+body[data-theme-mode="grimoire"] .cal-task-chip {
+  background: rgba(16, 23, 36, 0.86);
+  border-color: rgba(216, 175, 96, 0.20);
+}
+
+body[data-theme-mode="grimoire"] .cal-task-chip:hover {
+  border-color: rgba(235, 198, 126, 0.48);
+}
+
+body[data-theme-mode="grimoire"] .cal-dot[data-sphere="Крипта"] { box-shadow: 0 0 6px rgba(245, 158, 11, 0.7); }
+body[data-theme-mode="grimoire"] .cal-dot[data-sphere="Навчання"] { box-shadow: 0 0 6px rgba(56, 189, 248, 0.7); }
+body[data-theme-mode="grimoire"] .cal-dot[data-sphere="Життя"] { box-shadow: 0 0 6px rgba(16, 185, 129, 0.7); }
+body[data-theme-mode="grimoire"] .cal-dot.is-overdue { box-shadow: 0 0 6px rgba(244, 63, 94, 0.8); }
+
+/* 2. ДАШБОРД («Обсерваторія») */
+.dash-sphere-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.dash-sphere-info {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  flex: 1;
+}
+
+.dash-sphere-orb {
+  width: 66px;
+  height: 66px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 160ms ease, filter 160ms ease;
+}
+
+.dash-sphere-orb[data-sphere="Крипта"] { filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.28)); }
+.dash-sphere-orb[data-sphere="Навчання"] { filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.28)); }
+.dash-sphere-orb[data-sphere="Життя"] { filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.26)); }
+.dash-sphere-card:hover .dash-sphere-orb { transform: scale(1.05); }
+
+@media (max-width: 720px) {
+  .dash-sphere-orb { width: 50px; height: 50px; }
+}
+
+body[data-theme-mode="grimoire"] :is(.dash-kpi, .dash-record-box, .wr-kpi, .extreme-day-btn, .dash-upcoming-item) {
+  background: rgba(15, 22, 35, 0.84);
+  border-color: rgba(216, 175, 96, 0.22);
+}
+
+body[data-theme-mode="grimoire"] .dash-range-tabs {
+  border-color: rgba(216, 175, 96, 0.22);
+  background: rgba(8, 12, 20, 0.82);
+}
+
+body[data-theme-mode="grimoire"] .dash-range-btn.is-active {
+  background: var(--accent-soft-strong);
+  color: var(--gold-bright);
+}
+
+body[data-theme-mode="grimoire"] .dash-month-table th {
+  color: var(--accent-text);
+  border-bottom-color: rgba(216, 175, 96, 0.26);
+}
+
+body[data-theme-mode="grimoire"] progress.dash-progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #c8943c, #f6df9e);
+}
+
+/* 3. ПЛАНУВАННЯ («Сувій ідей») */
+body[data-theme-mode="grimoire"] .plan-card {
+  border-color: rgba(216, 175, 96, 0.22);
+  background: linear-gradient(180deg, rgba(18, 25, 39, 0.90), rgba(11, 16, 26, 0.92));
+}
+
+body[data-theme-mode="grimoire"] .plan-card:hover,
+body[data-theme-mode="grimoire"] .plan-card:focus-visible {
+  border-color: rgba(235, 198, 126, 0.54);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 16px rgba(216, 175, 96, 0.10);
+}
+
+body[data-theme-mode="grimoire"] .plan-composer:focus-within {
+  border-color: rgba(235, 198, 126, 0.62);
+  box-shadow: 0 0 22px rgba(216, 175, 96, 0.14);
+}
+
+body[data-theme-mode="grimoire"] .plan-folder-badge {
+  border-color: rgba(168, 85, 247, 0.42);
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.16), rgba(56, 217, 192, 0.10));
+  color: #e9d5ff;
+  box-shadow: 0 0 12px rgba(168, 85, 247, 0.16);
+}
+
+body[data-theme-mode="grimoire"] :is(.plan-stage-tab, .plan-sphere-btn).is-active {
+  border-color: var(--accent-border);
+  background: var(--accent-soft-strong);
+  color: var(--gold-bright);
+}
+
+/* 4. ПРАВИЛА («Кодекс») */
+body[data-theme-mode="grimoire"] .rule-card {
+  border-color: rgba(216, 175, 96, 0.22);
+  background: linear-gradient(180deg, rgba(18, 25, 39, 0.90), rgba(11, 16, 26, 0.92));
+}
+
+body[data-theme-mode="grimoire"] .rule-card:hover {
+  border-color: rgba(235, 198, 126, 0.50);
+}
+
+body[data-theme-mode="grimoire"] .rule-card.is-done-today {
+  border-color: rgba(216, 175, 96, 0.46);
+  background: linear-gradient(90deg, rgba(216, 175, 96, 0.11), rgba(16, 185, 129, 0.07));
+}
+
+body[data-theme-mode="grimoire"] .rule-check-btn {
+  border-radius: 50%;
+  border-color: rgba(216, 175, 96, 0.46);
+}
+
+body[data-theme-mode="grimoire"] .rule-check-btn.is-done {
+  background: radial-gradient(circle at 35% 30%, #f6df9e, #c8943c);
+  border-color: #fde68a;
+  color: #171106;
+  box-shadow: 0 0 10px rgba(216, 175, 96, 0.55);
+}
+
+body[data-theme-mode="grimoire"] .rule-status-pill.is-base {
+  border-color: rgba(216, 175, 96, 0.52);
+  background: rgba(216, 175, 96, 0.16);
+  color: var(--gold-bright);
+}
+
+body[data-theme-mode="grimoire"] .rule-type-dot.is-principle {
+  color: var(--gold-bright);
+  text-shadow: 0 0 8px rgba(246, 223, 158, 0.55);
+}
+
+body[data-theme-mode="grimoire"] :is(.rules-cat-chip, .rules-seg-btn).is-active {
+  border-color: var(--accent-border);
+  background: var(--accent-soft-strong);
+  color: var(--gold-bright);
+}
+
+/* 5. РОЗВИТОК (шовна стиковка шапки та карток під Гримуар) */
+body[data-theme-mode="grimoire"] .kov-tab.is-active {
+  background: var(--accent-soft-strong);
+  border-color: var(--accent-border);
+  color: var(--gold-bright);
+}
+
+body[data-theme-mode="grimoire"] .kov-res-pill {
+  border-color: rgba(216, 175, 96, 0.24);
+  background: rgba(8, 12, 20, 0.82);
+}
+
+/* 6. МОДАЛКИ, CTRL+K, ДОК ТАЙМЕРІВ, ТОСТИ І МОБІЛЬНА ПАНЕЛЬ */
+body[data-theme-mode="grimoire"] .modal-sheet,
+body[data-theme-mode="grimoire"] .cmdk-sheet,
+body[data-theme-mode="grimoire"] .timers-dock,
+body[data-theme-mode="grimoire"] .plan-modal-sheet,
+body[data-theme-mode="grimoire"] .voice-sheet {
+  border-color: rgba(235, 198, 126, 0.42);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65), 0 0 28px rgba(216, 175, 96, 0.10);
+}
+
+body[data-theme-mode="grimoire"] .cmdk-logo {
+  color: var(--gold-bright);
+  border-color: rgba(216, 175, 96, 0.42);
+  background: rgba(216, 175, 96, 0.14);
+}
+
+body[data-theme-mode="grimoire"] .cmdk-item.is-active,
+body[data-theme-mode="grimoire"] .cmdk-item:hover {
+  background: rgba(216, 175, 96, 0.14);
+  border-color: rgba(216, 175, 96, 0.36);
+}
+
+body[data-theme-mode="grimoire"] .tm-preset-btn:hover {
+  border-color: var(--accent-border);
+  color: var(--gold-bright);
+}
+
+body[data-theme-mode="grimoire"] .toast {
+  background: rgba(14, 20, 32, 0.96);
+  border-color: rgba(216, 175, 96, 0.42);
+}
+
+body[data-theme-mode="grimoire"] .mobile-tabbar-pill {
+  background: rgba(11, 16, 26, 0.90);
+  border-color: rgba(216, 175, 96, 0.34);
+  box-shadow: inset 0 1px 0 rgba(246, 223, 158, 0.12), 0 10px 28px rgba(0, 0, 0, 0.55);
+}
+
+body[data-theme-mode="grimoire"] .mobile-tab-btn.is-active {
+  background: rgba(216, 175, 96, 0.16);
+  color: var(--gold-bright);
+}
+
+body[data-theme-mode="grimoire"] .mobile-voice-center-btn {
+  background: linear-gradient(180deg, #ebd08b 0%, #c69644 100%);
+  border: 1px solid #f7e4ab;
+  color: #171106;
+  box-shadow: 0 6px 18px rgba(216, 175, 96, 0.35);
+}
+
 /* ТИХИЙ РЕЖИМ / ECO (економія батареї, без blur та світінь) */
 body[data-theme-mode="eco"] {
   --bg-app: #070a10;
@@ -669,10 +968,13 @@ body[data-theme-mode="eco"] *::after {
   animation: none !important;
 }
 
-body[data-theme-mode="eco"] .orb-astro-ring {
+body[data-theme-mode="eco"] .orb-astro-ring,
+body[data-theme-mode="eco"] .obs-donut-ring,
+body[data-theme-mode="eco"] .obs-star-halo {
   display: none;
 }
 
-body[data-theme-mode="eco"] .sb-orb-wrap {
+body[data-theme-mode="eco"] .sb-orb-wrap,
+body[data-theme-mode="eco"] .dash-sphere-orb {
   filter: none !important;
 }

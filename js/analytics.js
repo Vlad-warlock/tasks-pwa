@@ -25,8 +25,8 @@ export function renderJournalTrendCard(journal, todayStr, dashRange = '14') {
   const gridHtml = [2, 5, 8, 10].map((lvl) => {
     const y = padT + plotH - ((lvl - 1) / 9) * plotH;
     return `
-      <line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="#253246" stroke-dasharray="3 3" stroke-width="1"/>
-      <text x="${padL - 6}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" fill="#5e708a" font-size="10">${lvl}</text>`;
+      <line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="rgba(216, 175, 96, 0.16)" stroke-dasharray="3 3" stroke-width="1"/>
+      <text x="${padL - 6}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" fill="#8b95a7" font-size="10">${lvl}</text>`;
   }).join('');
 
   const coords = stats.points.map((pt, idx) => {
@@ -41,19 +41,28 @@ export function renderJournalTrendCard(journal, todayStr, dashRange = '14') {
     const linePts = valid.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
     const areaPts = `${valid[0].x.toFixed(1)},${(padT + plotH).toFixed(1)} ${linePts} ${valid[valid.length - 1].x.toFixed(1)},${(padT + plotH).toFixed(1)}`;
     pathHtml = `
-      <polygon points="${areaPts}" fill="rgba(16, 185, 129, 0.14)"/>
-      <polyline points="${linePts}" fill="none" stroke="#10b981" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+      <defs>
+        <linearGradient id="obsLineGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="rgba(226, 184, 102, 0.30)"/>
+          <stop offset="100%" stop-color="rgba(56, 217, 192, 0.02)"/>
+        </linearGradient>
+      </defs>
+      <polygon points="${areaPts}" fill="url(#obsLineGrad)"/>
+      <polyline points="${linePts}" fill="none" stroke="#e2b866" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
   }
 
   const dotsHtml = valid.map((c) => `
-    <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4" fill="#10b981" stroke="#0c1018" stroke-width="1.5">
-      <title>${escapeHtml(c.label)}: ${c.rating}/10</title>
-    </circle>`).join('');
+    <g>
+      <circle class="obs-star-halo" cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="7.5" fill="rgba(246, 223, 158, 0.16)"/>
+      <circle class="obs-star-dot" cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="3.6" fill="#fef3c7" stroke="#d8af60" stroke-width="1.3">
+        <title>${escapeHtml(c.label)}: ${c.rating}/10</title>
+      </circle>
+    </g>`).join('');
 
   const step = Math.max(1, Math.ceil(coords.length / 7));
   const xLabelsHtml = coords
     .filter((_, idx) => idx === 0 || idx === coords.length - 1 || idx % step === 0)
-    .map((c) => `<text x="${c.x.toFixed(1)}" y="${h - 6}" text-anchor="middle" fill="#5e708a" font-size="10">${escapeHtml(c.label)}</text>`)
+    .map((c) => `<text x="${c.x.toFixed(1)}" y="${h - 6}" text-anchor="middle" fill="#8b95a7" font-size="10">${escapeHtml(c.label)}</text>`)
     .join('');
 
   const chartBody = stats.ratedCount > 0
@@ -156,10 +165,12 @@ export function renderTagDonutCard(allTasks, archivedTasks, todayStr, dashTagSco
     ? `
       <div class="dash-donut-layout">
         <svg class="dash-donut-svg" viewBox="0 0 120 120" role="img" aria-label="Розподіл виконаних задач за тегами">
-          <circle cx="60" cy="60" r="${r}" fill="none" stroke="#1e293b" stroke-width="18"/>
+          <circle class="obs-donut-ring" cx="60" cy="60" r="55" fill="none" stroke="rgba(216, 175, 96, 0.34)" stroke-width="1" stroke-dasharray="3 4"/>
+          <circle cx="60" cy="60" r="${r}" fill="none" stroke="rgba(216, 175, 96, 0.12)" stroke-width="18"/>
           ${circlesHtml}
-          <text x="60" y="57" text-anchor="middle" fill="#edf2f7" font-size="16" font-weight="700">${closed.length}</text>
-          <text x="60" y="71" text-anchor="middle" fill="#8fa0b8" font-size="9">закрито</text>
+          <circle class="obs-donut-ring" cx="60" cy="60" r="29" fill="none" stroke="rgba(216, 175, 96, 0.24)" stroke-width="1"/>
+          <text x="60" y="57" text-anchor="middle" fill="#f4f0e6" font-size="16" font-weight="700">${closed.length}</text>
+          <text x="60" y="71" text-anchor="middle" fill="#98a2b3" font-size="9">закрито</text>
         </svg>
         <div class="donut-legend">${legendHtml}</div>
       </div>`

@@ -9,6 +9,7 @@ import {
 } from './utils.js';
 import { WEEKDAYS, parseTaskMeta, doesRepeatOccurOnDate } from './notes-meta.js';
 import { createDefaultJournal } from './day-view.js';
+import { renderSphereOrbSvg } from './day-feed.js';
 import {
   renderJournalTrendCard,
   renderTagDonutCard,
@@ -260,7 +261,7 @@ export function renderDashboardView(allTasks, state, nowInfo) {
   const progressPct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
 
   const sphereNames = ['Крипта', 'Навчання', 'Життя'];
-  const sphereCardsHtml = sphereNames.map((sp) => {
+  const sphereCardsHtml = sphereNames.map((sp, idx) => {
     const spAll = allTasks.filter((t) => t.sphere === sp);
     const spDone = spAll.filter((t) => t.done).length;
     const spActive = spAll.length - spDone;
@@ -268,14 +269,19 @@ export function renderDashboardView(allTasks, state, nowInfo) {
     const spPct = spAll.length > 0 ? Math.round((spDone / spAll.length) * 100) : 0;
     return `
       <div class="dash-card dash-sphere-card" data-action="jump-sphere" data-sphere="${escapeHtml(sp)}" role="button" tabindex="0">
-        <div class="dash-card-top">
-          <span class="badge badge-sphere" data-sphere="${escapeHtml(sp)}">${escapeHtml(sp)}</span>
-          <strong class="dash-pct">${spPct}%</strong>
-        </div>
-        <div class="dash-sphere-nums">
-          <span>Активні: <strong>${spActive}</strong></span>
-          <span>Виконано: <strong>${spDone}</strong></span>
-          ${spOverdue > 0 ? `<span class="dash-warn">Прострочено: ${spOverdue}</span>` : ''}
+        <div class="dash-sphere-body">
+          <div class="dash-sphere-info">
+            <div class="dash-card-top">
+              <span class="badge badge-sphere" data-sphere="${escapeHtml(sp)}">${escapeHtml(sp)}</span>
+              <strong class="dash-pct">${spPct}%</strong>
+            </div>
+            <div class="dash-sphere-nums">
+              <span>Активні: <strong>${spActive}</strong></span>
+              <span>Виконано: <strong>${spDone}</strong></span>
+              ${spOverdue > 0 ? `<span class="dash-warn">Прострочено: ${spOverdue}</span>` : ''}
+            </div>
+          </div>
+          <div class="dash-sphere-orb" data-sphere="${escapeHtml(sp)}">${renderSphereOrbSvg(sp, { total: spAll.length, active: spActive, pct: spPct, idx, idPrefix: 'dorb' })}</div>
         </div>
         <progress class="dash-progress" data-sphere-prog="${escapeHtml(sp)}" value="${spPct}" max="100"></progress>
       </div>`;

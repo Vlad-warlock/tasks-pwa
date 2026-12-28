@@ -457,6 +457,33 @@ class TestPwaE2E(unittest.TestCase):
         finally:
             ctx.close()
 
+    def test_grimoire_phase2_views_and_modals(self):
+        ctx, page, _, console_err, page_err, bad_resp = self._new_app_page()
+        try:
+            page.locator("#board .task-card .task-check").first.click()
+            page.wait_for_timeout(120)
+            page.evaluate("() => { const d = document.getElementById('sbMoreGroup'); if (d) d.open = true; }")
+            page.locator('#stealthSidebar [data-sb-view="dashboard"]').click()
+            page.wait_for_selector(".dash-sphere-orb svg", timeout=5000)
+            self.assertEqual(page.locator(".dash-sphere-orb svg").count(), 3)
+            self.assertEqual(page.locator(".dash-donut-svg .obs-donut-ring").count(), 2)
+
+            for view, sel in (("calendar", ".cal-grid"), ("planning", ".plan-composer"), ("rules", ".rules-head"), ("kovcheg", ".kov-header")):
+                page.locator(f'#stealthSidebar [data-sb-view="{view}"]').click()
+                page.wait_for_selector(sel, timeout=5000)
+
+            page.click("#btnTopAdd")
+            page.wait_for_selector("#taskModal:not([hidden])")
+            page.click('#taskModal [data-close="taskModal"]')
+            page.click("#btnSbCmdk")
+            page.wait_for_selector("#cmdkModal:not([hidden])")
+            page.keyboard.press("Escape")
+            self.assertEqual(console_err, [])
+            self.assertEqual(page_err, [])
+            self.assertEqual(bad_resp, [])
+        finally:
+            ctx.close()
+
 
 if __name__ == "__main__":
     unittest.main()
