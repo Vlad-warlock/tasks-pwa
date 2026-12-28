@@ -123,14 +123,14 @@ export function createNebulaMaterial(c1Hex, c2Hex, seed = 0) {
         float lobeA = exp(-dot(p - vec2(-0.28, 0.14), p - vec2(-0.28, 0.14)) * 3.1);
         float lobeB = exp(-dot(p - vec2(0.32, -0.18), p - vec2(0.32, -0.18)) * 3.4);
         float lobeC = exp(-dot(p - vec2(0.06, 0.28), p - vec2(0.06, 0.28)) * 4.2);
-        float shape = (lobeA * 0.85 + lobeB * 0.82 + lobeC * 0.65) * smoothstep(1.0, 0.24, r);
-        float cloud = shape * smoothstep(0.24, 0.86, n1 * 0.62 + n2 * 0.56);
+        float shape = (lobeA * 0.92 + lobeB * 0.88 + lobeC * 0.74) * smoothstep(1.0, 0.18, r);
+        float cloud = shape * smoothstep(0.16, 0.78, n1 * 0.64 + n2 * 0.58);
         // Темніший контрастний центр, щоб зірки й лінії сузірʼя світилися поверх фону
-        float hollow = mix(0.34, 1.0, smoothstep(0.06, 0.42, r));
+        float hollow = mix(0.28, 1.0, smoothstep(0.08, 0.44, r));
         vec3 col = mix(uColor1, uColor2, clamp(n2 * 1.15 + p.x * 0.25, 0.0, 1.0));
-        col += vec3(0.18, 0.22, 0.30) * pow(max(0.0, n2 - 0.5), 2.0);
-        float alpha = cloud * hollow * uAlpha * 0.48;
-        gl_FragColor = vec4(col * alpha, alpha);
+        col += vec3(0.28, 0.34, 0.46) * pow(max(0.0, n2 - 0.42), 1.8);
+        float alpha = clamp(cloud * hollow * uAlpha * 0.92, 0.0, 0.88);
+        gl_FragColor = vec4(col * alpha * 1.25, alpha);
       }
     `
   });
@@ -165,12 +165,12 @@ export function createAuroraMaterial() {
       void main() {
         float wave = sin(vUv.x * 9.0 + uTime * 0.28) * 0.14 + sin(vUv.x * 17.0 - uTime * 0.19) * 0.06;
         float y = vUv.y + wave;
-        float band = smoothstep(0.08, 0.46, y) * smoothstep(0.98, 0.42, y);
+        float band = smoothstep(0.04, 0.42, y) * smoothstep(0.98, 0.38, y);
         float curtain = fbm(vec2(vUv.x * 7.5 + uTime * 0.05, vUv.y * 1.6 - uTime * 0.03));
-        float rays = 0.55 + 0.45 * sin(vUv.x * 46.0 + curtain * 5.0 + uTime * 0.4);
-        float edgeFade = smoothstep(0.0, 0.16, vUv.x) * smoothstep(1.0, 0.84, vUv.x);
-        float a = band * smoothstep(0.32, 0.82, curtain) * rays * edgeFade * uOpacity;
-        vec3 col = mix(uColor1, uColor2, clamp(vUv.y * 1.2 + curtain * 0.3, 0.0, 1.0));
+        float rays = 0.52 + 0.48 * sin(vUv.x * 46.0 + curtain * 5.0 + uTime * 0.4);
+        float edgeFade = smoothstep(0.0, 0.14, vUv.x) * smoothstep(1.0, 0.86, vUv.x);
+        float a = clamp(band * smoothstep(0.22, 0.74, curtain) * rays * edgeFade * uOpacity * 1.6, 0.0, 0.78);
+        vec3 col = mix(uColor1, uColor2, clamp(vUv.y * 1.15 + curtain * 0.35, 0.0, 1.0)) * 1.35;
         gl_FragColor = vec4(col * a, a);
       }
     `
@@ -285,10 +285,10 @@ export function createEdgeBeamMaterial(colorHex) {
       varying float vStrength;
       void main() {
         float t = fract(vDist - uTime * uPulseSpeed);
-        float comet = exp(-pow((t - 0.5) * 14.0, 2.0)) * uPulseStrength * step(0.45, vStrength);
-        vec3 col = mix(uColor, vec3(1.0, 0.99, 0.95), clamp(comet * 0.9 + vStrength * 0.25, 0.0, 1.0));
-        float a = clamp((0.18 + vStrength * 0.62 + comet) * uAlpha, 0.0, 1.0);
-        gl_FragColor = vec4(col * a, a);
+        float comet = exp(-pow((t - 0.5) * 12.0, 2.0)) * uPulseStrength * step(0.35, vStrength);
+        vec3 col = mix(uColor, vec3(1.0, 0.99, 0.95), clamp(comet * 0.9 + vStrength * 0.38, 0.0, 1.0));
+        float a = clamp((0.36 + vStrength * 0.64 + comet) * uAlpha, 0.0, 1.0);
+        gl_FragColor = vec4(col * (0.9 + a * 0.6), a);
       }
     `
   });
@@ -318,14 +318,14 @@ export function createHorizonMistMaterial() {
       uniform float uOpacity;
       varying vec2 vUv;
       void main() {
-        float ridge = 0.24 + 0.09 * sin(vUv.x * 11.0 + 0.8) + 0.05 * sin(vUv.x * 23.0 + 2.1) + 0.03 * fbm(vec2(vUv.x * 8.0, 1.2));
-        float mist = smoothstep(0.68, 0.0, vUv.y) * (0.65 + 0.35 * fbm(vec2(vUv.x * 4.5 + uTime * 0.02, vUv.y * 2.5)));
+        float ridge = 0.28 + 0.11 * sin(vUv.x * 11.0 + 0.8) + 0.06 * sin(vUv.x * 23.0 + 2.1) + 0.035 * fbm(vec2(vUv.x * 8.0, 1.2));
+        float mist = smoothstep(0.82, 0.0, vUv.y) * (0.62 + 0.38 * fbm(vec2(vUv.x * 4.5 + uTime * 0.02, vUv.y * 2.5)));
         float mountain = smoothstep(ridge + 0.015, ridge - 0.01, vUv.y);
-        vec3 mistCol = mix(vec3(0.02, 0.04, 0.09), uColor * 0.55, 0.55);
-        vec3 mtnCol = vec3(0.012, 0.02, 0.042);
-        vec3 col = mix(mistCol, mtnCol, mountain * 0.88);
-        float a = max(mist * uOpacity, mountain * 0.82) * smoothstep(0.0, 0.08, vUv.x) * smoothstep(1.0, 0.92, vUv.x);
-        gl_FragColor = vec4(col, clamp(a, 0.0, 0.92));
+        vec3 mistCol = mix(vec3(0.03, 0.06, 0.14), uColor * 0.78, 0.62);
+        vec3 mtnCol = vec3(0.014, 0.024, 0.052);
+        vec3 col = mix(mistCol, mtnCol, mountain * 0.84);
+        float a = max(mist * uOpacity, mountain * 0.86) * smoothstep(0.0, 0.06, vUv.x) * smoothstep(1.0, 0.94, vUv.x);
+        gl_FragColor = vec4(col, clamp(a, 0.0, 0.94));
       }
     `
   });

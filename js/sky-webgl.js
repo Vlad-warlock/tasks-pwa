@@ -36,7 +36,7 @@ function initWebGL() {
     renderer.setClearColor(0x040711, 1);
     const scene = new THREE.Scene();
     scene.fog = new THREE.FogExp2(0x040711, 0.011);
-    const camera = new THREE.PerspectiveCamera(48, 16 / 9, 0.2, 160);
+    const camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.2, 160);
     const { starfield, aurora, horizonMist } = buildSkyAtmosphere(scene);
     const clusters = KOVCHEG_STATS.map((st, idx) => { const c = buildConstellationCluster(st, idx); scene.add(c.group); return c; });
     Object.assign(gl, { inited: true, renderer, canvas, scene, camera, starfield, aurora, horizonMist, clusters });
@@ -129,15 +129,15 @@ function stepAndRender(dt, stateCtx) {
     const baseScale = ov > 0.5 ? (isMobile ? 0.52 : 0.66) : (isSel ? 1.08 + zm * 0.14 : Math.max(0.72, 1.0 - zm * 0.26));
     c.group.scale.setScalar(baseScale);
 
-    const depthDim = isSel ? 1.0 : Math.max(0.16, (1.0 - zm * 0.84) * (ov > 0.4 ? 0.92 : 0.56));
-    const nebAlpha = isSel ? (0.85 - ov * 0.22) : (0.34 * depthDim);
+    const depthDim = isSel ? 1.0 : Math.max(0.24, (1.0 - zm * 0.78) * (ov > 0.4 ? 0.94 : 0.72));
+    const nebAlpha = isSel ? (0.96 - ov * 0.18) : (0.58 * depthDim);
     c.neb1.material.uniforms.uTime.value = gl.time;
     c.neb1.material.uniforms.uAlpha.value = nebAlpha;
     c.neb2.material.uniforms.uTime.value = gl.time * 1.15;
-    c.neb2.material.uniforms.uAlpha.value = nebAlpha * 0.82;
+    c.neb2.material.uniforms.uAlpha.value = nebAlpha * 0.85;
 
     const isSphereHov = gl.hovered?.stat === c.stat.key;
-    const silTarget = isSphereHov ? 0.24 : (isSel ? 0.14 : 0.05);
+    const silTarget = isSphereHov ? 0.28 : (isSel ? 0.16 : 0.08);
     c.silhouette.material.opacity += (silTarget - c.silhouette.material.opacity) * k;
 
     const starStatuses = c.starMeshes.map((_, si) => (horizons[si] ? getHorizonStarStatus(kov, c.stat.key, horizons[si].id) : null));
@@ -216,17 +216,17 @@ function stepAndRender(dt, stateCtx) {
   }
 
   if (skyMode === 'overview') {
-    gl.targetCamPos.set(gl.cursorX * 1.4, -0.4 - gl.cursorY * 0.9, 5.2);
-    gl.targetLookAt.set(0, -0.8, -25.5);
+    gl.targetCamPos.set(gl.cursorX * 1.6, -0.3 - gl.cursorY * 1.0, 2.2);
+    gl.targetLookAt.set(0, -0.6, -25.5);
   } else if (skyMode === 'zoom') {
     gl.targetCamPos.set(
-      focusWorld.x * 0.55 + gl.orbitX * 3.8 + gl.cursorX * 1.1,
-      focusWorld.y * 0.35 + gl.orbitY * 2.4 - gl.cursorY * 0.7,
-      -RING_R + (isMobile ? 13.8 : 11.4)
+      focusWorld.x * 0.55 + gl.orbitX * 4.2 + gl.cursorX * 1.1,
+      focusWorld.y * 0.35 + gl.orbitY * 2.6 - gl.cursorY * 0.7,
+      -RING_R + (isMobile ? 12.2 : 9.8)
     );
     gl.targetLookAt.copy(focusWorld);
   } else {
-    gl.targetCamPos.set(gl.cursorX * 1.6, 0.25 - gl.cursorY * 0.85, 0.5);
+    gl.targetCamPos.set(gl.cursorX * 2.1, 0.4 + gl.orbitY * 1.8 - gl.cursorY * 1.0, 4.8);
     gl.targetLookAt.set(0, hudShiftY, -RING_R);
   }
 
@@ -238,20 +238,20 @@ function stepAndRender(dt, stateCtx) {
   // Атмосфера: зоряне поле, північне сяйво і гірський горизонт у кольорі активної сфери
   gl.starfield.material.uniforms.uTime.value = gl.time;
   gl.starfield.material.uniforms.uPixelRatio.value = dpr;
-  gl.starfield.rotation.y = -gl.yaw * 0.16 + gl.cursorX * 0.025;
-  gl.starfield.rotation.x = gl.cursorY * 0.018;
+  gl.starfield.rotation.y = -gl.yaw * 0.18 + gl.cursorX * 0.03;
+  gl.starfield.rotation.x = gl.cursorY * 0.022;
 
   const activeDef = CONSTELLATIONS[selectedStat] || CONSTELLATIONS.discipline;
   gl.aurora.material.uniforms.uTime.value = gl.time;
-  gl.aurora.material.uniforms.uColor1.value.lerp(new THREE.Color(activeDef.nebula[0]), 0.04);
-  gl.aurora.material.uniforms.uColor2.value.lerp(new THREE.Color(activeDef.nebula[1]), 0.04);
-  gl.aurora.material.uniforms.uOpacity.value = 0.24 - ov * 0.08;
-  gl.aurora.position.set(camera.position.x * 0.6, 12.5, camera.position.z - 34);
+  gl.aurora.material.uniforms.uColor1.value.lerp(new THREE.Color(activeDef.nebula[0]), 0.05);
+  gl.aurora.material.uniforms.uColor2.value.lerp(new THREE.Color(activeDef.nebula[1]), 0.05);
+  gl.aurora.material.uniforms.uOpacity.value = 0.44 - ov * 0.14;
+  gl.aurora.position.set(camera.position.x * 0.5, 9.6, camera.position.z - 32);
 
   gl.horizonMist.material.uniforms.uTime.value = gl.time;
   gl.horizonMist.material.uniforms.uColor.value.lerp(new THREE.Color(STAT_MAP[selectedStat]?.color || '#38bdf8'), 0.06);
-  gl.horizonMist.material.uniforms.uOpacity.value = ov > 0.5 ? 0.26 : 0.48;
-  gl.horizonMist.position.set(camera.position.x, -7.8, camera.position.z - 22);
+  gl.horizonMist.material.uniforms.uOpacity.value = ov > 0.5 ? 0.34 : 0.68;
+  gl.horizonMist.position.set(camera.position.x, -7.2, camera.position.z - 22);
 
   renderer.render(scene, camera);
 
@@ -379,6 +379,7 @@ export function mountSkyWebGL(placeholderCanvas, opts) {
           gl.dragStartX = e.clientX; gl.dragStartY = e.clientY;
         } else if (gl.stateCtx.skyMode === 'panorama') {
           gl.yaw = gl.dragBaseYaw - dx * 0.0048;
+          gl.targetOrbitY = Math.max(-0.85, Math.min(0.85, -dy * 0.004));
         }
       }
       return;

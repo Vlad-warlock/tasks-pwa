@@ -42,12 +42,12 @@ export function buildSkyAtmosphere(scene) {
   const starfield = new THREE.Points(geo, createStarfieldMaterial());
   scene.add(starfield);
 
-  const aurora = new THREE.Mesh(new THREE.PlaneGeometry(72, 18), createAuroraMaterial());
-  aurora.position.set(0, 13, -34);
+  const aurora = new THREE.Mesh(new THREE.PlaneGeometry(88, 22), createAuroraMaterial());
+  aurora.position.set(0, 10.2, -32);
   scene.add(aurora);
 
-  const horizonMist = new THREE.Mesh(new THREE.PlaneGeometry(58, 13), createHorizonMistMaterial());
-  horizonMist.position.set(0, -8.5, -24);
+  const horizonMist = new THREE.Mesh(new THREE.PlaneGeometry(76, 16), createHorizonMistMaterial());
+  horizonMist.position.set(0, -7.2, -22);
   scene.add(horizonMist);
 
   return { starfield, aurora, horizonMist };
@@ -70,10 +70,10 @@ function buildSilhouette(def, colorHex) {
 export function buildConstellationCluster(st, idx) {
   const def = CONSTELLATIONS[st.key] || CONSTELLATIONS.discipline;
   const group = new THREE.Group();
-  const neb1 = new THREE.Mesh(new THREE.PlaneGeometry(14.5, 11.5), createNebulaMaterial(def.nebula[0], def.nebula[1], idx * 1.7));
+  const neb1 = new THREE.Mesh(new THREE.PlaneGeometry(18.5, 14.2), createNebulaMaterial(def.nebula[0], def.nebula[1], idx * 1.7));
   neb1.position.set(0, 0, -2.5);
-  const neb2 = new THREE.Mesh(new THREE.PlaneGeometry(10.5, 8.8), createNebulaMaterial(def.nebula[1], st.color, idx * 2.9 + 4.1));
-  neb2.position.set(0.7, -0.4, -1.35);
+  const neb2 = new THREE.Mesh(new THREE.PlaneGeometry(13.5, 10.8), createNebulaMaterial(def.nebula[1], st.color, idx * 2.9 + 4.1));
+  neb2.position.set(0.9, -0.5, -1.35);
   group.add(neb1, neb2);
 
   const silhouette = buildSilhouette(def, st.color);
