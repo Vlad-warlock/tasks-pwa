@@ -383,10 +383,15 @@ export function createRoadmapHandlers({ state, render, saveCache, syncKovcheg, e
     }
     if (act === 'rm-toggle-inspector') {
       const opening = Boolean(state.kovchegUi.inspectorCollapsed);
-      state.kovchegUi.inspectorCollapsed = !opening;
-      state.kovchegUi.inspectorJustOpened = opening;
+      state.kovchegUi.inspectorCollapsed = !opening; state.kovchegUi.inspectorJustOpened = opening;
+      if (opening) state.kovchegUi.perkTipOpen = false;
       return finish();
     }
+    if (act === 'rm-open-inspector') {
+      state.kovchegUi.inspectorJustOpened = Boolean(state.kovchegUi.inspectorCollapsed);
+      state.kovchegUi.inspectorCollapsed = false; state.kovchegUi.perkTipOpen = false; return finish();
+    }
+    if (act === 'rm-close-perk-tip') { state.kovchegUi.perkTipOpen = false; state.kovchegUi.selectedGoalId = ''; return finish(); }
     if (act === 'rm-toggle-sky-sound') {
       if (!state.prefs) state.prefs = {};
       state.prefs.skySoundEnabled = !state.prefs.skySoundEnabled;
@@ -456,14 +461,9 @@ export function createRoadmapHandlers({ state, render, saveCache, syncKovcheg, e
       const slug = `h_${Date.now().toString(36).slice(-5)}`;
       const short = label.length > 10 ? `${label.slice(0, 9)}…` : label;
       const star = label.replace(/\s+/g, '').slice(0, 5);
-      if (!addCustomHorizonToRoadmap(state.kovcheg, { id: slug, label, short, star, col: 'Long' })) {
-        showToast('Максимум 8 горизонтів у сузірʼї', 'error');
-        return true;
-      }
-      state.kovchegUi.selectedHorizon = slug;
-      state.kovchegUi.horizonPickerOpen = false;
-      showToast(`Додано зірку горизонту «${label}»`, 'success');
-      return finish(true, 'supernova');
+      if (!addCustomHorizonToRoadmap(state.kovcheg, { id: slug, label, short, star, col: 'Long' })) { showToast('Максимум 8 горизонтів у сузірʼї', 'error'); return true; }
+      state.kovchegUi.selectedHorizon = slug; state.kovchegUi.horizonPickerOpen = false;
+      showToast(`Додано зірку горизонту «${label}»`, 'success'); return finish(true, 'supernova');
     }
     const form = e.target.closest('form[data-rm-form="add-goal"]');
     if (!form) return false;
@@ -477,8 +477,7 @@ export function createRoadmapHandlers({ state, render, saveCache, syncKovcheg, e
     if (cell.goals.length >= 12) { showToast('Максимум 12 цілей на один горизонт сфери', 'error'); return true; }
     cell.goals.push({ id: `g_${Date.now().toString(36)}`, text, done: false, sentToBoard: false });
     if (inp) inp.value = '';
-    triggerStarEvent({ stat, horizon, kind: 'goal-add' });
-    return finish(true, 'star');
+    triggerStarEvent({ stat, horizon, kind: 'goal-add' }); return finish(true, 'star');
   }
 
   function handleChange(e) {

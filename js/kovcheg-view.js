@@ -160,6 +160,9 @@ export function createKovchegController({ board, state, render, saveCache, saveK
       horizons,
       selectedStat,
       selectedHorizon,
+      selectedGoalId: ui.selectedGoalId || '',
+      perkTipOpen: Boolean(ui.perkTipOpen),
+      aiBusyStat: ui.aiBusyStat || '',
       skyMode: ui.skyMode || 'panorama',
       inspectorCollapsed: Boolean(ui.inspectorCollapsed),
       fx3d: state.prefs?.fx3d !== false,
@@ -167,13 +170,34 @@ export function createKovchegController({ board, state, render, saveCache, saveK
       onSelectSphere: (stat, nextMode) => {
         if (STAT_MAP[stat]) state.kovchegUi.selectedStat = stat;
         if (nextMode) state.kovchegUi.skyMode = nextMode;
+        state.kovchegUi.selectedGoalId = '';
+        state.kovchegUi.perkTipOpen = false;
         render();
       },
-      onSelectStar: (stat, horizon) => {
+      onSelectStar: (stat, horizon, fromSky = false) => {
         if (STAT_MAP[stat]) state.kovchegUi.selectedStat = stat;
         state.kovchegUi.selectedHorizon = horizon;
-        if (state.kovchegUi.inspectorCollapsed) state.kovchegUi.inspectorJustOpened = true;
-        state.kovchegUi.inspectorCollapsed = false;
+        state.kovchegUi.selectedGoalId = '';
+        if (fromSky && state.kovchegUi.inspectorCollapsed) {
+          state.kovchegUi.perkTipOpen = true;
+        } else {
+          if (state.kovchegUi.inspectorCollapsed) state.kovchegUi.inspectorJustOpened = true;
+          state.kovchegUi.inspectorCollapsed = false;
+          state.kovchegUi.perkTipOpen = false;
+        }
+        render();
+      },
+      onSelectGoal: (stat, horizon, goalId) => {
+        if (STAT_MAP[stat]) state.kovchegUi.selectedStat = stat;
+        state.kovchegUi.selectedHorizon = horizon;
+        state.kovchegUi.selectedGoalId = goalId;
+        state.kovchegUi.perkTipOpen = true;
+        render();
+      },
+      onClearPerkFocus: () => {
+        if (!state.kovchegUi.perkTipOpen && !state.kovchegUi.selectedGoalId) return;
+        state.kovchegUi.selectedGoalId = '';
+        state.kovchegUi.perkTipOpen = false;
         render();
       },
       onStepHorizon: (dir) => roadmapCtrl.stepHorizon(dir),
@@ -181,11 +205,13 @@ export function createKovchegController({ board, state, render, saveCache, saveK
       onZoomSphere: (stat) => {
         if (STAT_MAP[stat]) state.kovchegUi.selectedStat = stat;
         state.kovchegUi.skyMode = 'zoom';
+        state.kovchegUi.selectedGoalId = '';
         render();
       },
       onSetSkyMode: (mode) => {
         state.kovchegUi.skyMode = mode;
-        if (mode === 'panorama') state.kovchegUi.inspectorCollapsed = true;
+        if (mode === 'panorama') { state.kovchegUi.inspectorCollapsed = true; state.kovchegUi.perkTipOpen = false; }
+        state.kovchegUi.selectedGoalId = '';
         render();
       }
     });
@@ -194,6 +220,14 @@ export function createKovchegController({ board, state, render, saveCache, saveK
 
   function handleKeydown(e) {
     if (state.kovchegUi?.subtab === 'horizons') return false;
+    if ((e.key === 'e' || e.key === 'E') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const opening = Boolean(state.kovchegUi.inspectorCollapsed);
+      state.kovchegUi.inspectorCollapsed = !opening;
+      state.kovchegUi.inspectorJustOpened = opening;
+      if (opening) state.kovchegUi.perkTipOpen = false;
+      render();
+      return true;
+    }
     const isZoom = state.kovchegUi?.skyMode === 'zoom';
     if (isZoom) {
       if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); roadmapCtrl.stepHorizon(-1); return true; }
@@ -213,6 +247,12 @@ export function createKovchegController({ board, state, render, saveCache, saveK
   }
 
   function handleEscape() {
+    if (state.kovchegUi?.perkTipOpen || state.kovchegUi?.selectedGoalId) {
+      state.kovchegUi.perkTipOpen = false;
+      state.kovchegUi.selectedGoalId = '';
+      render();
+      return true;
+    }
     if (state.kovchegUi?.skyMode && state.kovchegUi.skyMode !== 'panorama') {
       state.kovchegUi.skyMode = 'panorama';
       state.kovchegUi.inspectorCollapsed = true;

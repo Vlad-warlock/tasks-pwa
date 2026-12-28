@@ -6,6 +6,8 @@ import {
   getStarSprites, drawMythicSilhouette, drawConstellationEdges,
   drawAstrolabeRing, drawCompletedOrbiters, drawStarEvents, drawSkyLabel, renderGoalSatellites
 } from './sky-constellation-fx.js';
+import { mountSkyWebGL, unmountSkyWebGL, triggerWebGLStarEvent } from './sky-webgl.js';
+import { createSkyOverlayController } from './sky-tree-ui.js';
 
 const TWO_PI = Math.PI * 2;
 const STAT_INDEX = Object.fromEntries(KOVCHEG_STATS.map((s, i) => [s.key, i]));
@@ -27,6 +29,7 @@ const cam = {
 
 let activeRaf = 0;
 let activeCleanup = null;
+let activeOverlay = null;
 
 function getNebula(c1, c2) {
   const key = `${c1}_${c2}`;
@@ -45,6 +48,7 @@ export function spawnSupernovaBurst(x, y, color) {
 
 export function triggerStarEvent({ stat, horizon = '', kind = 'goal-add' } = {}) {
   if (!stat || !STAT_MAP[stat]) return;
+  triggerWebGLStarEvent({ stat, horizon, kind });
   cam.pendingEvents.push({ stat, horizon, kind });
   if (cam.pendingEvents.length > 8) cam.pendingEvents.shift();
 }
@@ -286,22 +290,23 @@ function renderSkyFrame(canvas, ctx, stateCtx, eco) {
 export function unmountSkyrimSky() {
   if (activeRaf) { cancelAnimationFrame(activeRaf); activeRaf = 0; }
   if (activeCleanup) { activeCleanup(); activeCleanup = null; }
+  unmountSkyWebGL(); activeOverlay?.clear?.(); activeOverlay = null;
 }
 
 export function mountSkyrimSky(canvas, stateCtx) {
   unmountSkyrimSky();
   if (!canvas || typeof canvas.getContext !== 'function') return;
+  const eco = stateCtx.fx3d === false || Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+  if (!eco && canvas.parentElement) {
+    const overlay = createSkyOverlayController(canvas.parentElement);
+    if (mountSkyWebGL(canvas, { ...stateCtx, onOverlayFrame: (data) => overlay.update(data, stateCtx) })) { activeOverlay = overlay; return; }
+    overlay.clear();
+  }
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
-
-  const reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
-  const eco = stateCtx.fx3d === false || reducedMotion;
-  const selIdx = STAT_INDEX[stateCtx.selectedStat] ?? 1;
-  const targetYaw = selIdx * (TWO_PI / 8);
+  const targetYaw = (STAT_INDEX[stateCtx.selectedStat] ?? 1) * (TWO_PI / 8);
   if (!cam.inited) { cam.yaw = targetYaw; cam.inited = true; }
-  cam.targetYaw = targetYaw;
-  cam.targetZoom = stateCtx.skyMode === 'zoom' ? 1 : 0;
-  cam.targetOverview = stateCtx.skyMode === 'overview' ? 1 : 0;
+  cam.targetYaw = targetYaw; cam.targetZoom = stateCtx.skyMode === 'zoom' ? 1 : 0; cam.targetOverview = stateCtx.skyMode === 'overview' ? 1 : 0;
 
   let hits = [], lastTs = performance.now(), paused = false;
   const updateTargets = () => {
@@ -328,12 +333,9 @@ export function mountSkyrimSky(canvas, stateCtx) {
     const fastEase = 1 - Math.exp(-dt * 8.5);
     if (!cam.dragging) cam.yaw += wrapAngle(cam.targetYaw - cam.yaw) * camEase;
     cam.pitch += (cam.targetPitch - cam.pitch) * camEase;
-    cam.cursorX += (cam.targetCursorX - cam.cursorX) * camEase;
-    cam.cursorY += (cam.targetCursorY - cam.cursorY) * camEase;
-    cam.zoom += (cam.targetZoom - cam.zoom) * camEase;
-    cam.overview += (cam.targetOverview - cam.overview) * camEase;
-    cam.panX += (cam.targetPanX - cam.panX) * camEase;
-    cam.panY += (cam.targetPanY - cam.panY) * camEase;
+    cam.cursorX += (cam.targetCursorX - cam.cursorX) * camEase; cam.cursorY += (cam.targetCursorY - cam.cursorY) * camEase;
+    cam.zoom += (cam.targetZoom - cam.zoom) * camEase; cam.overview += (cam.targetOverview - cam.overview) * camEase;
+    cam.panX += (cam.targetPanX - cam.panX) * camEase; cam.panY += (cam.targetPanY - cam.panY) * camEase;
     cam.focusRatio += (cam.targetFocusRatio - cam.focusRatio) * camEase;
     cam.hoverAmt += ((cam.hovered?.kind === 'star' ? 1 : 0) - cam.hoverAmt) * fastEase;
 

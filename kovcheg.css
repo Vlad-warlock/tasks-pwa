@@ -2070,3 +2070,154 @@ body[data-theme-mode="parchment"] .kov-card.sky-inspector {
 @media (max-width: 860px) {
   .rm-horizons-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* WebGL 3D Sky Overlay: retina star labels & floating Skyrim perk tooltip */
+.sky-webgl-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.sky-node-labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 3;
+}
+.sky-nlabel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #e2e8f0;
+  background: rgba(5, 9, 18, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.sky-nlabel.is-sphere {
+  font-size: 11.5px;
+  padding: 3px 9px;
+  border-color: color-mix(in srgb, var(--lbl-color, #94a3b8) 38%, transparent);
+}
+.sky-nlabel-sub {
+  font-size: 10px;
+  color: rgba(203, 213, 225, 0.78);
+  font-variant-numeric: tabular-nums;
+}
+.sky-nlabel.is-star.is-active,
+.sky-nlabel.is-goal.is-active {
+  color: #fff;
+  background: rgba(8, 14, 28, 0.88);
+  border-color: var(--lbl-color, #38bdf8);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--lbl-color, #38bdf8) 45%, transparent);
+}
+.sky-nlabel.is-goal {
+  font-size: 10.5px;
+  max-width: 165px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sky-nlabel.is-goal.is-done {
+  color: #a7f3d0;
+  border-color: rgba(52, 211, 153, 0.48);
+}
+
+.sky-perk-tooltip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 7;
+  width: 248px;
+  max-width: calc(100% - 24px);
+  padding: 10px 12px;
+  border-radius: var(--radius, 6px);
+  background: linear-gradient(180deg, rgba(11, 17, 30, 0.92), rgba(6, 10, 20, 0.94));
+  border: 1px solid color-mix(in srgb, var(--st-color, #38bdf8) 42%, rgba(255, 255, 255, 0.14));
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  color: #f1f5f9;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  will-change: transform;
+}
+.sky-perk-tooltip[hidden] { display: none; }
+.sky-tip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sky-tip-kicker {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--st-color, #38bdf8);
+}
+.sky-tip-close {
+  border: 0;
+  background: transparent;
+  color: rgba(203, 213, 225, 0.72);
+  font-size: 15px;
+  line-height: 1;
+  padding: 2px 4px;
+  cursor: pointer;
+}
+.sky-tip-close:hover { color: #fff; }
+.sky-tip-title {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #f8fafc;
+}
+.sky-tip-vision {
+  font-size: 12px;
+  line-height: 1.4;
+  color: #cbd5e1;
+}
+.sky-tip-vision.is-empty { color: rgba(148, 163, 184, 0.75); font-style: italic; }
+.sky-tip-meta {
+  font-size: 11px;
+  color: rgba(203, 213, 225, 0.8);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sky-tip-status.is-done { color: #34d399; font-weight: 600; }
+.sky-tip-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 2px;
+}
+.sky-tip-btn {
+  padding: 4px 9px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border-radius: var(--radius, 6px);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: rgba(15, 23, 42, 0.85);
+  color: #e2e8f0;
+  cursor: pointer;
+}
+.sky-tip-btn:hover { border-color: var(--st-color, #38bdf8); color: #fff; }
+.sky-tip-btn.is-primary {
+  background: color-mix(in srgb, var(--st-color, #38bdf8) 22%, rgba(15, 23, 42, 0.92));
+  border-color: color-mix(in srgb, var(--st-color, #38bdf8) 58%, transparent);
+  color: #fff;
+}
+.sky-tip-badge.is-sent {
+  padding: 4px 8px;
+  font-size: 11px;
+  border-radius: var(--radius, 6px);
+  background: rgba(52, 211, 153, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.38);
+  color: #a7f3d0;
+}

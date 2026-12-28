@@ -26,6 +26,7 @@ import {
 } from '../js/planning-store.js';
 import { renderSphereBalanceCard, renderUpcomingDeadlinesCard } from '../js/day-feed.js';
 import { renderHabitMatrix, renderJournalHistory } from '../js/day-diary.js';
+import { clampTooltipPosition, buildPerkTooltipHtml } from '../js/sky-tree-ui.js';
 import {
   KOVCHEG_STATS, normalizeKovchegState, mergeKovchegState, getArkOverview
 } from '../js/kovcheg-store.js';
@@ -475,5 +476,13 @@ test('constellation-map & skyrim-sky: 4 star states, safe-area HUD clearance & s
     const m = computeSafeSkyMetrics(w, h, hudH);
     const lowestStarY = m.baseCy + 0.96 * m.baseArcScale;
     assert.ok(lowestStarY < h - m.safeBottom, `bottom star (${lowestStarY}) overlaps HUD (${h - m.safeBottom}) at ${w}x${h}`);
+    const tip = clampTooltipPosition(w - 10, h - 10, w, h, 248, 148, hudH);
+    assert.ok(tip.x >= 12 && tip.x + 248 <= w - 12 || w < 272);
+    assert.ok(tip.y >= 58 && tip.y + 148 <= h - hudH - 10);
   }
+  const kovTip = normalizeKovchegState({ roadmap: { finance: { '6m': { vision: 'Капітал <b>100k</b>', goals: [{ id: 'g1', text: '<img onerror=alert(1)>', done: false, sentToBoard: false }] } } } });
+  const hTip = buildPerkTooltipHtml({ kov: kovTip, horizons: [{ id: '6m', label: '6 місяців', short: '6 міс' }], selectedStat: 'finance', selectedHorizon: '6m', selectedGoalId: '' });
+  assert.ok(hTip.includes('&lt;b&gt;100k&lt;/b&gt;') && !hTip.includes('<b>100k</b>') && hTip.includes('rm-open-inspector'));
+  const gTip = buildPerkTooltipHtml({ kov: kovTip, horizons: [{ id: '6m', label: '6 місяців', short: '6 міс' }], selectedStat: 'finance', selectedHorizon: '6m', selectedGoalId: 'g1' });
+  assert.ok(gTip.includes('&lt;img onerror=alert(1)&gt;') && !gTip.includes('<img') && gTip.includes('rm-toggle-goal') && gTip.includes('rm-promote-goal'));
 });
