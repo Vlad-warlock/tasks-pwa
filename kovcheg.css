@@ -1603,6 +1603,12 @@ body.is-sky-fullscreen main {
   gap: 6px;
   margin-top: 2px;
 }
+.sky-horizons-row {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 3px;
+}
 .sky-dot-btn {
   width: 16px;
   height: 16px;

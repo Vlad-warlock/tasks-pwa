@@ -18,9 +18,9 @@ const gl = {
   lookAt: new THREE.Vector3(0, 0, -RING_R), targetLookAt: new THREE.Vector3(0, 0, -RING_R),
   yaw: 0, targetYaw: 0, orbitX: 0, orbitY: 0, targetOrbitX: 0, targetOrbitY: 0,
   panX: 0, panY: 0, targetPanX: 0, targetPanY: 0, heldKeys: new Set(), lastFocusSig: '',
-  zoomDist: 0, targetZoomDist: 0,
+  zoomLevel: 0, targetZoomLevel: 0, zoomDist: 0, targetZoomDist: 0,
   cursorX: 0, cursorY: 0, targetCursorX: 0, targetCursorY: 0,
-  zoom: 0, targetZoom: 0, overview: 0, targetOverview: 0, time: 0,
+  zoom: 0, overview: 0, time: 0,
   dragging: false, dragStartX: 0, dragStartY: 0, dragMoved: false, dragBaseYaw: 0,
   hovered: null, lastWheelAt: 0, pendingEvents: [], flashes: new Map(),
   projVec: new THREE.Vector3(), hits: []
@@ -51,6 +51,15 @@ function initWebGL() {
     gl.failed = true;
     return false;
   }
+}
+
+export function resetSkyWebGLCamera() {
+  gl.targetPanX = 0;
+  gl.targetPanY = 0;
+  gl.targetOrbitX = 0;
+  gl.targetOrbitY = 0;
+  gl.targetZoomLevel = 0;
+  gl.targetZoomDist = 0;
 }
 
 export function triggerWebGLStarEvent({ stat, horizon = '', kind = 'goal-add' } = {}) {
@@ -103,8 +112,11 @@ function stepAndRender(dt, stateCtx) {
   stepSkyKeyboardNavigation(gl, dt);
   const k = 1 - Math.exp(-5.4 * dt);
   if (!gl.dragging) gl.yaw += wrapAngle(gl.targetYaw - gl.yaw) * k;
-  gl.zoom += (gl.targetZoom - gl.zoom) * (1 - Math.exp(-4.6 * dt));
-  gl.overview += (gl.targetOverview - gl.overview) * (1 - Math.exp(-4.4 * dt));
+  gl.zoomLevel += (gl.targetZoomLevel - gl.zoomLevel) * (1 - Math.exp(-5.2 * dt));
+  const rawZm = Math.max(0, Math.min(1, gl.zoomLevel));
+  const rawOv = Math.max(0, Math.min(1, -gl.zoomLevel));
+  gl.zoom = rawZm * rawZm * (3 - 2 * rawZm);
+  gl.overview = rawOv * rawOv * (3 - 2 * rawOv);
   gl.orbitX += (gl.targetOrbitX - gl.orbitX) * k;
   gl.orbitY += (gl.targetOrbitY - gl.orbitY) * k;
   gl.panX += (gl.targetPanX - gl.panX) * k;
@@ -113,7 +125,7 @@ function stepAndRender(dt, stateCtx) {
   gl.cursorX += (gl.targetCursorX - gl.cursorX) * (1 - Math.exp(-5.2 * dt));
   gl.cursorY += (gl.targetCursorY - gl.cursorY) * (1 - Math.exp(-5.2 * dt));
 
-  const { kov, horizons, selectedStat, selectedHorizon, selectedGoalId, skyMode } = stateCtx;
+  const { kov, horizons, selectedStat, selectedHorizon, selectedGoalId } = stateCtx;
   flushEvents(horizons);
   for (const [fk, fv] of gl.flashes.entries()) {
     const nv = fv - dt * 1.45;
@@ -196,8 +208,9 @@ function stepAndRender(dt, stateCtx) {
     c.edgeMat.uniforms.uTime.value = gl.time;
     c.edgeMat.uniforms.uAlpha.value = depthDim * (ov > 0.5 ? 0.72 : 0.92);
 
-    c.perkGroup.visible = isSel && ov < 0.35;
+    c.perkGroup.visible = isSel && ov < 0.45;
     if (c.perkGroup.visible) {
+      const perkVis = Math.max(0, 1 - ov * 2.2);
       c.perkNodes.forEach((pn) => {
         pn.mesh.quaternion.copy(camera.quaternion);
         const isGSel = selectedGoalId && pn.goal.id === selectedGoalId;
@@ -206,22 +219,22 @@ function stepAndRender(dt, stateCtx) {
         pn.mat.uniforms.uTime.value = gl.time;
         pn.mat.uniforms.uState.value = isGSel ? 3.0 : (pn.goal.done ? 2.0 : 1.0);
         pn.mat.uniforms.uHover.value = isGHov ? 1.0 : 0.0;
-        pn.mat.uniforms.uAlpha.value = (isActiveBranch ? 0.62 : 0.28) + zm * (isActiveBranch ? 0.38 : 0.24);
+        pn.mat.uniforms.uAlpha.value = ((isActiveBranch ? 0.62 : 0.28) + zm * (isActiveBranch ? 0.38 : 0.24)) * perkVis;
         pn.mesh.scale.setScalar((isGSel ? 1.35 : (pn.goal.done ? 0.96 : 0.78)) * (isGHov ? 1.25 : 1.0));
       });
       c.perkGroup.children.forEach((ch) => {
         if (ch.userData.isBranches) {
           ch.material.uniforms.uTime.value = gl.time;
-          ch.material.uniforms.uAlpha.value = 0.35 + zm * 0.55;
+          ch.material.uniforms.uAlpha.value = (0.35 + zm * 0.55) * perkVis;
         }
       });
     }
   });
 
-  // Цільова позиція камери з урахуванням портретного екрана та безпечної зони під нижній HUD
+  // Цільова позиція камери в єдиному безшовному просторі (Усе небо ↔ Панорама ↔ Вліт у зірки)
   const focusShiftY = isPortrait ? -1.45 : (isMobile ? -1.65 : -2.25);
   let focusWorld = new THREE.Vector3(0, focusShiftY, -RING_R);
-  if (selCluster && skyMode === 'zoom') {
+  if (selCluster && zm > 0.01) {
     let targetNode = null;
     if (selectedGoalId) targetNode = selCluster.perkNodes.find((p) => p.goal.id === selectedGoalId)?.mesh;
     if (!targetNode) {
@@ -235,7 +248,7 @@ function stepAndRender(dt, stateCtx) {
   }
 
   const framing = computeSkyCameraFraming({
-    w, h, skyMode, ringR: RING_R, focusWorld,
+    w, h, zoomLevel: gl.zoomLevel, ringR: RING_R, focusWorld,
     orbitX: gl.orbitX, orbitY: gl.orbitY, panX: gl.panX, panY: gl.panY,
     cursorX: gl.cursorX, cursorY: gl.cursorY, zoomDist: gl.zoomDist
   });
@@ -274,22 +287,25 @@ function stepAndRender(dt, stateCtx) {
   let activeAnchor = null;
   const worldTmp = new THREE.Vector3();
 
+  const isOverviewView = ov > 0.45;
+  const isCloseView = zm > 0.25;
+
   gl.clusters.forEach((c) => {
     const isSel = c.stat.key === selectedStat;
     c.group.getWorldPosition(worldTmp);
     const center = projectPoint(worldTmp, w, h);
     if (center.visible) {
-      const hitR = skyMode === 'overview' ? 46 : (isSel ? 120 : 66);
+      const hitR = isOverviewView ? 50 : (isSel ? 120 : 68);
       hits.push({ kind: 'sphere', stat: c.stat.key, x: center.x, y: center.y, r: hitR });
-      if (skyMode === 'overview' || (!isSel && Math.abs(wrapAngle(c.idx * (TWO_PI / 8) - gl.yaw)) < 1.1)) {
+      if (isOverviewView || (!isSel && !isCloseView && Math.abs(wrapAngle(c.idx * (TWO_PI / 8) - gl.yaw)) < 1.1)) {
         const prog = getStatProgress(kov?.stats?.[c.stat.key]?.xp || 0);
         labels.push({
-          kind: 'sphere', stat: c.stat.key, x: center.x, y: center.y + (skyMode === 'overview' ? 40 : 72),
-          text: c.stat.short, sub: `Рів. ${prog.level}`, color: c.stat.color, active: isSel, dim: !isSel && skyMode === 'panorama'
+          kind: 'sphere', stat: c.stat.key, x: center.x, y: center.y + (isOverviewView ? 40 : 72),
+          text: c.stat.short, sub: `Рів. ${prog.level}`, color: c.stat.color, active: isSel, dim: !isSel && !isOverviewView
         });
       }
     }
-    if (!isSel || skyMode === 'overview') return;
+    if (!isSel || isOverviewView) return;
 
     horizons.forEach((hObj, si) => {
       const m = c.starMeshes[si];
@@ -315,7 +331,7 @@ function stepAndRender(dt, stateCtx) {
         const isGSel = selectedGoalId && pn.goal.id === selectedGoalId;
         const isGHov = gl.hovered?.kind === 'goal' && gl.hovered.goalId === pn.goal.id;
         hits.push({ kind: 'goal', stat: c.stat.key, horizon: pn.horizon, goalId: pn.goal.id, x: pt.x, y: pt.y, r: isMobile ? 22 : 18 });
-        const showGoalLabel = isGSel || isGHov || (skyMode === 'zoom' && (pn.horizon === selectedHorizon || pn.horizon === hoveredHorizon));
+        const showGoalLabel = isGSel || isGHov || (isCloseView && (pn.horizon === selectedHorizon || pn.horizon === hoveredHorizon));
         if (showGoalLabel) {
           labels.push({
             kind: 'goal', stat: c.stat.key, goalId: pn.goal.id, x: pt.x, y: pt.y - 18,
@@ -354,13 +370,16 @@ export function mountSkyWebGL(placeholderCanvas, opts) {
   const selIdx = STAT_INDEX[opts.selectedStat] ?? 0;
   gl.targetYaw = selIdx * (TWO_PI / 8);
   if (gl.time === 0) gl.yaw = gl.targetYaw;
-  gl.targetZoom = opts.skyMode === 'zoom' ? 1 : 0;
-  gl.targetOverview = opts.skyMode === 'overview' ? 1 : 0;
-  const focusSig = `${opts.skyMode}|${opts.selectedStat}|${opts.selectedHorizon}`;
+  const focusSig = `${opts.selectedStat}|${opts.selectedHorizon}`;
+  const prevStat = gl.lastFocusSig.split('|')[0];
   if (focusSig !== gl.lastFocusSig) {
     gl.lastFocusSig = focusSig;
     gl.targetPanX = 0; gl.targetPanY = 0; gl.targetOrbitX = 0; gl.targetOrbitY = 0;
-    if (opts.skyMode === 'panorama') gl.targetZoomDist = 0;
+    if (opts.perkTipOpen || opts.selectedGoalId || (prevStat && prevStat === opts.selectedStat && opts.selectedHorizon)) {
+      gl.targetZoomLevel = Math.max(gl.targetZoomLevel, 0.75);
+    } else if (prevStat && prevStat !== opts.selectedStat && gl.targetZoomLevel < -0.25) {
+      gl.targetZoomLevel = 0;
+    }
   }
   setSkyAmbientEnabled(Boolean(opts.soundEnabled));
 

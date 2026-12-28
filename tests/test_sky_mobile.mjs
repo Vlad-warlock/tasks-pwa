@@ -80,21 +80,27 @@ test('resolveSkyLabelLayout separates overlapping constellation labels inside sa
   }
 });
 
-test('computeSkyCameraFraming and stepSkyKeyboardNavigation support free 3D panning', () => {
-  const base = computeSkyCameraFraming({ w: 1280, h: 800, skyMode: 'zoom', ringR: 23.5, panX: 0, panY: 0 });
-  const panned = computeSkyCameraFraming({ w: 1280, h: 800, skyMode: 'zoom', ringR: 23.5, panX: 3.2, panY: -1.8 });
+test('computeSkyCameraFraming and stepSkyKeyboardNavigation support free 3D panning and continuous zoom', () => {
+  const base = computeSkyCameraFraming({ w: 1280, h: 800, zoomLevel: 1, ringR: 23.5, panX: 0, panY: 0 });
+  const panned = computeSkyCameraFraming({ w: 1280, h: 800, zoomLevel: 1, ringR: 23.5, panX: 3.2, panY: -1.8 });
   assert.ok(Math.abs((panned.camPos[0] - base.camPos[0]) - 3.2) < 1e-6, 'zoom camPos X shifts by panX');
   assert.ok(Math.abs((panned.lookAt[0] - base.lookAt[0]) - 3.2) < 1e-6, 'zoom lookAt X shifts by panX');
   assert.ok(Math.abs((panned.camPos[1] - base.camPos[1]) - (-1.8)) < 1e-6, 'zoom camPos Y shifts by panY');
   assert.ok(Math.abs((panned.lookAt[1] - base.lookAt[1]) - (-1.8)) < 1e-6, 'zoom lookAt Y shifts by panY');
 
+  const mid = computeSkyCameraFraming({ w: 1280, h: 800, zoomLevel: 0.5, ringR: 23.5 });
+  const far = computeSkyCameraFraming({ w: 1280, h: 800, zoomLevel: -1, ringR: 23.5 });
+  assert.ok(mid.zm > 0.4 && mid.zm < 0.6 && mid.ov === 0, 'positive zoomLevel blends smoothly into stars');
+  assert.equal(far.ov, 1, 'negative zoomLevel blends smoothly into full-sky overview');
+
   const glMock = {
-    stateCtx: { skyMode: 'zoom' },
-    heldKeys: new Set(['KeyD', 'KeyW', 'KeyE']),
-    targetPanX: 0, targetPanY: 0, targetZoomDist: 0
+    zoomLevel: 0,
+    targetZoomLevel: 0,
+    heldKeys: new Set(['KeyD', 'KeyW', 'Equal']),
+    targetPanX: 0, targetPanY: 0
   };
   stepSkyKeyboardNavigation(glMock, 0.2);
   assert.ok(glMock.targetPanX > 0, 'holding D pans right');
   assert.ok(glMock.targetPanY > 0, 'holding W pans up');
-  assert.ok(glMock.targetZoomDist < 0, 'holding E zooms in');
+  assert.ok(glMock.targetZoomLevel > 0, 'holding + zooms closer');
 });

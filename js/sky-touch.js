@@ -1,13 +1,23 @@
-// Модуль тач-жестів (pinch-to-zoom, панорамування/орбіта мишею й WASD), вказівників і кадрування 3D-камери неба
-const PAN_MAX_X = 8.5;
-const PAN_MAX_Y = 6.5;
-const ZOOM_MIN = -4.2;
-const ZOOM_MAX = 6.0;
+// Модуль тач-жестів (безшовний зум, вільне переміщення ЛКМ/WASD, 3D-орбіта ПКМ) і кадрування камери неба
+const PAN_MAX_X = 11.5;
+const PAN_MAX_Y = 8.5;
+const ZOOM_LVL_MIN = -1;
+const ZOOM_LVL_MAX = 1;
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+const smoothstep = (x) => { const c = clamp(x, 0, 1); return c * c * (3 - 2 * c); };
+const lerp = (a, b, t) => a + (b - a) * t;
+
+export function resolveZoomLevel(zoomLevel, skyMode) {
+  if (typeof zoomLevel === 'number' && Number.isFinite(zoomLevel)) return clamp(zoomLevel, ZOOM_LVL_MIN, ZOOM_LVL_MAX);
+  if (skyMode === 'overview') return -1;
+  if (skyMode === 'zoom') return 1;
+  return 0;
+}
 
 export function computeSkyCameraFraming({
   w,
   h,
+  zoomLevel,
   skyMode = 'panorama',
   ringR = 23.5,
   focusWorld = { x: 0, y: 0, z: -23.5 },
@@ -25,59 +35,68 @@ export function computeSkyCameraFraming({
   const portraitPull = isPortrait ? Math.min(8.5, (0.92 - aspect) * 14.5) : 0;
   const hudShiftY = isPortrait ? -1.45 : (isMobile ? -1.65 : -2.25);
 
-  if (skyMode === 'overview') {
-    return {
-      isMobile,
-      isPortrait,
-      hudShiftY,
-      camPos: [
-        panX + orbitX * 6.5 + cursorX * 1.6,
-        -0.3 + panY + orbitY * 4.2 - cursorY * 1.0,
-        2.2 + portraitPull * 1.35 + zoomDist * 1.2
-      ],
-      lookAt: [panX, -0.5 + panY, -25.5]
-    };
+  const zl = resolveZoomLevel(zoomLevel, skyMode);
+  const ov = smoothstep(Math.max(0, -zl));
+  const zm = smoothstep(Math.max(0, zl));
+  const zoomBaseDist = isPortrait ? 14.8 : (isMobile ? 12.2 : 9.8);
+
+  const baseCam = [0, 0.4, 4.8 + portraitPull * 1.15];
+  const baseLook = [0, hudShiftY, -ringR];
+
+  let cx, cy, cz, lx, ly, lz;
+  if (zl >= 0) {
+    cx = lerp(baseCam[0], focusWorld.x * 0.55, zm);
+    cy = lerp(baseCam[1], focusWorld.y * 0.35, zm);
+    cz = lerp(baseCam[2], -ringR + zoomBaseDist + portraitPull * 0.65, zm);
+    lx = lerp(baseLook[0], focusWorld.x, zm);
+    ly = lerp(baseLook[1], focusWorld.y, zm);
+    lz = lerp(baseLook[2], focusWorld.z, zm);
+  } else {
+    cx = lerp(baseCam[0], 0, ov);
+    cy = lerp(baseCam[1], -0.3, ov);
+    cz = lerp(baseCam[2], 2.2 + portraitPull * 1.35, ov);
+    lx = lerp(baseLook[0], 0, ov);
+    ly = lerp(baseLook[1], -0.5, ov);
+    lz = lerp(baseLook[2], -25.5, ov);
   }
 
-  if (skyMode === 'zoom') {
-    const baseDist = isPortrait ? 14.8 : (isMobile ? 12.2 : 9.8);
-    return {
-      isMobile,
-      isPortrait,
-      hudShiftY,
-      camPos: [
-        focusWorld.x * 0.55 + panX + orbitX * 4.2 + cursorX * 1.1,
-        focusWorld.y * 0.35 + panY + orbitY * 2.6 - cursorY * 0.7,
-        -ringR + baseDist + portraitPull * 0.65 + zoomDist
-      ],
-      lookAt: [focusWorld.x + panX, focusWorld.y + panY, focusWorld.z]
-    };
-  }
+  const orbXScale = lerp(lerp(4.4, 4.2, zm), 6.5, ov);
+  const orbYScale = lerp(lerp(2.4, 2.6, zm), 4.2, ov);
+  const curXScale = lerp(lerp(1.9, 1.1, zm), 1.6, ov);
+  const curYScale = lerp(lerp(0.95, 0.7, zm), 1.0, ov);
 
   return {
     isMobile,
     isPortrait,
     hudShiftY,
+    zoomLevel: zl,
+    ov,
+    zm,
     camPos: [
-      panX + cursorX * 2.1,
-      0.4 + panY + orbitY * 1.8 - cursorY * 1.0,
-      4.8 + portraitPull * 1.15 + zoomDist * 0.8
+      cx + panX + orbitX * orbXScale + cursorX * curXScale,
+      cy + panY + orbitY * orbYScale - cursorY * curYScale,
+      cz + zoomDist
     ],
-    lookAt: [panX, hudShiftY + panY, -ringR]
+    lookAt: [lx + panX, ly + panY, lz]
   };
 }
 
 export function stepSkyKeyboardNavigation(gl, dt) {
   const keys = gl.heldKeys;
   if (!keys || keys.size === 0) return;
-  const panSpeed = (gl.stateCtx?.skyMode === 'overview' ? 10.5 : 7.5) * dt;
-  const zoomSpeed = 6.5 * dt;
+  const zl = gl.zoomLevel ?? 0;
+  const panSpeed = (zl < -0.3 ? 11.5 : zl > 0.3 ? 7.2 : 9.2) * dt;
+  const zoomSpeed = 1.25 * dt;
   if (keys.has('KeyA')) gl.targetPanX = clamp(gl.targetPanX - panSpeed, -PAN_MAX_X, PAN_MAX_X);
   if (keys.has('KeyD')) gl.targetPanX = clamp(gl.targetPanX + panSpeed, -PAN_MAX_X, PAN_MAX_X);
   if (keys.has('KeyW')) gl.targetPanY = clamp(gl.targetPanY + panSpeed, -PAN_MAX_Y, PAN_MAX_Y);
   if (keys.has('KeyS')) gl.targetPanY = clamp(gl.targetPanY - panSpeed, -PAN_MAX_Y, PAN_MAX_Y);
-  if (keys.has('KeyQ')) gl.targetZoomDist = clamp(gl.targetZoomDist + zoomSpeed, ZOOM_MIN, ZOOM_MAX);
-  if (keys.has('KeyE')) gl.targetZoomDist = clamp(gl.targetZoomDist - zoomSpeed, ZOOM_MIN, ZOOM_MAX);
+  if (keys.has('Equal') || keys.has('NumpadAdd')) {
+    gl.targetZoomLevel = clamp((gl.targetZoomLevel ?? 0) + zoomSpeed, ZOOM_LVL_MIN, ZOOM_LVL_MAX);
+  }
+  if (keys.has('Minus') || keys.has('NumpadSubtract')) {
+    gl.targetZoomLevel = clamp((gl.targetZoomLevel ?? 0) - zoomSpeed, ZOOM_LVL_MIN, ZOOM_LVL_MAX);
+  }
 }
 
 export function attachSkyInputHandlers({ canvas, gl, twoPi, statIndex, statsList, playChime, triggerEvent }) {
@@ -150,7 +169,7 @@ export function attachSkyInputHandlers({ canvas, gl, twoPi, statIndex, statsList
       const nextDist = pairDist();
       if (pinchDist > 0 && nextDist > 0) {
         const delta = nextDist - pinchDist;
-        gl.targetZoomDist = clamp(gl.targetZoomDist - delta * 0.022, ZOOM_MIN, ZOOM_MAX);
+        gl.targetZoomLevel = clamp((gl.targetZoomLevel ?? 0) + delta * 0.0055, ZOOM_LVL_MIN, ZOOM_LVL_MAX);
       }
       pinchDist = nextDist;
       gl.dragMoved = true;
@@ -167,31 +186,18 @@ export function attachSkyInputHandlers({ canvas, gl, twoPi, statIndex, statsList
         if (dragButton === 2) suppressContext = true;
       }
       if (gl.dragMoved) {
-        const mode = gl.stateCtx?.skyMode;
-        const isSecondary = dragButton === 2 || dragButton === 1 || dragShift || e.shiftKey;
-        const panScale = mode === 'overview' ? 0.022 : 0.015;
-        if (mode === 'zoom' || mode === 'overview') {
-          if (isSecondary) {
-            gl.targetOrbitX = clamp(gl.targetOrbitX + dx * 0.005, -1.8, 1.8);
-            gl.targetOrbitY = clamp(gl.targetOrbitY - dy * 0.005, -1.1, 1.1);
-          } else {
-            gl.targetPanX = clamp(gl.targetPanX - dx * panScale, -PAN_MAX_X, PAN_MAX_X);
-            gl.targetPanY = clamp(gl.targetPanY + dy * panScale, -PAN_MAX_Y, PAN_MAX_Y);
-          }
-          gl.dragStartX = e.clientX;
-          gl.dragStartY = e.clientY;
-        } else if (mode === 'panorama') {
-          if (isSecondary) {
-            gl.targetPanX = clamp(gl.targetPanX - dx * panScale, -PAN_MAX_X, PAN_MAX_X);
-            gl.targetPanY = clamp(gl.targetPanY + dy * panScale, -PAN_MAX_Y, PAN_MAX_Y);
-            gl.dragStartX = e.clientX;
-            gl.dragStartY = e.clientY;
-          } else {
-            gl.yaw = gl.dragBaseYaw - dx * 0.0048;
-            gl.targetPanY = clamp(gl.targetPanY + dy * 0.011, -PAN_MAX_Y * 0.65, PAN_MAX_Y * 0.65);
-            gl.dragStartY = e.clientY;
-          }
+        const isOrbit = dragButton === 2 || dragButton === 1 || dragShift || e.shiftKey;
+        const zl = gl.zoomLevel ?? 0;
+        const panScale = zl < -0.25 ? 0.024 : (zl > 0.3 ? 0.015 : 0.020);
+        if (isOrbit) {
+          gl.targetOrbitX = clamp(gl.targetOrbitX + dx * 0.005, -1.8, 1.8);
+          gl.targetOrbitY = clamp(gl.targetOrbitY - dy * 0.005, -1.1, 1.1);
+        } else {
+          gl.targetPanX = clamp(gl.targetPanX - dx * panScale, -PAN_MAX_X, PAN_MAX_X);
+          gl.targetPanY = clamp(gl.targetPanY + dy * panScale, -PAN_MAX_Y, PAN_MAX_Y);
         }
+        gl.dragStartX = e.clientX;
+        gl.dragStartY = e.clientY;
       }
       return;
     }
@@ -229,37 +235,33 @@ export function attachSkyInputHandlers({ canvas, gl, twoPi, statIndex, statsList
     const ctx = gl.stateCtx;
     if (!ctx) return;
 
-    if (moved) {
-      if (ctx.skyMode === 'panorama' && btn === 0 && !shifted) {
-        const nearest = ((Math.round(gl.yaw / (twoPi / 8)) % 8) + 8) % 8;
-        const nextKey = statsList[nearest].key;
-        if (nextKey !== ctx.selectedStat) {
-          playChime('glide', ctx.soundEnabled);
-          ctx.onSelectSphere(nextKey);
-        }
-      }
-      return;
-    }
-    if (btn !== 0) return;
+    if (moved || btn !== 0) return;
 
     const hit = pickHit(x, y);
     if (!hit) { ctx.onClearPerkFocus?.(); return; }
     if (hit.kind === 'goal') {
+      gl.targetZoomLevel = Math.max(gl.targetZoomLevel ?? 0, 0.82);
+      gl.targetPanX = 0; gl.targetPanY = 0;
       triggerEvent({ stat: hit.stat, horizon: hit.horizon, kind: 'goal-select' });
       playChime('star', ctx.soundEnabled);
       if (ctx.onSelectGoal) ctx.onSelectGoal(hit.stat, hit.horizon, hit.goalId);
       else ctx.onToggleGoal(hit.stat, hit.horizon, hit.goalId);
     } else if (hit.kind === 'star') {
+      gl.targetZoomLevel = Math.max(gl.targetZoomLevel ?? 0, 0.78);
+      gl.targetPanX = 0; gl.targetPanY = 0;
       triggerEvent({ stat: hit.stat, horizon: hit.horizon, kind: 'star-click' });
       playChime('star', ctx.soundEnabled);
       ctx.onSelectStar(hit.stat, hit.horizon, true);
     } else if (hit.kind === 'sphere') {
-      if (hit.stat === ctx.selectedStat && ctx.skyMode !== 'zoom') {
-        playChime('zoom', ctx.soundEnabled);
-        ctx.onZoomSphere(hit.stat);
-      } else if (hit.stat !== ctx.selectedStat) {
+      gl.targetPanX = 0; gl.targetPanY = 0;
+      if (hit.stat === ctx.selectedStat) {
+        const nextZ = (gl.targetZoomLevel ?? 0) < 0.45 ? 0.78 : 0;
+        gl.targetZoomLevel = nextZ;
+        playChime(nextZ > 0 ? 'zoom' : 'glide', ctx.soundEnabled);
+      } else {
+        if ((gl.targetZoomLevel ?? 0) < -0.25) gl.targetZoomLevel = 0;
         playChime('glide', ctx.soundEnabled);
-        ctx.onSelectSphere(hit.stat, ctx.skyMode === 'overview' ? 'panorama' : undefined);
+        ctx.onSelectSphere(hit.stat);
       }
     }
   };
@@ -274,42 +276,35 @@ export function attachSkyInputHandlers({ canvas, gl, twoPi, statIndex, statsList
     const [x, y] = toLocal(e);
     const hit = pickHit(x, y);
     if (hit?.kind === 'goal') return;
-    playChime('zoom', ctx.soundEnabled);
-    if (ctx.skyMode === 'zoom') ctx.onSetSkyMode('panorama');
-    else ctx.onZoomSphere(hit?.stat || ctx.selectedStat);
+    gl.targetPanX = 0; gl.targetPanY = 0; gl.targetOrbitX = 0; gl.targetOrbitY = 0;
+    const curZ = gl.targetZoomLevel ?? 0;
+    if (hit?.kind === 'sphere' && hit.stat !== ctx.selectedStat) {
+      gl.targetZoomLevel = 0.78;
+      playChime('zoom', ctx.soundEnabled);
+      ctx.onSelectSphere(hit.stat);
+      return;
+    }
+    gl.targetZoomLevel = curZ > 0.45 ? 0 : (curZ < -0.45 ? 0 : 0.85);
+    playChime(gl.targetZoomLevel > curZ ? 'zoom' : 'glide', ctx.soundEnabled);
   };
 
   const onWheel = (e) => {
-    const ctx = gl.stateCtx;
-    if (!ctx) return;
-    if (e.ctrlKey || e.metaKey) {
-      e.preventDefault();
-      gl.targetZoomDist = clamp(gl.targetZoomDist + Math.sign(e.deltaY) * 0.9, ZOOM_MIN, ZOOM_MAX);
-      return;
-    }
-    if (Math.abs(e.deltaY) < 8 && Math.abs(e.deltaX) < 8) return;
+    if (!gl.stateCtx) return;
+    if (Math.abs(e.deltaY) < 2 && Math.abs(e.deltaX) < 2) return;
     e.preventDefault();
-    const now = performance.now();
-    if (now - gl.lastWheelAt < 240) return;
-    gl.lastWheelAt = now;
-    const dir = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) > 0 ? 1 : -1;
-    if (ctx.skyMode === 'zoom' && ctx.onStepHorizon) {
-      playChime('star', ctx.soundEnabled);
-      ctx.onStepHorizon(dir);
-    } else {
-      const nextKey = statsList[((statIndex[ctx.selectedStat] ?? 0) + dir + 8) % 8].key;
-      playChime('glide', ctx.soundEnabled);
-      ctx.onSelectSphere(nextKey);
-    }
+    const delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+    const step = clamp(delta * 0.0018, -0.28, 0.28);
+    gl.targetZoomLevel = clamp((gl.targetZoomLevel ?? 0) - step, ZOOM_LVL_MIN, ZOOM_LVL_MAX);
   };
 
   const onKeyDown = (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || isTypingOrModal()) return;
-    if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE'].includes(e.code)) {
+    if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Equal', 'Minus', 'NumpadAdd', 'NumpadSubtract'].includes(e.code)) {
       gl.heldKeys?.add(e.code);
     } else if (e.code === 'Space' || e.code === 'Digit0') {
       e.preventDefault();
-      gl.targetPanX = 0; gl.targetPanY = 0; gl.targetOrbitX = 0; gl.targetOrbitY = 0; gl.targetZoomDist = 0;
+      gl.targetPanX = 0; gl.targetPanY = 0; gl.targetOrbitX = 0; gl.targetOrbitY = 0;
+      gl.targetZoomLevel = 0; gl.targetZoomDist = 0;
     }
   };
   const onKeyUp = (e) => { gl.heldKeys?.delete(e.code); };

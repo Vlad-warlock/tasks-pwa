@@ -399,12 +399,14 @@ test('kovcheg-store, constellation-map & roadmap-view: 8 constellations, zoom, c
   assert.equal(getRoadmapStats(merged.roadmap).totalHorizons, 40);
 
   const ark = getArkOverview(merged);
-  const mapHtml = renderRoadmapMapTab({ kovchegUi: { selectedStat: 'finance', selectedHorizon: '6m', skyMode: 'panorama' } }, merged, ark);
+  const mapHtml = renderRoadmapMapTab({ kovchegUi: { selectedStat: 'finance', selectedHorizon: '6m' } }, merged, ark);
   assert.ok(mapHtml.includes('id="skyrimSkyCanvas"'));
   assert.ok(mapHtml.includes('Сузірʼя Золотого Дракона'));
   assert.ok(mapHtml.includes('data-action="rm-toggle-sky-fs"'));
-  assert.ok(mapHtml.includes('data-action="rm-sky-mode"'));
+  assert.ok(mapHtml.includes('data-action="rm-sky-reset"'));
+  assert.ok(!mapHtml.includes('data-action="rm-sky-mode"'), 'unified sky mode has no separate mode tabs');
   assert.ok(mapHtml.includes('data-action="rm-step-sphere"'));
+  assert.ok(mapHtml.includes('class="sky-star-pill is-active"'));
   assert.ok(mapHtml.includes('data-action="rm-toggle-inspector"'));
   assert.ok(mapHtml.includes('data-action="rm-promote-goal"'));
   assert.ok(mapHtml.includes('data-action="rm-ai-decompose"'));
@@ -414,10 +416,10 @@ test('kovcheg-store, constellation-map & roadmap-view: 8 constellations, zoom, c
   assert.ok(!mapHtml.includes('<script>alert(1)'));
   assert.ok(!mapHtml.includes('<img src=x'));
 
-  const collapsedHtml = renderRoadmapMapTab({ kovchegUi: { selectedStat: 'finance', selectedHorizon: '6m', skyMode: 'zoom', inspectorCollapsed: true } }, merged, ark);
+  const collapsedHtml = renderRoadmapMapTab({ kovchegUi: { selectedStat: 'finance', selectedHorizon: '6m', inspectorCollapsed: true } }, merged, ark);
   assert.ok(collapsedHtml.includes('is-collapsed'));
   assert.ok(collapsedHtml.includes('« Відкрити план'));
-  assert.ok(collapsedHtml.includes('data-action="rm-step-horizon"'));
+  assert.ok(collapsedHtml.includes('data-action="rm-step-sphere"'));
   assert.ok(collapsedHtml.includes('class="sky-star-pill is-active"'));
   assert.ok(!collapsedHtml.includes('class="kov-card rm-inspector sky-inspector"'));
 
@@ -451,12 +453,10 @@ test('kovcheg-store, constellation-map & roadmap-view: 8 constellations, zoom, c
   assert.equal(stMock.prefs.skySoundEnabled, true);
   assert.equal(hdl.handleAction('rm-toggle-sky-sound', { dataset: {} }), true);
   assert.equal(stMock.prefs.skySoundEnabled, false);
-  assert.equal(hdl.handleAction('rm-sky-mode', { dataset: { mode: 'zoom' } }), true);
   assert.equal(hdl.handleAction('rm-step-horizon', { dataset: { dir: '1' } }), true);
   assert.equal(stMock.kovchegUi.selectedHorizon, '1y');
-  assert.equal(hdl.handleAction('rm-sky-mode', { dataset: { mode: 'panorama' } }), true);
-  assert.equal(stMock.kovchegUi.inspectorCollapsed, true);
-  assert.ok(renders >= 6);
+  assert.equal(hdl.handleAction('rm-sky-reset', { dataset: {} }), true);
+  assert.ok(renders >= 5);
 });
 
 test('constellation-map & skyrim-sky: 4 star states, safe-area HUD clearance & sound button', () => {

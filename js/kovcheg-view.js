@@ -151,7 +151,6 @@ export function createKovchegController({ board, state, render, saveCache, saveK
       state.kovchegUi.selectedStat = actEl.dataset.stat;
       state.kovchegUi.selectedHorizon = actEl.dataset.horizon || '6m';
       state.kovchegUi.selectedGoalId = actEl.dataset.goalId || '';
-      state.kovchegUi.skyMode = 'zoom';
       state.kovchegUi.perkTipOpen = true;
       state.kovchegUi.inspectorCollapsed = true;
       playCelestialChime('zoom', Boolean(state.prefs?.skySoundEnabled));
@@ -228,13 +227,11 @@ export function createKovchegController({ board, state, render, saveCache, saveK
       selectedGoalId: ui.selectedGoalId || '',
       perkTipOpen: Boolean(ui.perkTipOpen),
       aiBusyStat: ui.aiBusyStat || '',
-      skyMode: ui.skyMode || 'panorama',
       inspectorCollapsed: Boolean(ui.inspectorCollapsed),
       fx3d: state.prefs?.fx3d !== false,
       soundEnabled: Boolean(state.prefs?.skySoundEnabled),
-      onSelectSphere: (stat, nextMode) => {
+      onSelectSphere: (stat) => {
         if (STAT_MAP[stat]) state.kovchegUi.selectedStat = stat;
-        if (nextMode) state.kovchegUi.skyMode = nextMode;
         state.kovchegUi.selectedGoalId = '';
         state.kovchegUi.perkTipOpen = false;
         render();
@@ -266,19 +263,7 @@ export function createKovchegController({ board, state, render, saveCache, saveK
         render();
       },
       onStepHorizon: (dir) => roadmapCtrl.stepHorizon(dir),
-      onToggleGoal: (stat, horizon, goalId) => roadmapCtrl.toggleGoalById(stat, horizon, goalId),
-      onZoomSphere: (stat) => {
-        if (STAT_MAP[stat]) state.kovchegUi.selectedStat = stat;
-        state.kovchegUi.skyMode = 'zoom';
-        state.kovchegUi.selectedGoalId = '';
-        render();
-      },
-      onSetSkyMode: (mode) => {
-        state.kovchegUi.skyMode = mode;
-        if (mode === 'panorama') { state.kovchegUi.inspectorCollapsed = true; state.kovchegUi.perkTipOpen = false; }
-        state.kovchegUi.selectedGoalId = '';
-        render();
-      }
+      onToggleGoal: (stat, horizon, goalId) => roadmapCtrl.toggleGoalById(stat, horizon, goalId)
     });
     if (state.kovchegUi?.inspectorJustOpened) state.kovchegUi.inspectorJustOpened = false;
   }
@@ -300,21 +285,10 @@ export function createKovchegController({ board, state, render, saveCache, saveK
       render();
       return true;
     }
-    const isZoom = state.kovchegUi?.skyMode === 'zoom';
-    if (isZoom) {
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); roadmapCtrl.stepHorizon(-1); return true; }
-      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); roadmapCtrl.stepHorizon(1); return true; }
-      return false;
-    }
     if (e.key === 'ArrowLeft') { e.preventDefault(); roadmapCtrl.stepSphere(-1); return true; }
     if (e.key === 'ArrowRight') { e.preventDefault(); roadmapCtrl.stepSphere(1); return true; }
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      state.kovchegUi.skyMode = 'zoom';
-      playCelestialChime('zoom', Boolean(state.prefs?.skySoundEnabled));
-      render();
-      return true;
-    }
+    if (e.key === 'ArrowUp') { e.preventDefault(); roadmapCtrl.stepHorizon(-1); return true; }
+    if (e.key === 'ArrowDown') { e.preventDefault(); roadmapCtrl.stepHorizon(1); return true; }
     return false;
   }
 
@@ -322,13 +296,6 @@ export function createKovchegController({ board, state, render, saveCache, saveK
     if (state.kovchegUi?.perkTipOpen || state.kovchegUi?.selectedGoalId) {
       state.kovchegUi.perkTipOpen = false;
       state.kovchegUi.selectedGoalId = '';
-      render();
-      return true;
-    }
-    if (state.kovchegUi?.skyMode && state.kovchegUi.skyMode !== 'panorama') {
-      state.kovchegUi.skyMode = 'panorama';
-      state.kovchegUi.inspectorCollapsed = true;
-      playCelestialChime('glide', Boolean(state.prefs?.skySoundEnabled));
       render();
       return true;
     }

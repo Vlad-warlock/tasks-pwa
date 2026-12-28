@@ -6,7 +6,7 @@ import {
   getStarSprites, drawMythicSilhouette, drawConstellationEdges,
   drawAstrolabeRing, drawCompletedOrbiters, drawStarEvents, drawSkyLabel, renderGoalSatellites
 } from './sky-constellation-fx.js';
-import { mountSkyWebGL, unmountSkyWebGL, triggerWebGLStarEvent } from './sky-webgl.js';
+import { mountSkyWebGL, unmountSkyWebGL, triggerWebGLStarEvent, resetSkyWebGLCamera } from './sky-webgl.js';
 import { createSkyOverlayController } from './sky-tree-ui.js';
 
 const TWO_PI = Math.PI * 2;
@@ -17,11 +17,12 @@ const smoothstep = (x) => { const c = Math.max(0, Math.min(1, x)); return c * c 
 const cam = {
   inited: false, yaw: 0, targetYaw: 0, pitch: 0, targetPitch: 0,
   cursorX: 0, targetCursorX: 0, cursorY: 0, targetCursorY: 0,
-  zoom: 0, targetZoom: 0, overview: 0, targetOverview: 0,
+  zoomLevel: 0, targetZoomLevel: 0, zoom: 0, overview: 0,
   panX: 0, targetPanX: 0, panY: 0, targetPanY: 0,
+  userPanX: 0, targetUserPanX: 0, userPanY: 0, targetUserPanY: 0,
   focusRatio: 0.5, targetFocusRatio: 0.5, time: 0,
-  dragging: false, dragStartX: 0, dragMoved: false, dragBaseYaw: 0,
-  hovered: null, hoverAmt: 0, lastWheelAt: 0,
+  dragging: false, dragStartX: 0, dragStartY: 0, dragMoved: false,
+  hovered: null, hoverAmt: 0, heldKeys: new Set(), lastFocusSig: '',
   silGlow: new Float32Array(8).fill(0.08),
   bursts: [], meteors: [], shockwaves: [], sparks: [], pendingEvents: [],
   starLayers: null, nebulaCache: new Map()
@@ -44,6 +45,13 @@ export function spawnSupernovaBurst(x, y, color) {
     const sp = 36 + Math.random() * 98;
     cam.bursts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, color, r: 1.4 + Math.random() * 2.0 });
   }
+}
+
+export function resetSkyCameraView() {
+  resetSkyWebGLCamera();
+  cam.targetZoomLevel = 0;
+  cam.targetUserPanX = 0;
+  cam.targetUserPanY = 0;
 }
 
 export function triggerStarEvent({ stat, horizon = '', kind = 'goal-add' } = {}) {
@@ -78,8 +86,8 @@ function computeConstellationLayout(idx, w, h, isSel, metrics) {
   const cyShift = baseCy - cam.pitch * 26 - cam.cursorY * 8;
   const rel = wrapAngle(idx * (TWO_PI / 8) - cam.yaw);
   const spread = Math.min(w * 0.5, 510) * (1 + zS * 1.48);
-  const arcX = focusX + Math.sin(rel) * spread + (isSel ? cam.panX : cam.panX * 0.5) - cam.cursorX * (isSel ? 12 : 6);
-  const arcY = cyShift + (1 - Math.cos(rel)) * 92 + (isSel ? cam.panY : cam.panY * 0.5);
+  const arcX = focusX + Math.sin(rel) * spread + (isSel ? cam.panX : cam.panX * 0.5) + cam.userPanX - cam.cursorX * (isSel ? 12 : 6);
+  const arcY = cyShift + (1 - Math.cos(rel)) * 92 + (isSel ? cam.panY : cam.panY * 0.5) + cam.userPanY;
   const depthFactor = Math.max(0, (Math.cos(rel) + 0.35) / 1.35);
   // Neighboring spheres recede in depth (scale + opacity) when focusing on one constellation
   const zoomBoost = isSel ? 1 + zS * 0.88 : Math.max(0.55, 1 - zS * 0.36);
@@ -90,8 +98,8 @@ function computeConstellationLayout(idx, w, h, isSel, metrics) {
   const ovAng = -Math.PI / 2 + idx * (TWO_PI / 8);
   const ovRx = Math.min(w * (cam.focusRatio < 0.45 ? 0.22 : 0.31), 240);
   const ovRy = Math.min(usableH * 0.33, 138);
-  const ovX = focusX + Math.cos(ovAng) * ovRx;
-  const ovY = safeTop + usableH * 0.48 + Math.sin(ovAng) * ovRy;
+  const ovX = focusX + Math.cos(ovAng) * ovRx + cam.userPanX;
+  const ovY = safeTop + usableH * 0.48 + Math.sin(ovAng) * ovRy + cam.userPanY;
   const ovScale = Math.min(w, usableH) * (isMobile ? 0.082 : 0.095);
   return {
     cx: arcX * (1 - ovS) + ovX * ovS,
@@ -307,52 +315,61 @@ export function mountSkyrimSky(canvas, stateCtx) {
   if (!ctx) return;
   const targetYaw = (STAT_INDEX[stateCtx.selectedStat] ?? 1) * (TWO_PI / 8);
   if (!cam.inited) { cam.yaw = targetYaw; cam.inited = true; }
-  cam.targetYaw = targetYaw; cam.targetZoom = stateCtx.skyMode === 'zoom' ? 1 : 0; cam.targetOverview = stateCtx.skyMode === 'overview' ? 1 : 0;
+  cam.targetYaw = targetYaw;
+  const focusSig = `${stateCtx.selectedStat}|${stateCtx.selectedHorizon}`;
+  const prevStat = cam.lastFocusSig.split('|')[0];
+  if (focusSig !== cam.lastFocusSig) {
+    cam.lastFocusSig = focusSig;
+    cam.targetUserPanX = 0; cam.targetUserPanY = 0;
+    if (prevStat && prevStat === stateCtx.selectedStat) cam.targetZoomLevel = Math.max(cam.targetZoomLevel, 0.72);
+    else if (prevStat && prevStat !== stateCtx.selectedStat && cam.targetZoomLevel < -0.25) cam.targetZoomLevel = 0;
+  }
 
   let hits = [], lastTs = performance.now(), paused = false;
   const updateTargets = () => {
     const w = canvas.clientWidth || 720, h = canvas.clientHeight || 540;
     const metrics = computeSafeSkyMetrics(w, h, measureSafeBottom(canvas, w));
     cam.targetFocusRatio = (!stateCtx.inspectorCollapsed && w >= 920) ? 0.34 : 0.5;
-    if (stateCtx.skyMode === 'zoom') {
+    if (cam.zoom > 0.05) {
       const def = CONSTELLATIONS[stateCtx.selectedStat] || CONSTELLATIONS.finance;
-      const hIdx = Math.max(0, stateCtx.horizons.findIndex((x) => x.id === stateCtx.selectedHorizon));
-      const star = def.stars[hIdx] || def.stars[0];
+      const star = def.stars[Math.max(0, stateCtx.horizons.findIndex((x) => x.id === stateCtx.selectedHorizon))] || def.stars[0];
       const zoomSc = metrics.baseArcScale * 1.88;
-      cam.targetPanX = -star[0] * zoomSc * 0.68;
-      cam.targetPanY = -star[1] * zoomSc * 0.56;
-    } else {
-      cam.targetPanX = 0;
-      cam.targetPanY = 0;
-    }
+      cam.targetPanX = -star[0] * zoomSc * 0.68 * cam.zoom;
+      cam.targetPanY = -star[1] * zoomSc * 0.56 * cam.zoom;
+    } else { cam.targetPanX = 0; cam.targetPanY = 0; }
   };
 
   const stepPhysics = (dt) => {
     cam.time += dt;
+    if (cam.heldKeys.size) {
+      const spd = 320 * dt;
+      if (cam.heldKeys.has('KeyA')) cam.targetUserPanX = Math.min(360, cam.targetUserPanX + spd);
+      if (cam.heldKeys.has('KeyD')) cam.targetUserPanX = Math.max(-360, cam.targetUserPanX - spd);
+      if (cam.heldKeys.has('KeyW')) cam.targetUserPanY = Math.min(280, cam.targetUserPanY + spd);
+      if (cam.heldKeys.has('KeyS')) cam.targetUserPanY = Math.max(-280, cam.targetUserPanY - spd);
+      if (cam.heldKeys.has('Equal')) cam.targetZoomLevel = Math.min(1, cam.targetZoomLevel + 1.2 * dt);
+      if (cam.heldKeys.has('Minus')) cam.targetZoomLevel = Math.max(-1, cam.targetZoomLevel - 1.2 * dt);
+    }
     updateTargets();
-    const camEase = 1 - Math.exp(-dt * 4.8);
-    const fastEase = 1 - Math.exp(-dt * 8.5);
-    if (!cam.dragging) cam.yaw += wrapAngle(cam.targetYaw - cam.yaw) * camEase;
+    const camEase = 1 - Math.exp(-dt * 4.8), fastEase = 1 - Math.exp(-dt * 8.5);
+    cam.yaw += wrapAngle(cam.targetYaw - cam.yaw) * camEase;
     cam.pitch += (cam.targetPitch - cam.pitch) * camEase;
     cam.cursorX += (cam.targetCursorX - cam.cursorX) * camEase; cam.cursorY += (cam.targetCursorY - cam.cursorY) * camEase;
-    cam.zoom += (cam.targetZoom - cam.zoom) * camEase; cam.overview += (cam.targetOverview - cam.overview) * camEase;
+    cam.zoomLevel += (cam.targetZoomLevel - cam.zoomLevel) * camEase;
+    cam.zoom = smoothstep(Math.max(0, cam.zoomLevel));
+    cam.overview = smoothstep(Math.max(0, -cam.zoomLevel));
     cam.panX += (cam.targetPanX - cam.panX) * camEase; cam.panY += (cam.targetPanY - cam.panY) * camEase;
+    cam.userPanX += (cam.targetUserPanX - cam.userPanX) * fastEase; cam.userPanY += (cam.targetUserPanY - cam.userPanY) * fastEase;
     cam.focusRatio += (cam.targetFocusRatio - cam.focusRatio) * camEase;
     cam.hoverAmt += ((cam.hovered?.kind === 'star' ? 1 : 0) - cam.hoverAmt) * fastEase;
-
     for (let i = 0; i < 8; i++) {
       const key = KOVCHEG_STATS[i]?.key;
-      const targetSil = cam.hovered?.stat === key ? 0.21 : key === stateCtx.selectedStat ? 0.14 : 0.07;
-      cam.silGlow[i] += (targetSil - cam.silGlow[i]) * fastEase;
+      cam.silGlow[i] += ((cam.hovered?.stat === key ? 0.21 : key === stateCtx.selectedStat ? 0.14 : 0.07) - cam.silGlow[i]) * fastEase;
     }
-    for (let i = cam.shockwaves.length - 1; i >= 0; i--) {
-      cam.shockwaves[i].life -= dt * 1.35;
-      if (cam.shockwaves[i].life <= 0) cam.shockwaves.splice(i, 1);
-    }
+    for (let i = cam.shockwaves.length - 1; i >= 0; i--) if ((cam.shockwaves[i].life -= dt * 1.35) <= 0) cam.shockwaves.splice(i, 1);
     for (let i = cam.sparks.length - 1; i >= 0; i--) {
       const sp = cam.sparks[i];
-      sp.progress += dt * sp.speed;
-      if (sp.progress >= 1) {
+      if ((sp.progress += dt * sp.speed) >= 1) {
         if (sp.next) cam.sparks.push({ x1: sp.x2, y1: sp.y2, x2: sp.next[0], y2: sp.next[1], color: sp.color, progress: 0, speed: 2.8 });
         else cam.shockwaves.push({ x: sp.x2, y: sp.y2, color: sp.color, life: 0.72, maxR: 30 });
         cam.sparks.splice(i, 1);
@@ -360,17 +377,16 @@ export function mountSkyrimSky(canvas, stateCtx) {
     }
     for (let i = cam.bursts.length - 1; i >= 0; i--) {
       const b = cam.bursts[i];
-      b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= 0.95; b.vy *= 0.95; b.life -= dt * 1.5;
-      if (b.life <= 0) cam.bursts.splice(i, 1);
+      b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= 0.95; b.vy *= 0.95;
+      if ((b.life -= dt * 1.5) <= 0) cam.bursts.splice(i, 1);
     }
     if (!eco && Math.random() < dt * 0.14 && cam.meteors.length < 2) {
       const w = canvas.clientWidth || 720, h = canvas.clientHeight || 540;
       cam.meteors.push({ x: Math.random() * w * 0.8 + w * 0.1, y: Math.random() * h * 0.34, vx: 250 + Math.random() * 170, vy: 105 + Math.random() * 85, life: 1 });
     }
     for (let i = cam.meteors.length - 1; i >= 0; i--) {
-      const m = cam.meteors[i];
-      m.x += m.vx * dt; m.y += m.vy * dt; m.life -= dt * 1.35;
-      if (m.life <= 0) cam.meteors.splice(i, 1);
+      const m = cam.meteors[i]; m.x += m.vx * dt; m.y += m.vy * dt;
+      if ((m.life -= dt * 1.35) <= 0) cam.meteors.splice(i, 1);
     }
   };
 
@@ -383,117 +399,95 @@ export function mountSkyrimSky(canvas, stateCtx) {
     return best;
   };
   const toLocal = (e) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top, r]; };
-
   const onDown = (e) => {
     if (e.button !== 0) return;
-    cam.dragging = true; cam.dragMoved = false; cam.dragStartX = e.clientX; cam.dragBaseYaw = cam.yaw;
-    canvas.setPointerCapture?.(e.pointerId);
+    cam.dragging = true; cam.dragMoved = false; cam.dragStartX = e.clientX; cam.dragStartY = e.clientY;
+    canvas.style.cursor = 'grabbing'; canvas.setPointerCapture?.(e.pointerId);
   };
   const onMove = (e) => {
     const [x, y, rect] = toLocal(e);
     if (rect.width > 0 && rect.height > 0 && !eco) {
-      cam.targetCursorX = (x / rect.width - 0.5) * 2;
-      cam.targetCursorY = (y / rect.height - 0.5) * 2;
+      cam.targetCursorX = (x / rect.width - 0.5) * 2; cam.targetCursorY = (y / rect.height - 0.5) * 2;
       cam.targetPitch = ((y / rect.height) - 0.5) * 0.28;
     }
     if (cam.dragging) {
-      const dx = e.clientX - cam.dragStartX;
-      if (Math.abs(dx) > 6) cam.dragMoved = true;
-      if (cam.dragMoved && cam.overview < 0.5 && cam.zoom < 0.5) cam.yaw = cam.dragBaseYaw - (dx / Math.max(260, rect.width)) * 1.75;
+      const dx = e.clientX - cam.dragStartX, dy = e.clientY - cam.dragStartY;
+      if (Math.hypot(dx, dy) > 5) cam.dragMoved = true;
+      if (cam.dragMoved) {
+        cam.targetUserPanX = Math.max(-360, Math.min(360, cam.targetUserPanX + dx));
+        cam.targetUserPanY = Math.max(-280, Math.min(280, cam.targetUserPanY + dy));
+        cam.dragStartX = e.clientX; cam.dragStartY = e.clientY;
+      }
       return;
     }
-    cam.hovered = pickHit(x, y);
-    canvas.style.cursor = cam.hovered ? 'pointer' : 'grab';
+    cam.hovered = pickHit(x, y); canvas.style.cursor = cam.hovered ? 'pointer' : 'grab';
   };
   const onUp = (e) => {
     if (!cam.dragging) return;
     cam.dragging = false;
-    if (cam.dragMoved) {
-      if (cam.overview < 0.5 && cam.zoom < 0.5) {
-        const nextKey = KOVCHEG_STATS[((Math.round(cam.yaw / (TWO_PI / 8)) % 8) + 8) % 8]?.key;
-        if (nextKey && nextKey !== stateCtx.selectedStat) { playCelestialChime('glide', stateCtx.soundEnabled); stateCtx.onSelectSphere(nextKey); }
-      } else if (cam.zoom >= 0.5 && stateCtx.onStepHorizon && Math.abs(e.clientX - cam.dragStartX) > 36) {
-        playCelestialChime('star', stateCtx.soundEnabled);
-        stateCtx.onStepHorizon(e.clientX - cam.dragStartX > 0 ? -1 : 1);
-      }
-      return;
-    }
     const [x, y] = toLocal(e);
+    cam.hovered = pickHit(x, y); canvas.style.cursor = cam.hovered ? 'pointer' : 'grab';
+    if (cam.dragMoved) return;
     const hit = pickHit(x, y);
     if (!hit) return;
     if (hit.kind === 'goal') {
-      spawnSupernovaBurst(hit.x, hit.y, hit.color || '#34d399');
-      stateCtx.onToggleGoal(hit.stat, hit.horizon, hit.goalId);
+      spawnSupernovaBurst(hit.x, hit.y, hit.color || '#34d399'); stateCtx.onToggleGoal(hit.stat, hit.horizon, hit.goalId);
     } else if (hit.kind === 'star') {
+      cam.targetZoomLevel = Math.max(cam.targetZoomLevel, 0.78); cam.targetUserPanX = 0; cam.targetUserPanY = 0;
       triggerStarEvent({ stat: hit.stat, horizon: hit.horizon, kind: 'star-click' });
-      playCelestialChime('star', stateCtx.soundEnabled);
-      stateCtx.onSelectStar(hit.stat, hit.horizon);
+      playCelestialChime('star', stateCtx.soundEnabled); stateCtx.onSelectStar(hit.stat, hit.horizon);
     } else if (hit.kind === 'sphere') {
-      if (hit.stat === stateCtx.selectedStat && stateCtx.skyMode !== 'zoom') {
-        playCelestialChime('zoom', stateCtx.soundEnabled); stateCtx.onZoomSphere(hit.stat);
-      } else if (hit.stat !== stateCtx.selectedStat) {
-        playCelestialChime('glide', stateCtx.soundEnabled);
-        stateCtx.onSelectSphere(hit.stat, stateCtx.skyMode === 'overview' ? 'panorama' : undefined);
+      cam.targetUserPanX = 0; cam.targetUserPanY = 0;
+      if (hit.stat === stateCtx.selectedStat) {
+        cam.targetZoomLevel = cam.targetZoomLevel < 0.45 ? 0.78 : 0;
+        playCelestialChime(cam.targetZoomLevel > 0 ? 'zoom' : 'glide', stateCtx.soundEnabled);
+      } else {
+        if (cam.targetZoomLevel < -0.25) cam.targetZoomLevel = 0;
+        playCelestialChime('glide', stateCtx.soundEnabled); stateCtx.onSelectSphere(hit.stat);
       }
     }
   };
   const onDblClick = (e) => {
     const [x, y] = toLocal(e);
-    const hit = pickHit(x, y);
-    if (hit?.kind === 'goal') return;
+    if (pickHit(x, y)?.kind === 'goal') return;
+    cam.targetUserPanX = 0; cam.targetUserPanY = 0;
+    cam.targetZoomLevel = cam.targetZoomLevel > 0.45 ? 0 : (cam.targetZoomLevel < -0.45 ? 0 : 0.85);
     playCelestialChime('zoom', stateCtx.soundEnabled);
-    if (stateCtx.skyMode === 'zoom') stateCtx.onSetSkyMode('panorama');
-    else stateCtx.onZoomSphere(hit?.stat || stateCtx.selectedStat);
   };
   const onWheel = (e) => {
-    if (Math.abs(e.deltaY) < 8 && Math.abs(e.deltaX) < 8) return;
+    if (Math.abs(e.deltaY) < 2 && Math.abs(e.deltaX) < 2) return;
     e.preventDefault();
-    const now = performance.now();
-    if (now - cam.lastWheelAt < 240) return;
-    cam.lastWheelAt = now;
-    const dir = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) > 0 ? 1 : -1;
-    if (stateCtx.skyMode === 'zoom' && stateCtx.onStepHorizon) {
-      playCelestialChime('star', stateCtx.soundEnabled);
-      stateCtx.onStepHorizon(dir);
-    } else {
-      const nextKey = KOVCHEG_STATS[((STAT_INDEX[stateCtx.selectedStat] ?? 0) + dir + 8) % 8].key;
-      playCelestialChime('glide', stateCtx.soundEnabled);
-      stateCtx.onSelectSphere(nextKey);
-    }
+    const delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+    cam.targetZoomLevel = Math.max(-1, Math.min(1, cam.targetZoomLevel - Math.max(-0.28, Math.min(0.28, delta * 0.0018))));
   };
+  const onKeyDown = (e) => {
+    const tag = document.activeElement?.tagName;
+    if (e.ctrlKey || e.metaKey || e.altKey || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Equal', 'Minus'].includes(e.code)) cam.heldKeys.add(e.code);
+    else if (e.code === 'Space' || e.code === 'Digit0') { e.preventDefault(); resetSkyCameraView(); }
+  };
+  const onKeyUp = (e) => { cam.heldKeys.delete(e.code); };
   const onLeave = () => { cam.hovered = null; cam.targetPitch = 0; cam.targetCursorX = 0; cam.targetCursorY = 0; };
-
   const loop = (ts) => {
     if (paused) return;
     const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
-    lastTs = ts;
-    stepPhysics(dt);
-    hits = renderSkyFrame(canvas, ctx, stateCtx, eco);
+    lastTs = ts; stepPhysics(dt); hits = renderSkyFrame(canvas, ctx, stateCtx, eco);
     activeRaf = requestAnimationFrame(loop);
   };
   const onVisChange = () => {
-    if (document.hidden) {
-      paused = true;
-      if (activeRaf) { cancelAnimationFrame(activeRaf); activeRaf = 0; }
-    } else if (paused) {
-      paused = false;
-      lastTs = performance.now();
-      activeRaf = requestAnimationFrame(loop);
-    }
+    if (document.hidden) { paused = true; if (activeRaf) { cancelAnimationFrame(activeRaf); activeRaf = 0; } }
+    else if (paused) { paused = false; lastTs = performance.now(); activeRaf = requestAnimationFrame(loop); }
   };
-
   const binds = [['pointerdown', onDown], ['pointermove', onMove], ['pointerup', onUp], ['pointercancel', onUp], ['pointerleave', onLeave], ['dblclick', onDblClick]];
   binds.forEach(([ev, fn]) => canvas.addEventListener(ev, fn));
   canvas.addEventListener('wheel', onWheel, { passive: false });
+  window.addEventListener('keydown', onKeyDown); window.addEventListener('keyup', onKeyUp);
   document.addEventListener('visibilitychange', onVisChange);
   activeCleanup = () => {
-    binds.forEach(([ev, fn]) => canvas.removeEventListener(ev, fn));
-    canvas.removeEventListener('wheel', onWheel);
-    document.removeEventListener('visibilitychange', onVisChange);
+    cam.heldKeys.clear(); binds.forEach(([ev, fn]) => canvas.removeEventListener(ev, fn));
+    canvas.removeEventListener('wheel', onWheel); window.removeEventListener('keydown', onKeyDown);
+    window.removeEventListener('keyup', onKeyUp); document.removeEventListener('visibilitychange', onVisChange);
   };
-
-  updateTargets();
-  hits = renderSkyFrame(canvas, ctx, stateCtx, eco);
-  if (!document.hidden) activeRaf = requestAnimationFrame(loop);
-  else paused = true;
+  updateTargets(); hits = renderSkyFrame(canvas, ctx, stateCtx, eco);
+  if (!document.hidden) activeRaf = requestAnimationFrame(loop); else paused = true;
 }
