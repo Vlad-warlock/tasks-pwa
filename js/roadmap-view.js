@@ -12,19 +12,21 @@ import {
   ROADMAP_HORIZONS,
   PRESET_CUSTOM_HORIZONS,
   getAllRoadmapHorizons,
+  getCascadeHorizons,
   getRoadmapStats,
+  buildStarTaskMap,
+  getParentHorizonSource,
   ensureRoadmapCell as ensureCell,
   addCustomHorizonToRoadmap,
   applyDecomposedSteps
 } from './roadmap-helpers.js';
+import { renderRoadmapHorizonsTab, renderGoalBoardControl, createHorizonsActionHandlers } from './horizons-view.js';
 
-export { ROADMAP_HORIZONS, PRESET_CUSTOM_HORIZONS, getAllRoadmapHorizons, getRoadmapStats };
+export { ROADMAP_HORIZONS, PRESET_CUSTOM_HORIZONS, getAllRoadmapHorizons, getRoadmapStats, renderRoadmapHorizonsTab };
 
-function renderGoalRow(statKey, horizonId, goal) {
+function renderGoalRow(statKey, horizonId, goal, starTaskMap) {
   const s = escapeHtml(statKey), h = escapeHtml(horizonId), id = escapeHtml(goal.id);
-  const promo = goal.sentToBoard
-    ? '<span class="rm-sent-badge">На дошці</span>'
-    : `<button type="button" class="rm-promote-btn" data-action="rm-promote-goal" data-stat="${s}" data-horizon="${h}" data-goal-id="${id}">У задачі</button>`;
+  const promo = renderGoalBoardControl(statKey, horizonId, goal, starTaskMap);
   return `<div class="rm-goal-row${goal.done ? ' is-done' : ''}">
       <button type="button" class="rm-goal-check${goal.done ? ' is-checked' : ''}" data-action="rm-toggle-goal" data-stat="${s}" data-horizon="${h}" data-goal-id="${id}" aria-label="${goal.done ? 'Зняти виконання' : 'Позначити виконаною'}">${goal.done ? '✓' : ''}</button>
       <span class="rm-goal-text">${escapeHtml(goal.text)}</span>
@@ -32,10 +34,10 @@ function renderGoalRow(statKey, horizonId, goal) {
     </div>`;
 }
 
-function renderHorizonEditor(st, horizonObj, hData) {
+function renderHorizonEditor(st, horizonObj, hData, starTaskMap) {
   const vision = String(hData?.vision || ''), goals = Array.isArray(hData?.goals) ? hData.goals : [];
   const goalsHtml = goals.length
-    ? `<div class="rm-goals-list">${goals.map((g) => renderGoalRow(st.key, horizonObj.id, g)).join('')}</div>`
+    ? `<div class="rm-goals-list">${goals.map((g) => renderGoalRow(st.key, horizonObj.id, g, starTaskMap)).join('')}</div>`
     : '<div class="rm-goals-empty">Конкретні кроки ще не додані — додайте ціль або натисніть «Розкласти ШІ»</div>';
   const s = escapeHtml(st.key), h = escapeHtml(horizonObj.id);
   return `<div class="rm-editor" data-stat="${s}" data-horizon="${h}">
@@ -180,59 +182,19 @@ export function renderRoadmapMapTab(state, kov, ark) {
           <button type="button" class="btn btn-secondary rm-ai-btn" data-action="rm-ai-decompose" data-stat="${escapeHtml(st.key)}"${isBusy ? ' disabled' : ''}>${isBusy ? 'ШІ розкладає…' : 'Розкласти ШІ'}</button>
         </div>
 
-        ${renderHorizonEditor(st, horizonObj, rm[selectedStat]?.[selectedHorizon])}
+        ${renderHorizonEditor(st, horizonObj, rm[selectedStat]?.[selectedHorizon], buildStarTaskMap(state.tasks, state.archivedTasks))}
       </aside>`}
     </section>`;
 }
 
-export function renderRoadmapHorizonsTab(state, kov) {
-  const ui = state.kovchegUi || {};
-  const rm = normalizeRoadmap(kov?.roadmap);
-  const horizons = getAllRoadmapHorizons(rm);
-  const horizonObj = horizons.find((h) => h.id === ui.selectedHorizon) || horizons[0] || ROADMAP_HORIZONS[0];
-  const selectedHorizon = horizonObj.id;
-  const aiBusyStat = ui.aiBusyStat || '';
-
-  let filledSpheres = 0, totalGoals = 0, doneGoals = 0;
-  for (const st of KOVCHEG_STATS) {
-    const cell = rm[st.key]?.[selectedHorizon];
-    if (cell?.vision || cell?.goals?.length) filledSpheres++;
-    totalGoals += cell?.goals?.length || 0;
-    doneGoals += (cell?.goals || []).filter((g) => g.done).length;
-  }
-
-  const cardsHtml = KOVCHEG_STATS.map((st) => {
-    const prog = getStatProgress(kov?.stats?.[st.key]?.xp || 0);
-    const cell = rm[st.key]?.[selectedHorizon];
-    const isBusy = aiBusyStat === st.key;
-    return `
-      <article class="kov-card rm-hcard" style="--st-color:${st.color}">
-        <div class="rm-hcard-head">
-          <div class="rm-sphere-title">
-            ${renderMiniConstellation(st.key, kov, horizons, 30)}
-            <h3 class="kov-card-title">${escapeHtml(st.name)}</h3>
-            <span class="badge badge-sphere" data-sphere="${escapeHtml(st.sphereHint)}">${escapeHtml(st.sphereHint)}</span>
-            <span class="rm-hcard-lvl tabular">Рів. ${prog.level}</span>
-          </div>
-          <button type="button" class="pill-btn rm-ai-mini" data-action="rm-ai-decompose" data-stat="${escapeHtml(st.key)}"${isBusy ? ' disabled' : ''}>${isBusy ? 'ШІ…' : 'Розкласти ШІ'}</button>
-        </div>
-        ${renderHorizonEditor(st, horizonObj, cell)}
-      </article>`;
-  }).join('');
-
-  return `
-    <section class="rm-horizons-wrap">
-      <div class="kov-card rm-horizons-bar">
-        <div class="rm-horizons-controls">${renderHorizonTabsBar(horizons, selectedHorizon, null, Boolean(ui.horizonPickerOpen))}</div>
-        <div class="rm-horizons-summary tabular">Заповнено сфер: <strong>${filledSpheres}/8</strong> · Цілей: <strong>${doneGoals}/${totalGoals}</strong></div>
-      </div>
-      <div class="rm-horizons-grid">${cardsHtml}</div>
-    </section>`;
-}
-
-export function createRoadmapHandlers({ state, render, saveCache, syncKovcheg, enqueueAction, showToast, audioFx, nextTempRow }) {
+export function createRoadmapHandlers({ state, render, saveCache, syncKovcheg, enqueueAction, showToast, audioFx, nextTempRow, openTask }) {
   const findHorizon = (hId) => getAllRoadmapHorizons(state.kovcheg?.roadmap).find((h) => h.id === hId) || null;
   const sfxOn = () => Boolean(state.prefs?.skySoundEnabled);
+  const clearInlineEdits = () => {
+    state.kovchegUi.hzEditVision = '';
+    state.kovchegUi.hzEditGoal = '';
+    state.kovchegUi.hzAddingHorizon = '';
+  };
   const finish = (doSync = false, sound = 'click') => {
     if (doSync) { state.kovcheg.updatedAt = Date.now(); syncKovcheg(); }
     if (sound === 'glide' || sound === 'zoom' || sound === 'star' || sound === 'supernova') playCelestialChime(sound, sfxOn());
@@ -245,6 +207,7 @@ export function createRoadmapHandlers({ state, render, saveCache, syncKovcheg, e
   function stepSphere(dir) {
     const idx = KOVCHEG_STATS.findIndex((s) => s.key === state.kovchegUi.selectedStat);
     state.kovchegUi.selectedStat = KOVCHEG_STATS[((idx < 0 ? 0 : idx) + dir + KOVCHEG_STATS.length) % KOVCHEG_STATS.length].key;
+    clearInlineEdits();
     return finish(false, 'glide');
   }
 
@@ -252,6 +215,15 @@ export function createRoadmapHandlers({ state, render, saveCache, syncKovcheg, e
     const list = getAllRoadmapHorizons(state.kovcheg?.roadmap);
     const idx = list.findIndex((h) => h.id === state.kovchegUi.selectedHorizon);
     state.kovchegUi.selectedHorizon = list[((idx < 0 ? 0 : idx) + dir + list.length) % list.length].id;
+    clearInlineEdits();
+    return finish(false, 'star');
+  }
+
+  function stepCascadeHorizon(dir) {
+    const list = getCascadeHorizons(state.kovcheg?.roadmap);
+    const idx = list.findIndex((h) => h.id === state.kovchegUi.selectedHorizon);
+    state.kovchegUi.selectedHorizon = list[((idx < 0 ? 0 : idx) + dir + list.length) % list.length].id;
+    clearInlineEdits();
     return finish(false, 'star');
   }
 
@@ -287,15 +259,21 @@ export function createRoadmapHandlers({ state, render, saveCache, syncKovcheg, e
     return finish(true, allDone ? 'supernova' : 'star');
   }
 
-  async function runAiDecompose(statKey) {
+  async function runAiDecompose(statKey, explicitHorizonId = '') {
     const st = STAT_MAP[statKey];
     if (!st) return;
     const rm = normalizeRoadmap(state.kovcheg.roadmap);
-    const targetHorizon = findHorizon(state.kovchegUi?.selectedHorizon) || ROADMAP_HORIZONS[0];
+    const targetHorizon = findHorizon(explicitHorizonId || state.kovchegUi?.selectedHorizon) || ROADMAP_HORIZONS[0];
     const activeCell = rm[statKey]?.[targetHorizon.id];
+    const parentSource = getParentHorizonSource(rm, statKey, targetHorizon.id);
     let sourceText = activeCell?.vision || (activeCell?.goals?.length ? activeCell.goals.map((g) => g.text).join('; ') : '');
+    let contextHint = '';
+    if (parentSource) {
+      contextHint = ` Орієнтир зі старшого горизонту «${parentSource.horizon.label}»: ${parentSource.text}.`;
+      if (!sourceText) sourceText = parentSource.text;
+    }
     if (!sourceText) {
-      for (const h of [...getAllRoadmapHorizons(rm)].reverse()) {
+      for (const h of getCascadeHorizons(rm)) {
         const cell = rm[statKey]?.[h.id];
         if (cell?.vision) { sourceText = cell.vision; break; }
         if (cell?.goals?.length) { sourceText = cell.goals.map((g) => g.text).join('; '); break; }
@@ -304,10 +282,11 @@ export function createRoadmapHandlers({ state, render, saveCache, syncKovcheg, e
     if (!sourceText) return showToast('Спочатку опишіть візію хоча б на одному горизонті', 'error');
 
     state.kovchegUi.aiBusyStat = statKey;
+    state.kovchegUi.aiBusyHorizon = targetHorizon.id;
     render();
     const prevRoadmap = structuredClone(state.kovcheg.roadmap || normalizeRoadmap(null));
     try {
-      const goalPrompt = `Сфера «${st.name}», горизонт «${targetHorizon.label}»: ${sourceText}. Розклади на 4–6 конкретних вимірюваних кроків саме на цей горизонт (${targetHorizon.label}), без перенесення на інші горизонти.`;
+      const goalPrompt = `Сфера «${st.name}», цільовий горизонт «${targetHorizon.label}»: ${sourceText}.${contextHint} Розклади на 4–6 конкретних вимірюваних кроків саме на цей горизонт (${targetHorizon.label}), без перенесення на інші горизонти.`;
       let plan = null;
       if (hasValidConfig(state.config) && state.hasGeminiKey && navigator.onLine) {
         const data = await apiPost(state.config, { action: 'aiKovchegPlan', goal: goalPrompt });
@@ -332,13 +311,38 @@ export function createRoadmapHandlers({ state, render, saveCache, syncKovcheg, e
       showToast(toastMsg, 'success', added ? makeUndoToast(`Розкладка (${targetHorizon.short})`, () => restoreRoadmapSnapshot(prevRoadmap, 'Розкладку скасовано')) : null);
     } finally {
       state.kovchegUi.aiBusyStat = '';
+      state.kovchegUi.aiBusyHorizon = '';
       render();
     }
   }
 
+  function saveVisionValue(stat, horizon, rawValue) {
+    if (!STAT_MAP[stat] || !findHorizon(horizon)) return false;
+    const nextVision = String(rawValue || '').trim().slice(0, 400);
+    const cell = ensureCell(state.kovcheg, stat, horizon);
+    if (cell.vision === nextVision) return false;
+    const prevVision = cell.vision || '';
+    cell.vision = nextVision;
+    state.kovcheg.updatedAt = Date.now();
+    syncKovcheg();
+    if (nextVision) triggerStarEvent({ stat, horizon, kind: 'goal-add' });
+    showToast('Візію збережено', 'success', makeUndoToast('Редагування візії', () => {
+      ensureCell(state.kovcheg, stat, horizon).vision = prevVision;
+      state.kovcheg.updatedAt = Date.now(); syncKovcheg(); audioFx.playClick(); render();
+      showToast('Попередню візію повернуто', 'success');
+    }));
+    return true;
+  }
+
+  const hzCtrl = createHorizonsActionHandlers({
+    state, render, saveCache, syncKovcheg, enqueueAction, showToast, audioFx, openTask,
+    findHorizon, finish, clearInlineEdits, saveVisionValue, restoreRoadmapSnapshot
+  });
+
   function handleAction(act, actEl) {
+    if (hzCtrl.handleHorizonsAction(act, actEl)) return true;
     const ds = actEl.dataset;
-    if (act === 'rm-select-sphere') { if (!STAT_MAP[ds.stat]) return false; state.kovchegUi.selectedStat = ds.stat; return finish(false, 'glide'); }
+    if (act === 'rm-select-sphere') { if (!STAT_MAP[ds.stat]) return false; state.kovchegUi.selectedStat = ds.stat; clearInlineEdits(); return finish(false, 'glide'); }
     if (act === 'rm-step-sphere') return stepSphere(Number(ds.dir) < 0 ? -1 : 1);
     if (act === 'rm-step-horizon') return stepHorizon(Number(ds.dir) < 0 ? -1 : 1);
     if (act === 'rm-sky-reset') {
@@ -372,6 +376,7 @@ export function createRoadmapHandlers({ state, render, saveCache, syncKovcheg, e
     if (act === 'rm-select-horizon') {
       if (!findHorizon(ds.horizon)) return false;
       state.kovchegUi.selectedHorizon = ds.horizon;
+      clearInlineEdits();
       return finish(false, 'star');
     }
     if (act === 'rm-toggle-horizon-picker') {
@@ -425,7 +430,7 @@ export function createRoadmapHandlers({ state, render, saveCache, syncKovcheg, e
       showToast(`Додано на Дошку (${hObj.col})`, 'success');
       return finish(true, 'ok');
     }
-    if (act === 'rm-ai-decompose') { runAiDecompose(ds.stat); return true; }
+    if (act === 'rm-ai-decompose') { runAiDecompose(ds.stat, ds.horizon || ''); return true; }
     return false;
   }
 
@@ -454,6 +459,7 @@ export function createRoadmapHandlers({ state, render, saveCache, syncKovcheg, e
     if (cell.goals.length >= 12) { showToast('Максимум 12 цілей на один горизонт сфери', 'error'); return true; }
     cell.goals.push({ id: `g_${Date.now().toString(36)}`, text, done: false, sentToBoard: false });
     if (inp) inp.value = '';
+    state.kovchegUi.hzAddingHorizon = '';
     triggerStarEvent({ stat, horizon, kind: 'goal-add' }); return finish(true, 'star');
   }
 
@@ -461,19 +467,11 @@ export function createRoadmapHandlers({ state, render, saveCache, syncKovcheg, e
     const area = e.target.closest('textarea[data-rm-vision="1"]');
     if (!area) return false;
     const { stat, horizon } = area.dataset;
-    if (!STAT_MAP[stat] || !findHorizon(horizon)) return true;
-    const nextVision = String(area.value || '').trim().slice(0, 400);
-    const cell = ensureCell(state.kovcheg, stat, horizon);
-    if (cell.vision === nextVision) return true;
-    const prevVision = cell.vision || '';
-    cell.vision = nextVision; state.kovcheg.updatedAt = Date.now(); syncKovcheg();
-    if (nextVision) triggerStarEvent({ stat, horizon, kind: 'goal-add' });
-    showToast('Візію збережено', 'success', makeUndoToast('Редагування візії', () => {
-      ensureCell(state.kovcheg, stat, horizon).vision = prevVision;
-      state.kovcheg.updatedAt = Date.now(); syncKovcheg(); audioFx.playClick(); render();
-      showToast('Попередню візію повернуто', 'success');
-    }));
+    saveVisionValue(stat, horizon, area.value);
     return true;
   }
-  return { handleAction, handleSubmit, handleChange, stepSphere, stepHorizon, toggleGoalById };
+  return {
+    handleAction, handleSubmit, handleChange, stepSphere, stepHorizon, stepCascadeHorizon, toggleGoalById,
+    commitInlineVision: hzCtrl.commitInlineVision, commitInlineGoal: hzCtrl.commitInlineGoal, clearInlineEdits
+  };
 }

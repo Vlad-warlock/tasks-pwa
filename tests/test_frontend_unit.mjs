@@ -423,11 +423,12 @@ test('kovcheg-store, constellation-map & roadmap-view: 8 constellations, zoom, c
   assert.ok(collapsedHtml.includes('class="sky-star-pill is-active"'));
   assert.ok(!collapsedHtml.includes('class="kov-card rm-inspector sky-inspector"'));
 
-  const horHtml = renderRoadmapHorizonsTab({ kovchegUi: { selectedHorizon: '3y' } }, merged);
+  const horHtml = renderRoadmapHorizonsTab({ kovchegUi: { selectedStat: 'finance', selectedHorizon: '3y' }, tasks: [] }, merged);
   assert.ok(horHtml.includes('6 міс'));
   assert.ok(horHtml.includes('3 р.'));
   assert.ok(horHtml.includes('10 р.'));
-  assert.equal((horHtml.match(/class="kov-card rm-hcard"/g) || []).length, 8);
+  assert.equal((horHtml.match(/class="hz-mrow/g) || []).length, 8);
+  assert.equal((horHtml.match(/data-hz-col="/g) || []).length, 5);
 
   // Handler regression: strict class-bound audioFx + inspector toggle + star flight + panorama collapse
   let renders = 0;

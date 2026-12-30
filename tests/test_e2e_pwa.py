@@ -488,6 +488,7 @@ class TestPwaE2E(unittest.TestCase):
             page.set_viewport_size({"width": 375, "height": 812})
             page.wait_for_selector(".kov-header", timeout=5000)
             page.locator('[data-action="kov-subtab"][data-sub="horizons"]').click()
+            page.wait_for_selector(".hz-matrix-card", timeout=5000)
             page.wait_for_selector(".rm-horizons-grid", timeout=5000)
             self.assertLessEqual(page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth"), 1)
             self.assertEqual((console_err, page_err, bad_resp), ([], [], []))

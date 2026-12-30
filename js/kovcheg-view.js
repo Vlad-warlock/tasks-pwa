@@ -50,7 +50,7 @@ export function renderKovchegView(state, nowInfo = getTodayLocal()) {
     </div>`;
 }
 
-export function createKovchegController({ board, state, render, saveCache, saveKovchegCache, enqueueAction, showToast, audioFx, nextTempRow }) {
+export function createKovchegController({ board, state, render, saveCache, saveKovchegCache, enqueueAction, showToast, audioFx, nextTempRow, openTask }) {
   function syncKovcheg() {
     saveKovchegCache();
     if (hasValidConfig(state.config)) {
@@ -140,8 +140,32 @@ export function createKovchegController({ board, state, render, saveCache, saveK
   }
 
   const roadmapCtrl = createRoadmapHandlers({
-    state, render, saveCache, syncKovcheg, enqueueAction, showToast, audioFx, nextTempRow
+    state, render, saveCache, syncKovcheg, enqueueAction, showToast, audioFx, nextTempRow, openTask
   });
+
+  if (board && typeof board.addEventListener === 'function') {
+    board.addEventListener('keydown', (e) => {
+      if (state.activeView !== 'kovcheg' || state.kovchegUi?.subtab !== 'horizons') return;
+      const gInp = e.target.closest?.('input[data-hz-goal-edit="1"]');
+      if (gInp) {
+        if (e.key === 'Enter') { e.preventDefault(); roadmapCtrl.commitInlineGoal(gInp); }
+        else if (e.key === 'Escape') { e.preventDefault(); gInp.dataset.cancelled = '1'; state.kovchegUi.hzEditGoal = ''; render(); }
+        return;
+      }
+      const vArea = e.target.closest?.('textarea[data-hz-vision-edit="1"]');
+      if (vArea) {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); roadmapCtrl.commitInlineVision(vArea); }
+        else if (e.key === 'Escape') { e.preventDefault(); vArea.dataset.cancelled = '1'; state.kovchegUi.hzEditVision = ''; render(); }
+      }
+    });
+    board.addEventListener('focusout', (e) => {
+      if (state.activeView !== 'kovcheg' || state.kovchegUi?.subtab !== 'horizons') return;
+      const gInp = e.target.closest?.('input[data-hz-goal-edit="1"]');
+      if (gInp && gInp.dataset.cancelled !== '1') { roadmapCtrl.commitInlineGoal(gInp); return; }
+      const vArea = e.target.closest?.('textarea[data-hz-vision-edit="1"]');
+      if (vArea && vArea.dataset.cancelled !== '1') { roadmapCtrl.commitInlineVision(vArea); }
+    });
+  }
 
   function handleAction(act, actEl) {
     if (act === 'jump-star') {
@@ -211,6 +235,33 @@ export function createKovchegController({ board, state, render, saveCache, saveK
     }
     if (!isSkyActive) {
       unmountSkyrimSky();
+      if (state.activeView === 'kovcheg' && state.kovchegUi?.subtab === 'horizons' && board) {
+        const ui = state.kovchegUi;
+        if (ui.hzAutoFocus) {
+          const sel = ui.hzAutoFocus === 'vision'
+            ? 'textarea[data-hz-vision-edit="1"]'
+            : ui.hzAutoFocus === 'goal'
+              ? 'input[data-hz-goal-edit="1"]'
+              : '.hz-add-input';
+          ui.hzAutoFocus = '';
+          const field = board.querySelector?.(sel);
+          if (field) {
+            field.focus();
+            if (typeof field.setSelectionRange === 'function') {
+              const len = field.value?.length || 0;
+              field.setSelectionRange(len, len);
+            }
+          }
+        }
+        if (ui.hzScrollTarget) {
+          const targetId = ui.hzScrollTarget;
+          ui.hzScrollTarget = '';
+          const colEl = board.querySelector?.(`.hz-col[data-hz-col="${targetId}"]`);
+          if (colEl && typeof colEl.scrollIntoView === 'function' && typeof window !== 'undefined' && window.innerWidth <= 920) {
+            colEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+        }
+      }
       return;
     }
     const canvas = board?.querySelector?.('#skyrimSkyCanvas');
@@ -269,7 +320,13 @@ export function createKovchegController({ board, state, render, saveCache, saveK
   }
 
   function handleKeydown(e) {
-    if (state.kovchegUi?.subtab === 'horizons') return false;
+    if (state.kovchegUi?.subtab === 'horizons') {
+      if (e.key === 'ArrowUp') { e.preventDefault(); roadmapCtrl.stepSphere(-1); return true; }
+      if (e.key === 'ArrowDown') { e.preventDefault(); roadmapCtrl.stepSphere(1); return true; }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); roadmapCtrl.stepCascadeHorizon(-1); return true; }
+      if (e.key === 'ArrowRight') { e.preventDefault(); roadmapCtrl.stepCascadeHorizon(1); return true; }
+      return false;
+    }
     if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) {
       e.preventDefault();
       state.kovchegUi.skyFullscreen = !state.kovchegUi.skyFullscreen;
@@ -293,6 +350,11 @@ export function createKovchegController({ board, state, render, saveCache, saveK
   }
 
   function handleEscape() {
+    if (state.kovchegUi?.hzEditVision || state.kovchegUi?.hzEditGoal || state.kovchegUi?.hzAddingHorizon) {
+      roadmapCtrl.clearInlineEdits();
+      render();
+      return true;
+    }
     if (state.kovchegUi?.perkTipOpen || state.kovchegUi?.selectedGoalId) {
       state.kovchegUi.perkTipOpen = false;
       state.kovchegUi.selectedGoalId = '';
