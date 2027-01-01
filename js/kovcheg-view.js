@@ -11,6 +11,7 @@ import { computeTailwindStreak, createKovchegCrossTabHandlers } from './kovcheg-
 import {
   getRoadmapStats, getAllRoadmapHorizons, renderRoadmapMapTab, renderRoadmapHorizonsTab, createRoadmapHandlers
 } from './roadmap-view.js';
+import { parseHorizonsImportText, renderImportPreviewHtml } from './horizons-import.js';
 import { CONSTELLATIONS, playCelestialChime } from './constellation-map.js';
 import { mountSkyrimSky, unmountSkyrimSky, triggerStarEvent } from './skyrim-sky.js';
 import { showSkyLevelUpBanner } from './sky-fx.js';
@@ -224,8 +225,16 @@ export function createKovchegController({ board, state, render, saveCache, saveK
     return roadmapCtrl.handleChange(e);
   }
 
-  function handleInput() {
-    return false;
+  function handleInput(e) {
+    const area = e.target?.closest?.('textarea[data-hz-import-input="1"]');
+    if (!area || !board) return false;
+    state.kovchegUi.hzImportDraft = area.value;
+    const parsed = parseHorizonsImportText(area.value, state.kovchegUi.selectedStat, getAllRoadmapHorizons(state.kovcheg?.roadmap));
+    const prevEl = board.querySelector?.('#hzImportPreview');
+    if (prevEl) prevEl.innerHTML = renderImportPreviewHtml(parsed);
+    const btn = board.querySelector?.('.hz-import-submit');
+    if (btn) btn.disabled = !parsed.horizonsCount;
+    return true;
   }
 
   function afterRender() {
@@ -242,7 +251,9 @@ export function createKovchegController({ board, state, render, saveCache, saveK
             ? 'textarea[data-hz-vision-edit="1"]'
             : ui.hzAutoFocus === 'goal'
               ? 'input[data-hz-goal-edit="1"]'
-              : '.hz-add-input';
+              : ui.hzAutoFocus === 'import'
+                ? 'textarea[data-hz-import-input="1"]'
+                : '.hz-add-input';
           ui.hzAutoFocus = '';
           const field = board.querySelector?.(sel);
           if (field) {
@@ -354,6 +365,11 @@ export function createKovchegController({ board, state, render, saveCache, saveK
   }
 
   function handleEscape() {
+    if (state.kovchegUi?.hzImportOpen) {
+      state.kovchegUi.hzImportOpen = false;
+      render();
+      return true;
+    }
     if (state.kovchegUi?.hzEditVision || state.kovchegUi?.hzEditGoal || state.kovchegUi?.hzAddingHorizon) {
       roadmapCtrl.clearInlineEdits();
       render();

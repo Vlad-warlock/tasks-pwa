@@ -435,6 +435,7 @@ export function createRoadmapHandlers({ state, render, saveCache, syncKovcheg, e
   }
 
   function handleSubmit(e) {
+    if (hzCtrl.handleImportSubmit?.(e)) return true;
     const hForm = e.target.closest('form[data-rm-form="add-horizon"]');
     if (hForm) {
       e.preventDefault();

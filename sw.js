@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tasks-pwa-v127';
+const CACHE_NAME = 'tasks-pwa-v128';
 const APP_SHELL = [
   './',
   './index.html',
@@ -11,7 +11,7 @@ const APP_SHELL = [
   './ai-companion.css?v=49',
   './responsive.css?v=48',
   './stealth-sidebar.css?v=67',
-  './kovcheg.css?v=83',
+  './kovcheg.css?v=84',
   './grimoire-theme.css?v=4',
   './js/utils.js',
   './js/notes-meta.js',
@@ -78,6 +78,7 @@ const APP_SHELL = [
   './js/skyrim-sky.js',
   './js/undo-stack.js',
   './js/roadmap-helpers.js',
+  './js/horizons-import.js',
   './js/horizons-view.js',
   './js/roadmap-view.js',
   './js/app.js?v=100',

@@ -3093,6 +3093,78 @@ body[data-theme-mode="parchment"] .kov-card.sky-inspector {
 
 .hz-add-form { margin-top: 0; }
 
+/* Імпорт із тексту в Горизонтах */
+.hz-import-btn.is-active {
+  border-color: rgba(216, 175, 96, 0.7);
+  background: rgba(216, 175, 96, 0.16);
+  color: #f8fafc;
+}
+.hz-import-card {
+  padding: 12px 14px;
+  border-color: rgba(216, 175, 96, 0.38);
+}
+.hz-import-form {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.hz-import-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.hz-import-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+.hz-import-textarea {
+  width: 100%;
+  min-height: 140px;
+  resize: vertical;
+  color-scheme: dark;
+  line-height: 1.45;
+}
+.hz-import-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: var(--radius, 6px);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: rgba(15, 23, 42, 0.45);
+  font-size: 12px;
+}
+.hz-import-hint { color: var(--text-muted); }
+.hz-import-summary { color: var(--text-main); }
+.hz-import-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.hz-import-chip {
+  padding: 2px 8px;
+  border-radius: var(--radius, 6px);
+  border: 1px solid color-mix(in srgb, var(--st-color, #38bdf8) 52%, transparent);
+  background: color-mix(in srgb, var(--st-color, #38bdf8) 12%, rgba(15, 23, 42, 0.7));
+  color: var(--text-main);
+  font-size: 11.5px;
+}
+.hz-import-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.hz-import-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.hz-import-check input { color-scheme: dark; }
+.hz-import-btns { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
+
 @media (max-width: 820px) {
   .hz-strip {
     display: flex;

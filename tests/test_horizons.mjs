@@ -10,6 +10,11 @@ import {
   moveGoalToHorizon
 } from '../js/roadmap-helpers.js';
 import { renderRoadmapMapTab, renderRoadmapHorizonsTab, createRoadmapHandlers } from '../js/roadmap-view.js';
+import {
+  parseHorizonsImportText,
+  applyParsedHorizons,
+  renderImportPreviewHtml
+} from '../js/horizons-import.js';
 
 test('roadmap-helpers: cascade order (10y -> 1m), custom weight inference & gap detector', () => {
   const kov = normalizeKovchegState({
@@ -152,4 +157,106 @@ test('horizons-view & map inspector: live Board status badges, cascade move, inl
   // Direct moveGoalToHorizon guard on same horizon
   const sameRes = moveGoalToHorizon(state.kovcheg, state.tasks, 'finance', '6m', '6m', 'g1');
   assert.equal(sameRes.ok, false);
+});
+
+test('horizons-import: multi-sphere parsing, preset 1m auto-add, merge/replace, XSS & submit flow', () => {
+  const sample = `
+2. Фінанси і Крипта
+10 років
+Візія
+Мій ліквідний капітал становить $300 000 і працює в диверсифікованих активах.
+
+Кроки
+
+Утримувати 70% капіталу в консервативних активах.
+
+Спрямовувати мінімум 35% доходу в портфель.
+
+### 3. Проєкти і Робота
+#### 1 місяць
+**Візія:**
+Скрипти підсилюють крипту і економлять час у школі.
+
+Кроки
+- Автоматизувати 3 рутинні дії в крипті
+- Заморозити зайві пет-ідеї
+`;
+  const parsed = parseHorizonsImportText(sample, 'body');
+  assert.equal(parsed.statsCount, 2);
+  assert.equal(parsed.horizonsCount, 2);
+  assert.equal(parsed.visionsCount, 2);
+  assert.equal(parsed.goalsCount, 4);
+  assert.equal(parsed.entries[0].stat, 'finance');
+  assert.equal(parsed.entries[0].horizon, '10y');
+  assert.equal(parsed.entries[1].stat, 'craft');
+  assert.equal(parsed.entries[1].horizon, '1m');
+
+  // Single-sphere fallback when no sphere header is provided
+  const single = parseHorizonsImportText('6 місяців\nВізія\nСпокійний ритм\nКроки\n- Спати 8 годин', 'energy');
+  assert.equal(single.entries[0].stat, 'energy');
+  assert.equal(single.entries[0].horizon, '6m');
+  assert.equal(single.entries[0].goals[0], 'Спати 8 годин');
+
+  // applyParsedHorizons auto-adds 1m custom preset, merges without duplicates, and supports replaceGoals
+  const kov = normalizeKovchegState({});
+  kov.roadmap.finance['10y'] = { vision: '', goals: [{ id: 'old', text: 'Існуючий крок', done: false }] };
+  const mergeRes = applyParsedHorizons(kov, parsed, { replaceGoals: false });
+  assert.equal(mergeRes.addedCustomHorizons, 1);
+  assert.equal(kov.roadmap.finance['10y'].goals.length, 3);
+  assert.equal(kov.roadmap.craft['1m'].goals.length, 2);
+  const dupRes = applyParsedHorizons(kov, parsed, { replaceGoals: false });
+  assert.equal(dupRes.addedGoals, 0);
+  const replaceRes = applyParsedHorizons(kov, parsed, { replaceGoals: true });
+  assert.equal(replaceRes.addedGoals, 4);
+  assert.equal(kov.roadmap.finance['10y'].goals.length, 2);
+  assert.equal(kov.roadmap.craft['1m'].goals.length, 2);
+
+  // XSS safety in preview HTML
+  const xssParsed = {
+    statsCount: 1, horizonsCount: 1, visionsCount: 1, goalsCount: 1,
+    byStat: { '<script>': { horizons: 1, visions: 1, goals: 1 } }
+  };
+  const prevHtml = renderImportPreviewHtml(xssParsed);
+  assert.ok(prevHtml.includes('&lt;script&gt;'));
+  assert.ok(!prevHtml.includes('<script>'));
+
+  // UI handler: toggle import card and submit form
+  const state = {
+    config: {},
+    prefs: { skySoundEnabled: false },
+    tasks: [],
+    archivedTasks: [],
+    kovcheg: normalizeKovchegState({}),
+    kovchegUi: { selectedStat: 'body', selectedHorizon: '6m' }
+  };
+  const hdl = createRoadmapHandlers({
+    state,
+    render: () => {},
+    saveCache: () => {},
+    syncKovcheg: () => {},
+    enqueueAction: () => {},
+    showToast: () => {},
+    audioFx: { playClick() {}, playSuccess() {} },
+    nextTempRow: () => -1
+  });
+  assert.equal(hdl.handleAction('hz-toggle-import', { dataset: {} }), true);
+  assert.equal(state.kovchegUi.hzImportOpen, true);
+  assert.ok(renderRoadmapHorizonsTab(state, state.kovcheg).includes('hz-import-card'));
+
+  let prevented = false;
+  const fakeForm = {
+    querySelector: (sel) => {
+      if (sel === 'textarea[name="importText"]') return { value: sample };
+      if (sel === 'input[name="replaceGoals"]') return { checked: false };
+      return null;
+    }
+  };
+  assert.equal(hdl.handleSubmit({
+    target: { closest: (sel) => (sel === 'form[data-rm-form="import-horizons"]' ? fakeForm : null) },
+    preventDefault: () => { prevented = true; }
+  }), true);
+  assert.equal(prevented, true);
+  assert.equal(state.kovchegUi.hzImportOpen, false);
+  assert.equal(state.kovcheg.roadmap.finance['10y'].goals.length, 2);
+  assert.equal(state.kovcheg.roadmap.craft['1m'].goals.length, 2);
 });

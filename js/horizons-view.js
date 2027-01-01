@@ -15,6 +15,11 @@ import {
   ensureRoadmapCell as ensureCell,
   moveGoalToHorizon
 } from './roadmap-helpers.js';
+import {
+  parseHorizonsImportText,
+  applyParsedHorizons,
+  renderHorizonsImportCard
+} from './horizons-import.js';
 
 const STATUS_CLASS_MAP = {
   'Фокус': 'is-focus',
@@ -284,9 +289,12 @@ export function renderRoadmapHorizonsTab(state, kov) {
             <button type="button" class="hz-filter-btn${filter === 'all' ? ' is-active' : ''}" data-action="hz-filter" data-filter="all">Усі (8)</button>
             <button type="button" class="hz-filter-btn${filter === 'gaps' ? ' is-active' : ''}" data-action="hz-filter" data-filter="gaps">З розривами (${gaps.spheresWithGaps})</button>
           </div>
+          <button type="button" class="pill-btn hz-import-btn${ui.hzImportOpen ? ' is-active' : ''}" data-action="hz-toggle-import" aria-expanded="${ui.hzImportOpen ? 'true' : 'false'}">Імпорт</button>
           <button type="button" class="pill-btn hz-collapse-btn" data-action="hz-toggle-matrix" aria-pressed="${matrixCollapsed ? 'true' : 'false'}">${matrixCollapsed ? 'Показати матрицю' : 'Згорнути матрицю'}</button>
         </div>
       </div>
+
+      ${ui.hzImportOpen ? renderHorizonsImportCard(selectedStat, ui.hzImportDraft || '', Boolean(ui.hzImportReplace), allHorizons) : ''}
 
       ${matrixCollapsed ? '' : renderHeatMatrix(kov, cascadeHorizons, allHorizons, gaps, ui, selectedStat, activeH.id)}
 
@@ -353,6 +361,12 @@ export function createHorizonsActionHandlers({
     const ds = actEl.dataset;
     if (act === 'hz-filter') { state.kovchegUi.hzFilter = ds.filter === 'gaps' ? 'gaps' : 'all'; return finish(); }
     if (act === 'hz-toggle-matrix') { state.kovchegUi.hzMatrixCollapsed = !state.kovchegUi.hzMatrixCollapsed; return finish(); }
+    if (act === 'hz-toggle-import') {
+      const opening = !state.kovchegUi.hzImportOpen;
+      state.kovchegUi.hzImportOpen = opening;
+      if (opening) state.kovchegUi.hzAutoFocus = 'import';
+      return finish();
+    }
     if (act === 'hz-jump-gap') {
       const gaps = analyzeCascadeGaps(state.kovcheg?.roadmap);
       if (!gaps.firstGap) return true;
@@ -443,5 +457,29 @@ export function createHorizonsActionHandlers({
     return false;
   }
 
-  return { handleHorizonsAction, commitInlineVision, commitInlineGoal };
+  function handleImportSubmit(e) {
+    const form = e.target.closest?.('form[data-rm-form="import-horizons"]');
+    if (!form) return false;
+    e.preventDefault();
+    const rawText = form.querySelector('textarea[name="importText"]')?.value || '';
+    const replaceGoals = Boolean(form.querySelector('input[name="replaceGoals"]')?.checked);
+    const allHorizons = getAllRoadmapHorizons(state.kovcheg?.roadmap);
+    const parsed = parseHorizonsImportText(rawText, state.kovchegUi.selectedStat, allHorizons);
+    if (!parsed.horizonsCount) { showToast('Не знайдено жодного горизонту для імпорту', 'error'); return true; }
+
+    const prevRoadmap = structuredClone(state.kovcheg.roadmap || normalizeRoadmap(null));
+    const res = applyParsedHorizons(state.kovcheg, parsed, { replaceGoals });
+    state.kovchegUi.hzImportOpen = false;
+    state.kovchegUi.hzImportDraft = '';
+    state.kovchegUi.hzImportReplace = replaceGoals;
+    if (!parsed.byStat[state.kovchegUi.selectedStat] && parsed.entries[0]?.stat) {
+      state.kovchegUi.selectedStat = parsed.entries[0].stat;
+    }
+    const matchingEntry = parsed.entries.find((x) => x.stat === state.kovchegUi.selectedStat);
+    if (matchingEntry?.horizon) state.kovchegUi.selectedHorizon = matchingEntry.horizon;
+    showToast(`Імпортовано: ${res.appliedHorizons} гориз., ${res.addedGoals} кроків`, 'success', makeUndoToast('Імпорт горизонтів', () => restoreRoadmapSnapshot(prevRoadmap, 'Імпорт скасовано')));
+    return finish(true, 'supernova');
+  }
+
+  return { handleHorizonsAction, handleImportSubmit, commitInlineVision, commitInlineGoal };
 }
