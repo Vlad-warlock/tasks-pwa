@@ -161,56 +161,81 @@ function renderCascadeGoalRow(st, h, nextH, goal, starTaskMap, ui) {
   </div>`;
 }
 
-function renderCascadeColumn(st, h, idx, cascadeHorizons, rm, cellInfo, starTaskMap, ui) {
+function renderCascadeStripCard(st, h, rm, cellInfo, isSelected) {
   const s = escapeHtml(st.key), hid = escapeHtml(h.id);
   const cell = rm[st.key]?.[h.id] || { vision: '', goals: [] };
-  const goals = Array.isArray(cell.goals) ? cell.goals : [];
-  const nextH = cascadeHorizons[idx + 1] || null;
-  const isSelected = ui.selectedHorizon === h.id;
-  const isBusy = ui.aiBusyStat === st.key && (!ui.aiBusyHorizon || ui.aiBusyHorizon === h.id);
-  const cellKey = `${st.key}:${h.id}`;
-  const isEditingVision = ui.hzEditVision === cellKey;
-  const isAdding = ui.hzAddingHorizon === cellKey;
-
-  const visionHtml = isEditingVision
-    ? `<div class="hz-vision-editor">
-        <textarea class="rm-vision-input hz-inline-vision" rows="3" maxlength="400" data-hz-vision-edit="1" data-stat="${s}" data-horizon="${hid}" placeholder="Візія на ${escapeHtml(h.label)}…" aria-label="Візія на ${escapeHtml(h.label)}">${escapeHtml(cell.vision || '')}</textarea>
-        <div class="hz-edit-hint">Ctrl+Enter — зберегти · Esc — скасувати</div>
-      </div>`
-    : `<button type="button" class="hz-vision-view${cell.vision ? '' : ' is-empty'}" data-action="hz-edit-vision" data-stat="${s}" data-horizon="${hid}" title="Натисніть, щоб змінити візію">${cell.vision ? escapeHtml(cell.vision) : `Додати візію на ${escapeHtml(h.label)}…`}</button>`;
-
-  const goalsHtml = goals.length
-    ? `<div class="hz-goals-list">${goals.map((g) => renderCascadeGoalRow(st, h, nextH, g, starTaskMap, ui)).join('')}</div>`
-    : `<div class="hz-goals-empty">${cellInfo.isGap ? 'Розрив: є план вище, але немає кроків на цей горизонт.' : 'Кроків ще немає'}</div>`;
-
-  const addSlot = isAdding
-    ? `<form class="rm-add-form hz-add-form" data-rm-form="add-goal" data-stat="${s}" data-horizon="${hid}">
-        <input type="text" class="rm-add-input hz-add-input" name="goalText" maxlength="140" placeholder="Новий крок на ${escapeHtml(h.short)}…" autocomplete="off">
-        <button type="submit" class="btn btn-secondary rm-add-btn">Додати</button>
-      </form>`
-    : `<button type="button" class="hz-add-trigger" data-action="hz-open-add" data-stat="${s}" data-horizon="${hid}">+ Додати крок</button>`;
-
+  const pct = cellInfo.total ? Math.round((cellInfo.done / cellInfo.total) * 100) : 0;
+  const visionText = cell.vision
+    ? escapeHtml(cell.vision)
+    : (cellInfo.isGap ? 'Немає кроків' : 'Без візії');
   const cls = [
     'kov-card',
-    'hz-col',
+    'hz-strip-card',
     `is-${cellInfo.state}`,
     isSelected ? 'is-selected' : ''
   ].filter(Boolean).join(' ');
+  const bar = cellInfo.total
+    ? `<span class="hz-strip-bar"><span class="hz-strip-bar-fill" style="width:${pct}%"></span></span>`
+    : '';
+  return `<button type="button" class="${cls}" data-action="rm-select-horizon" data-horizon="${hid}" data-hz-col="${hid}" data-stat="${s}" style="--st-color:${st.color}" title="${escapeHtml(h.label)}" aria-pressed="${isSelected ? 'true' : 'false'}">
+    <div class="hz-strip-head">
+      <strong>${escapeHtml(h.short)}</strong>
+      <span class="hz-col-count tabular">${cellInfo.done}/${cellInfo.total}</span>
+      ${cellInfo.isGap ? '<span class="hz-gap-tag">Розрив</span>' : ''}
+    </div>
+    <div class="hz-strip-vision${cell.vision ? ' has-vision' : ''}">${visionText}</div>
+    ${bar}
+  </button>`;
+}
 
-  return `<article class="${cls}" data-hz-col="${hid}" data-stat="${s}" style="--st-color:${st.color}">
-    <div class="hz-col-head">
-      <button type="button" class="hz-col-title" data-action="rm-select-horizon" data-horizon="${hid}">
-        <strong>${escapeHtml(h.label)}</strong>
-        <span class="hz-col-count tabular">${cellInfo.done}/${cellInfo.total}</span>
-      </button>
-      <div class="hz-col-head-right">
-        ${cellInfo.isGap ? '<span class="hz-gap-tag">Розрив</span>' : ''}
+function renderActiveHorizonPanel(st, activeH, activeIdx, cascadeHorizons, rm, cellInfo, starTaskMap, ui) {
+  const s = escapeHtml(st.key), hid = escapeHtml(activeH.id);
+  const cell = rm[st.key]?.[activeH.id] || { vision: '', goals: [] };
+  const goals = Array.isArray(cell.goals) ? cell.goals : [];
+  const nextH = cascadeHorizons[activeIdx + 1] || null;
+  const isBusy = ui.aiBusyStat === st.key && (!ui.aiBusyHorizon || ui.aiBusyHorizon === activeH.id);
+  const cellKey = `${st.key}:${activeH.id}`;
+  const isEditingVision = ui.hzEditVision === cellKey;
+  const isAdding = ui.hzAddingHorizon === cellKey;
+  const pct = cellInfo.total ? Math.round((cellInfo.done / cellInfo.total) * 100) : 0;
+
+  const visionHtml = isEditingVision
+    ? `<div class="hz-vision-editor">
+        <textarea class="rm-vision-input hz-inline-vision" rows="3" maxlength="400" data-hz-vision-edit="1" data-stat="${s}" data-horizon="${hid}" placeholder="Візія на ${escapeHtml(activeH.label)}…" aria-label="Візія на ${escapeHtml(activeH.label)}">${escapeHtml(cell.vision || '')}</textarea>
+        <div class="hz-edit-hint">Ctrl+Enter — зберегти · Esc — скасувати</div>
+      </div>`
+    : `<button type="button" class="hz-vision-view${cell.vision ? '' : ' is-empty'}" data-action="hz-edit-vision" data-stat="${s}" data-horizon="${hid}" title="Натисніть, щоб змінити візію">${cell.vision ? escapeHtml(cell.vision) : `Додати візію на ${escapeHtml(activeH.label)}…`}</button>`;
+
+  const addFormHtml = isAdding
+    ? `<form class="rm-add-form hz-add-form" data-rm-form="add-goal" data-stat="${s}" data-horizon="${hid}">
+        <input type="text" class="rm-add-input hz-add-input" name="goalText" maxlength="140" placeholder="Новий крок на ${escapeHtml(activeH.short)}…" autocomplete="off">
+        <button type="submit" class="btn btn-secondary rm-add-btn">Додати</button>
+      </form>`
+    : '';
+
+  const goalsHtml = goals.length
+    ? `<div class="hz-goals-grid">${goals.map((g) => renderCascadeGoalRow(st, activeH, nextH, g, starTaskMap, ui)).join('')}</div>`
+    : '<div class="hz-goals-empty">Кроків на цей горизонт ще немає — натисніть «ШІ-каскад» або «+ Додати крок».</div>';
+
+  const gapHint = cellInfo.isGap
+    ? '<span class="hz-gap-tag">Розрив</span><span class="hz-focus-gap-hint">Є план на старшому горизонті</span>'
+    : '';
+
+  return `<article class="kov-card hz-focus-panel is-${cellInfo.state}" data-hz-active="${hid}" data-stat="${s}" style="--st-color:${st.color}">
+    <div class="hz-focus-head">
+      <div class="hz-focus-title-group">
+        <h4>${escapeHtml(activeH.label)}</h4>
+        <span class="hz-focus-prog tabular">${cellInfo.done}/${cellInfo.total}${cellInfo.total ? ` · ${pct}%` : ''}</span>
+        ${gapHint}
+      </div>
+      <div class="hz-focus-actions">
         <button type="button" class="pill-btn rm-ai-mini" data-action="rm-ai-decompose" data-stat="${s}" data-horizon="${hid}" title="Згенерувати кроки з візії або старшого горизонту"${isBusy ? ' disabled' : ''}>${isBusy ? 'ШІ…' : 'ШІ-каскад'}</button>
+        ${isAdding ? '' : `<button type="button" class="btn btn-secondary hz-focus-add-btn" data-action="hz-open-add" data-stat="${s}" data-horizon="${hid}">+ Додати крок</button>`}
       </div>
     </div>
     ${visionHtml}
+    ${addFormHtml}
     ${goalsHtml}
-    <div class="hz-col-foot">${addSlot}</div>
   </article>`;
 }
 
@@ -223,6 +248,9 @@ export function renderRoadmapHorizonsTab(state, kov) {
   const selectedHorizon = allHorizons.some((h) => h.id === ui.selectedHorizon)
     ? ui.selectedHorizon
     : (cascadeHorizons[cascadeHorizons.length - 1]?.id || ROADMAP_HORIZONS[0].id);
+  const activeIdxRaw = cascadeHorizons.findIndex((h) => h.id === selectedHorizon);
+  const activeIdx = activeIdxRaw >= 0 ? activeIdxRaw : cascadeHorizons.length - 1;
+  const activeH = cascadeHorizons[activeIdx] || ROADMAP_HORIZONS[0];
   const st = STAT_MAP[selectedStat];
   const prog = getStatProgress(kov?.stats?.[selectedStat]?.xp || 0);
   const rmStats = getRoadmapStats(rm);
@@ -236,9 +264,12 @@ export function renderRoadmapHorizonsTab(state, kov) {
     ? `<button type="button" class="hz-gap-pill" data-action="hz-jump-gap" title="Перейти до першого розриву каскаду">⚠ Розривів каскаду: <strong class="tabular">${gaps.totalGaps}</strong></button>`
     : '<span class="hz-ok-pill">Каскад без розривів</span>';
 
-  const cascadeColsHtml = cascadeHorizons.map((h, idx) =>
-    renderCascadeColumn(st, h, idx, cascadeHorizons, rm, gaps.byStat[selectedStat].cells[h.id], starTaskMap, { ...ui, selectedHorizon })
+  const stripHtml = cascadeHorizons.map((h) =>
+    renderCascadeStripCard(st, h, rm, gaps.byStat[selectedStat].cells[h.id], h.id === activeH.id)
   ).join('');
+  const activePanelHtml = renderActiveHorizonPanel(
+    st, activeH, activeIdx, cascadeHorizons, rm, gaps.byStat[selectedStat].cells[activeH.id], starTaskMap, { ...ui, selectedHorizon: activeH.id }
+  );
 
   return `
     <section class="rm-horizons-wrap hz-wrap">
@@ -257,7 +288,7 @@ export function renderRoadmapHorizonsTab(state, kov) {
         </div>
       </div>
 
-      ${matrixCollapsed ? '' : renderHeatMatrix(kov, cascadeHorizons, allHorizons, gaps, ui, selectedStat, selectedHorizon)}
+      ${matrixCollapsed ? '' : renderHeatMatrix(kov, cascadeHorizons, allHorizons, gaps, ui, selectedStat, activeH.id)}
 
       <div class="hz-cascade-section" style="--st-color:${st.color}">
         <div class="hz-cascade-head">
@@ -270,12 +301,13 @@ export function renderRoadmapHorizonsTab(state, kov) {
                 <span class="rm-hcard-lvl tabular">Рів. ${prog.level} · ${prog.currentXp}/${prog.nextXp} XP</span>
                 ${statGapCount > 0 ? `<span class="hz-gap-tag tabular">⚠ ${statGapCount} розрив${statGapCount === 1 ? '' : (statGapCount < 5 ? 'и' : 'ів')}</span>` : ''}
               </div>
-              <div class="hz-cascade-sub">Каскад сфери: від довгої візії до найближчих кроків · ↑/↓ сфери · ←/→ горизонти</div>
+              <div class="hz-cascade-sub">Каскад сфери: оберіть горизонт у стрічці · ↑/↓ сфери · ←/→ горизонти</div>
             </div>
           </div>
-          <button type="button" class="btn btn-secondary hz-map-btn" data-action="hz-open-map" data-stat="${escapeHtml(selectedStat)}" data-horizon="${escapeHtml(selectedHorizon)}">На Мапу</button>
+          <button type="button" class="btn btn-secondary hz-map-btn" data-action="hz-open-map" data-stat="${escapeHtml(selectedStat)}" data-horizon="${escapeHtml(activeH.id)}">На Мапу</button>
         </div>
-        <div class="rm-horizons-grid hz-cascade-grid" style="--hz-cols:${cascadeHorizons.length}">${cascadeColsHtml}</div>
+        <div class="rm-horizons-grid hz-strip" style="--hz-cols:${cascadeHorizons.length}">${stripHtml}</div>
+        ${activePanelHtml}
       </div>
     </section>`;
 }

@@ -83,13 +83,25 @@ test('horizons-view & map inspector: live Board status badges, cascade move, inl
 
   const horHtml = renderRoadmapHorizonsTab(state, kov);
   assert.ok(horHtml.includes('hz-matrix-card'));
+  assert.ok(horHtml.includes('hz-strip'));
+  assert.ok(horHtml.includes('hz-strip-card'));
+  assert.ok(horHtml.includes('hz-focus-panel'));
+  assert.ok(horHtml.includes('data-hz-active="1y"'));
+  assert.ok(horHtml.includes('hz-goals-grid'));
   assert.ok(horHtml.includes('hz-board-badge is-focus'));
   assert.ok(horHtml.includes('data-action="hz-open-task" data-row="42"'));
   assert.ok(horHtml.includes('data-action="hz-cascade-goal"'));
   assert.ok(horHtml.includes('&lt;script&gt;x&lt;/script&gt;'));
   assert.ok(!horHtml.includes('<script>x</script>'));
-  // Cascade column order: 10y appears before 6m
+  // Cascade strip order: 10y appears before 6m
   assert.ok(horHtml.indexOf('data-hz-col="10y"') < horHtml.indexOf('data-hz-col="6m"'));
+  // Active horizon panel shows 1y goals while 6m (empty) does not leak into it; switching selectedHorizon changes active panel
+  assert.ok(horHtml.includes('Закрити борги'));
+  state.kovchegUi.selectedHorizon = '6m';
+  const horHtml6m = renderRoadmapHorizonsTab(state, kov);
+  assert.ok(horHtml6m.includes('data-hz-active="6m"'));
+  assert.ok(!horHtml6m.includes('Ребаланс портфеля'));
+  state.kovchegUi.selectedHorizon = '1y';
 
   const mapHtml = renderRoadmapMapTab(state, kov, { avgStatLvl: 1 });
   assert.ok(mapHtml.includes('hz-board-badge is-focus'));

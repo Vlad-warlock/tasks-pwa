@@ -256,9 +256,13 @@ export function createKovchegController({ board, state, render, saveCache, saveK
         if (ui.hzScrollTarget) {
           const targetId = ui.hzScrollTarget;
           ui.hzScrollTarget = '';
-          const colEl = board.querySelector?.(`.hz-col[data-hz-col="${targetId}"]`);
-          if (colEl && typeof colEl.scrollIntoView === 'function' && typeof window !== 'undefined' && window.innerWidth <= 920) {
-            colEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          const stripEl = board.querySelector?.(`.hz-strip-card[data-hz-col="${targetId}"]`);
+          if (stripEl && typeof stripEl.scrollIntoView === 'function') {
+            stripEl.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+          }
+          const focusEl = board.querySelector?.('.hz-focus-panel');
+          if (focusEl && typeof focusEl.scrollIntoView === 'function' && typeof window !== 'undefined' && window.innerWidth <= 920) {
+            focusEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
           }
         }
       }
